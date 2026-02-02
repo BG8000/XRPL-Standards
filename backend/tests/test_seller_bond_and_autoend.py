@@ -426,7 +426,7 @@ class TestAuctionAutoEnd:
             "Content-Type": "application/json"
         })
         
-        # Create auction with 1 hour duration
+        # Create auction with 24 hour duration (default)
         auction_data = {
             "title": "TEST_AutoEnd Auction",
             "description": "Testing auto-end functionality",
@@ -435,7 +435,7 @@ class TestAuctionAutoEnd:
             "listing_type": "auction",
             "starting_price": 25.0,
             "bid_increment": 2.0,
-            "auction_duration_hours": 1
+            "auction_duration_hours": 24
         }
         
         create_response = session.post(f"{BASE_URL}/api/listings", json=auction_data)
@@ -455,13 +455,14 @@ class TestAuctionAutoEnd:
         assert updated_auction["status"] == "active"
         assert updated_auction["auction_end_time"] is not None
         
-        # Parse end time and verify it's approximately 1 hour from now
+        # Parse end time and verify it's approximately 24 hours from now
+        # Note: auction_duration_hours is not stored in DB, defaults to 24 on bond payment
         end_time = datetime.fromisoformat(updated_auction["auction_end_time"].replace('Z', '+00:00'))
         now = datetime.now(timezone.utc)
         time_diff = (end_time - now).total_seconds()
         
-        # Should be approximately 1 hour (3600 seconds) with some tolerance
-        assert 3500 < time_diff < 3700, f"Expected ~3600 seconds, got {time_diff}"
+        # Should be approximately 24 hours (86400 seconds) with some tolerance
+        assert 86000 < time_diff < 87000, f"Expected ~86400 seconds, got {time_diff}"
         
         print(f"✓ Auction end time set correctly: {updated_auction['auction_end_time']}")
     

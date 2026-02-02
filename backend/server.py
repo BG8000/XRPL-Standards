@@ -103,51 +103,52 @@ async def fetch_live_exchange_rates():
     """Fetch live exchange rates from CoinGecko API"""
     try:
         async with httpx.AsyncClient() as client:
-            # Get XRP price in USD, EUR, and BTC
+            # Get XRP price in multiple fiat currencies
             response = await client.get(
                 "https://api.coingecko.com/api/v3/simple/price",
                 params={
                     "ids": "ripple,bitcoin",
-                    "vs_currencies": "usd,eur"
+                    "vs_currencies": "usd,eur,gbp,jpy,cny,cad,chf,aud,mxn,brl"
                 },
                 timeout=10.0
             )
             
             if response.status_code == 200:
                 data = response.json()
-                xrp_usd = data.get("ripple", {}).get("usd", 0.5)
-                xrp_eur = data.get("ripple", {}).get("eur", 0.45)
-                btc_usd = data.get("bitcoin", {}).get("usd", 50000)
+                xrp_prices = data.get("ripple", {})
+                btc_prices = data.get("bitcoin", {})
                 
-                # Calculate exchange rates to XRP
-                # 1 USD = how many XRP?
-                usd_to_xrp = 1 / xrp_usd if xrp_usd > 0 else 2.0
-                eur_to_xrp = 1 / xrp_eur if xrp_eur > 0 else 2.2
-                btc_to_xrp = (btc_usd / xrp_usd) if xrp_usd > 0 else 100000
+                xrp_usd = xrp_prices.get("usd", 0.5)
                 
-                exchange_rate_cache["rates"] = {
-                    "XRP": 1.0,
-                    "USD": round(usd_to_xrp, 6),
-                    "EUR": round(eur_to_xrp, 6),
-                    "BTC": round(btc_to_xrp, 6),
-                    "xrp_usd": xrp_usd,
-                    "xrp_eur": xrp_eur,
-                    "btc_usd": btc_usd
-                }
+                # Calculate exchange rates to XRP for all currencies
+                rates = {"XRP": 1.0}
+                for currency, xrp_price in xrp_prices.items():
+                    if xrp_price and xrp_price > 0:
+                        rates[currency.upper()] = round(1 / xrp_price, 6)
+                
+                # Calculate BTC to XRP
+                btc_usd = btc_prices.get("usd", 50000)
+                if xrp_usd > 0:
+                    rates["BTC"] = round(btc_usd / xrp_usd, 6)
+                
+                # Store raw XRP prices for display
+                rates["xrp_usd"] = xrp_usd
+                rates["xrp_eur"] = xrp_prices.get("eur", 0.45)
+                rates["btc_usd"] = btc_usd
+                
+                exchange_rate_cache["rates"] = rates
                 exchange_rate_cache["last_updated"] = datetime.now(timezone.utc)
-                logger.info(f"Exchange rates updated: 1 USD = {usd_to_xrp:.4f} XRP, 1 EUR = {eur_to_xrp:.4f} XRP")
-                return exchange_rate_cache["rates"]
+                logger.info(f"Exchange rates updated: 1 USD = {rates.get('USD', 0):.4f} XRP")
+                return rates
     except Exception as e:
         logger.error(f"Failed to fetch exchange rates: {e}")
     
     # Return fallback rates if fetch fails
     return {
-        "XRP": 1.0,
-        "USD": 2.0,  # Fallback: 1 USD = 2 XRP
-        "EUR": 2.2,  # Fallback: 1 EUR = 2.2 XRP
-        "BTC": 100000.0,  # Fallback: 1 BTC = 100000 XRP
-        "xrp_usd": 0.5,
-        "xrp_eur": 0.45,
+        "XRP": 1.0, "USD": 0.6, "EUR": 0.55, "GBP": 0.48, "JPY": 90.0,
+        "CNY": 4.3, "CAD": 0.83, "CHF": 0.53, "AUD": 0.93, "MXN": 12.0,
+        "BRL": 3.5, "BTC": 60000.0, "xrp_usd": 1.65, "xrp_eur": 1.5, "btc_usd": 100000
+    }
         "btc_usd": 50000
     }
 

@@ -16,6 +16,7 @@ import DisputesPage from "./pages/DisputesPage";
 import AdminDashboardPage from "./pages/AdminDashboardPage";
 import ProfilePage from "./pages/ProfilePage";
 import SellerDashboardPage from "./pages/SellerDashboardPage";
+import BuyerDashboardPage from "./pages/BuyerDashboardPage";
 
 function App() {
   return (
@@ -35,6 +36,7 @@ function App() {
             <Route path="/admin" element={<AdminDashboardPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/seller-dashboard" element={<SellerDashboardPage />} />
+            <Route path="/buyer-dashboard" element={<BuyerDashboardPage />} />
           </Routes>
           <Toaster position="top-right" richColors />
         </div>

@@ -67,6 +67,46 @@ export const api = {
     return res.json();
   },
 
+  // Bond Management
+  async getBondConfig() {
+    const res = await fetch(`${API}/config/bond`);
+    if (!res.ok) throw new Error('Failed to fetch bond config');
+    return res.json();
+  },
+
+  async payListingBond(listingId, txHash = null) {
+    const params = txHash ? `?tx_hash=${txHash}` : '';
+    const res = await fetch(`${API}/listings/${listingId}/pay-bond${params}`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) {
+      const error = await res.json();
+      throw new Error(error.detail || 'Failed to pay bond');
+    }
+    return res.json();
+  },
+
+  async releaseListingBond(listingId) {
+    const res = await fetch(`${API}/listings/${listingId}/release-bond`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) {
+      const error = await res.json();
+      throw new Error(error.detail || 'Failed to release bond');
+    }
+    return res.json();
+  },
+
+  async getMyBonds() {
+    const res = await fetch(`${API}/my/bonds`, {
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) throw new Error('Failed to fetch bonds');
+    return res.json();
+  },
+
   async createListing(listing) {
     const res = await fetch(`${API}/listings`, {
       method: 'POST',

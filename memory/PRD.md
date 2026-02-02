@@ -123,15 +123,14 @@ Build a decentralized marketplace with:
 - ✅ XUMM Wallet Integration (FULLY WORKING)
 
 ## XUMM Setup Instructions
-To enable XUMM wallet sign-in:
-1. Go to https://apps.xumm.dev and create an account
-2. Create a new application to get API credentials
-3. Add to backend/.env:
-   ```
-   XUMM_API_KEY=your_api_key
-   XUMM_API_SECRET=your_api_secret
-   ```
-4. Restart backend: `sudo supervisorctl restart backend`
+XUMM wallet integration is now **FULLY CONFIGURED** with API keys.
+
+To test:
+1. Install XUMM app on your mobile device (iOS/Android)
+2. Click "Connect Wallet" → "XUMM Wallet"
+3. Scan the QR code with XUMM app
+4. Approve the sign-in request
+5. You're connected!
 
 ## Prioritized Backlog
 

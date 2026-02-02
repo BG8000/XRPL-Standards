@@ -139,12 +139,15 @@ class XummService:
                 
                 if response.status_code == 200:
                     data = response.json()
+                    refs = data.get("refs", {}) or {}
+                    next_urls = data.get("next", {}) or {}
+                    
                     return {
                         "success": True,
                         "payload_uuid": data.get("uuid"),
-                        "qr_png": data.get("refs", {}).get("qr_png"),
-                        "deeplink": data.get("next", {}).get("always"),
-                        "websocket_url": data.get("refs", {}).get("websocket_status")
+                        "qr_png": refs.get("qr_png"),
+                        "deeplink": next_urls.get("always") if isinstance(next_urls, dict) else None,
+                        "websocket_url": refs.get("websocket_status")
                     }
                 else:
                     return {

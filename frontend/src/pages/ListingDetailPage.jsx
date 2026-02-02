@@ -1,0 +1,410 @@
+import React, { useState, useEffect } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { Button } from '../components/ui/button';
+import { Badge } from '../components/ui/badge';
+import { Input } from '../components/ui/input';
+import { Label } from '../components/ui/label';
+import { Textarea } from '../components/ui/textarea';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '../components/ui/dialog';
+import { api } from '../lib/api';
+import { useWallet } from '../context/WalletContext';
+import { toast } from 'sonner';
+import { motion } from 'framer-motion';
+import {
+  ArrowLeft,
+  Shield,
+  Truck,
+  User,
+  Star,
+  ChevronLeft,
+  ChevronRight,
+  Lock,
+  ShoppingCart,
+  Loader2,
+  MapPin
+} from 'lucide-react';
+
+const ListingDetailPage = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { isConnected, user } = useWallet();
+  
+  const [listing, setListing] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [showPurchaseModal, setShowPurchaseModal] = useState(false);
+  const [shippingAddress, setShippingAddress] = useState('');
+  const [isPurchasing, setIsPurchasing] = useState(false);
+
+  useEffect(() => {
+    fetchListing();
+  }, [id]);
+
+  const fetchListing = async () => {
+    try {
+      const data = await api.getListing(id);
+      setListing(data);
+    } catch (err) {
+      toast.error('Listing not found');
+      navigate('/marketplace');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePurchase = async () => {
+    if (!shippingAddress.trim()) {
+      toast.error('Please enter a shipping address');
+      return;
+    }
+
+    setIsPurchasing(true);
+    try {
+      const order = await api.createOrder(listing.id, shippingAddress);
+      
+      // Create escrow (simulate payment)
+      await api.createEscrow(order.id);
+      
+      toast.success('Order placed successfully! Escrow created.');
+      setShowPurchaseModal(false);
+      navigate(`/order/${order.id}`);
+    } catch (err) {
+      toast.error(err.message || 'Failed to create order');
+    } finally {
+      setIsPurchasing(false);
+    }
+  };
+
+  const nextImage = () => {
+    if (listing?.images?.length > 1) {
+      setCurrentImageIndex((prev) => (prev + 1) % listing.images.length);
+    }
+  };
+
+  const prevImage = () => {
+    if (listing?.images?.length > 1) {
+      setCurrentImageIndex((prev) => (prev - 1 + listing.images.length) % listing.images.length);
+    }
+  };
+
+  const defaultImage = 'https://images.unsplash.com/photo-1707849401033-3fe7fdd26e75?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Njl8MHwxfHNlYXJjaHwxfHx2aW50YWdlJTIwY2FtZXJhJTIwcHJvZHVjdHxlbnwwfHx8fDE3Njk5OTc2NDR8MA&ixlib=rb-4.1.0&q=85';
+
+  if (loading) {
+    return (
+      <div className="min-h-screen pt-24 flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!listing) {
+    return null;
+  }
+
+  const isOwner = user?.id === listing.seller_id;
+  const images = listing.images?.length > 0 ? listing.images : [defaultImage];
+
+  return (
+    <div className="min-h-screen pt-24 pb-16" data-testid="listing-detail-page">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Back Button */}
+        <motion.div
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          className="mb-6"
+        >
+          <Button
+            variant="ghost"
+            onClick={() => navigate(-1)}
+            className="gap-2 text-muted-foreground hover:text-white"
+            data-testid="back-btn"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back
+          </Button>
+        </motion.div>
+
+        <div className="grid lg:grid-cols-2 gap-12">
+          {/* Image Gallery */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="space-y-4"
+          >
+            <div className="relative aspect-square rounded-2xl overflow-hidden bg-card border border-border">
+              <img
+                src={images[currentImageIndex]}
+                alt={listing.title}
+                className="w-full h-full object-cover"
+                onError={(e) => { e.target.src = defaultImage; }}
+              />
+              
+              {images.length > 1 && (
+                <>
+                  <button
+                    onClick={prevImage}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 backdrop-blur-sm flex items-center justify-center hover:bg-black/80 transition-colors"
+                    data-testid="prev-image-btn"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <button
+                    onClick={nextImage}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 backdrop-blur-sm flex items-center justify-center hover:bg-black/80 transition-colors"
+                    data-testid="next-image-btn"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                </>
+              )}
+
+              {/* Badges */}
+              <div className="absolute top-4 left-4 flex gap-2">
+                <Badge variant="secondary" className="bg-black/60 backdrop-blur-sm border-0">
+                  {listing.category}
+                </Badge>
+              </div>
+              <div className="absolute top-4 right-4">
+                <Badge 
+                  className={`border-0 backdrop-blur-sm ${
+                    listing.condition === 'new' 
+                      ? 'bg-green-500/20 text-green-400' 
+                      : 'bg-amber-500/20 text-amber-400'
+                  }`}
+                >
+                  {listing.condition}
+                </Badge>
+              </div>
+            </div>
+
+            {/* Thumbnail Strip */}
+            {images.length > 1 && (
+              <div className="flex gap-2 overflow-x-auto pb-2">
+                {images.map((img, index) => (
+                  <button
+                    key={index}
+                    onClick={() => setCurrentImageIndex(index)}
+                    className={`flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden border-2 transition-colors ${
+                      index === currentImageIndex 
+                        ? 'border-primary' 
+                        : 'border-transparent hover:border-white/20'
+                    }`}
+                  >
+                    <img
+                      src={img}
+                      alt={`${listing.title} ${index + 1}`}
+                      className="w-full h-full object-cover"
+                      onError={(e) => { e.target.src = defaultImage; }}
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+          </motion.div>
+
+          {/* Details */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="space-y-6"
+          >
+            <div>
+              <h1 className="text-3xl font-bold mb-4" data-testid="listing-title">
+                {listing.title}
+              </h1>
+              
+              {/* Price */}
+              <div className="flex items-baseline gap-2 mb-6">
+                <span className="text-4xl font-bold" data-testid="listing-price">
+                  {listing.price_xrp}
+                </span>
+                <span className="text-xl text-accent font-mono">XRP</span>
+              </div>
+
+              {/* Seller Info */}
+              <div className="flex items-center gap-4 p-4 rounded-lg bg-card border border-border mb-6">
+                <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center">
+                  <User className="w-6 h-6 text-muted-foreground" />
+                </div>
+                <div className="flex-1">
+                  <p className="font-medium">{listing.seller_username || 'Anonymous'}</p>
+                  <p className="text-sm text-muted-foreground font-mono">
+                    {listing.seller_address?.slice(0, 8)}...{listing.seller_address?.slice(-6)}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1 text-amber-400">
+                  <Star className="w-4 h-4 fill-current" />
+                  <span className="text-sm">New Seller</span>
+                </div>
+              </div>
+
+              {/* Trust Badges */}
+              <div className="grid grid-cols-2 gap-3 mb-6">
+                <div className="flex items-center gap-3 p-3 rounded-lg bg-primary/10 border border-primary/20">
+                  <Shield className="w-5 h-5 text-primary" />
+                  <div>
+                    <p className="text-sm font-medium">Escrow Protected</p>
+                    <p className="text-xs text-muted-foreground">Funds secured until delivery</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 p-3 rounded-lg bg-accent/10 border border-accent/20">
+                  <Lock className="w-5 h-5 text-accent" />
+                  <div>
+                    <p className="text-sm font-medium">Dispute Resolution</p>
+                    <p className="text-xs text-muted-foreground">Admin-reviewed cases</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Description */}
+              <div className="mb-6">
+                <h3 className="text-lg font-medium mb-2">Description</h3>
+                <p className="text-muted-foreground whitespace-pre-line">
+                  {listing.description}
+                </p>
+              </div>
+
+              {/* Shipping Info */}
+              {listing.shipping_info && (
+                <div className="mb-6">
+                  <h3 className="text-lg font-medium mb-2 flex items-center gap-2">
+                    <Truck className="w-5 h-5" />
+                    Shipping Information
+                  </h3>
+                  <p className="text-muted-foreground">{listing.shipping_info}</p>
+                </div>
+              )}
+
+              {/* Action Buttons */}
+              <div className="space-y-3">
+                {isOwner ? (
+                  <div className="p-4 rounded-lg bg-white/5 border border-white/10 text-center">
+                    <p className="text-muted-foreground">This is your listing</p>
+                    <Link to="/my-listings">
+                      <Button variant="outline" className="mt-3">
+                        Manage Listings
+                      </Button>
+                    </Link>
+                  </div>
+                ) : isConnected ? (
+                  <Button
+                    size="lg"
+                    className="w-full gap-2 bg-primary hover:bg-primary/90 glow-primary"
+                    onClick={() => setShowPurchaseModal(true)}
+                    data-testid="buy-now-btn"
+                  >
+                    <ShoppingCart className="w-5 h-5" />
+                    Buy Now for {listing.price_xrp} XRP
+                  </Button>
+                ) : (
+                  <div className="p-4 rounded-lg bg-white/5 border border-white/10 text-center">
+                    <p className="text-muted-foreground mb-3">Connect your wallet to purchase</p>
+                    <p className="text-sm text-primary">Click "Connect Wallet" in the navigation</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </div>
+
+      {/* Purchase Modal */}
+      <Dialog open={showPurchaseModal} onOpenChange={setShowPurchaseModal}>
+        <DialogContent className="sm:max-w-md bg-card border-border">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ShoppingCart className="w-5 h-5 text-primary" />
+              Complete Purchase
+            </DialogTitle>
+            <DialogDescription>
+              Your payment will be held in escrow until you confirm delivery
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 pt-4">
+            {/* Order Summary */}
+            <div className="p-4 rounded-lg bg-white/5 border border-white/10">
+              <div className="flex gap-4">
+                <img
+                  src={images[0]}
+                  alt={listing.title}
+                  className="w-16 h-16 rounded-lg object-cover"
+                  onError={(e) => { e.target.src = defaultImage; }}
+                />
+                <div className="flex-1">
+                  <p className="font-medium line-clamp-1">{listing.title}</p>
+                  <p className="text-2xl font-bold mt-1">
+                    {listing.price_xrp} <span className="text-accent text-sm font-mono">XRP</span>
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Shipping Address */}
+            <div className="space-y-2">
+              <Label htmlFor="shipping" className="flex items-center gap-2">
+                <MapPin className="w-4 h-4" />
+                Shipping Address
+              </Label>
+              <Textarea
+                id="shipping"
+                placeholder="Enter your full shipping address..."
+                value={shippingAddress}
+                onChange={(e) => setShippingAddress(e.target.value)}
+                rows={3}
+                className="bg-background border-border"
+                data-testid="shipping-address-input"
+              />
+            </div>
+
+            {/* Escrow Notice */}
+            <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
+              <div className="flex items-start gap-3">
+                <Shield className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
+                <div className="text-sm">
+                  <p className="font-medium text-primary">Escrow Protection</p>
+                  <p className="text-muted-foreground mt-1">
+                    Your {listing.price_xrp} XRP will be locked in escrow until you confirm delivery 
+                    or the dispute period ends.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex gap-3 pt-2">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => setShowPurchaseModal(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                className="flex-1 bg-primary hover:bg-primary/90"
+                onClick={handlePurchase}
+                disabled={isPurchasing || !shippingAddress.trim()}
+                data-testid="confirm-purchase-btn"
+              >
+                {isPurchasing ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  `Pay ${listing.price_xrp} XRP`
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+export default ListingDetailPage;

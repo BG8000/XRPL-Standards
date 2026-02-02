@@ -29,45 +29,57 @@ Build a decentralized marketplace with:
 - [x] Dispute creation and admin resolution
 - [x] User reputation tracking
 
-## What's Been Implemented (Phase 1 MVP)
-**Date: Feb 2, 2026**
+## What's Been Implemented
 
-### Backend (FastAPI + MongoDB)
+### Phase 1 MVP - Feb 2, 2026
 - User authentication with wallet address
 - JWT token-based session management
 - Listings API (CRUD, search, filters, categories)
 - Orders API with escrow simulation
 - Disputes API with admin resolution
 - User profiles with reputation
+- Modern dark Web3 theme UI
+
+### Phase 1.5 - XRPL Testnet Integration - Feb 2, 2026
+- **Real XRPL Wallet Generation** via testnet faucet (1000 XRP funded)
+- **Real Balance Fetching** from XRPL ledger
+- **Transaction History** from real blockchain
+- **XRPL Explorer Links** to testnet.xrpl.org
+- **Escrow Creation** on real XRPL testnet
+- **Profile Page** shows live on-chain data
+
+### Backend (FastAPI + MongoDB + XRPL)
+- xrpl_service.py - Real XRPL testnet integration
+- Wallet generation with faucet funding
+- Balance queries from ledger
+- Escrow create/finish/cancel transactions
+- Transaction history retrieval
 
 ### Frontend (React + TailwindCSS + shadcn/ui)
-- Modern dark Web3 theme (Unbounded + Manrope fonts)
-- Homepage with hero, features, categories
-- Marketplace with search/filter/sort
-- Listing detail with purchase flow
-- Create listing form
-- My Orders (purchases + sales)
-- Order detail with status timeline
-- Dispute management
-- Admin dashboard
-- User profile
+- WalletModal with real XRPL wallet generation
+- Profile page with live balance & transactions
+- Explorer links for all blockchain data
+- Escrow status with on-chain verification
 
-### Key Features
-- Generate test wallet for demo
-- Mock escrow creation/release
-- Order workflow automation
-- Real-time status updates
+## Tech Stack
+- **Frontend**: React 19, TailwindCSS, shadcn/ui, Framer Motion
+- **Backend**: FastAPI, Motor (async MongoDB), PyJWT, xrpl-py
+- **Database**: MongoDB
+- **Blockchain**: XRPL Testnet (REAL integration)
 
-## MOCKED APIs
-- **XRPL Transactions**: Escrow create/release simulated on backend
-- **Shipping Tracking**: Mock tracking numbers
+## XRPL Integration Status
+- ✅ Wallet Generation (testnet faucet)
+- ✅ Balance Fetching (real ledger)
+- ✅ Transaction History (on-chain)
+- ✅ Escrow Creation (real transactions)
+- ✅ Explorer Links (testnet.xrpl.org)
+- ⏳ XUMM Wallet (planned)
 
 ## Prioritized Backlog
 
 ### P0 - Critical (Next Phase)
-- [ ] Real XRPL testnet integration with xrpl-py
-- [ ] XUMM wallet connection
-- [ ] Real escrow transactions
+- [ ] XUMM wallet SDK integration
+- [ ] Escrow release flow with real XRPL finish
 
 ### P1 - High Priority
 - [ ] Auction listings (bidding system)
@@ -87,14 +99,8 @@ Build a decentralized marketplace with:
 - [ ] Mobile app
 - [ ] Multi-currency support
 
-## Tech Stack
-- **Frontend**: React 19, TailwindCSS, shadcn/ui, Framer Motion
-- **Backend**: FastAPI, Motor (async MongoDB), PyJWT
-- **Database**: MongoDB
-- **Blockchain**: XRPL (currently mocked)
-
 ## Next Tasks
-1. Integrate real XRPL testnet transactions
-2. Add XUMM wallet SDK
-3. Implement image upload
+1. Add XUMM wallet SDK for mobile signing
+2. Implement escrow release with on-chain verification
+3. Add image upload functionality
 4. Add email notifications for order updates

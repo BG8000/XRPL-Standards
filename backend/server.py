@@ -659,6 +659,7 @@ async def get_listings(
     min_price: Optional[float] = None,
     max_price: Optional[float] = None,
     listing_type: Optional[str] = None,
+    currency: Optional[str] = None,
     sort_by: Optional[str] = "newest",
     limit: int = 50,
     skip: int = 0
@@ -670,6 +671,8 @@ async def get_listings(
         query["category"] = category
     if listing_type and listing_type != "all":
         query["listing_type"] = listing_type
+    if currency and currency != "all":
+        query["currency"] = currency.upper()
     if search:
         query["$or"] = [
             {"title": {"$regex": search, "$options": "i"}},

@@ -144,6 +144,39 @@ const MarketplacePage = () => {
 
           {/* Desktop Filters */}
           <div className="hidden lg:flex items-center gap-4 flex-wrap">
+            {/* Listing Type Tabs */}
+            <div className="flex items-center gap-1 p-1 rounded-lg bg-card border border-border">
+              <button
+                onClick={() => setListingType('all')}
+                className={`px-3 py-1.5 rounded text-sm font-medium transition-colors ${
+                  listingType === 'all' ? 'bg-primary text-white' : 'text-muted-foreground hover:text-white'
+                }`}
+                data-testid="filter-all"
+              >
+                All
+              </button>
+              <button
+                onClick={() => setListingType('fixed_price')}
+                className={`px-3 py-1.5 rounded text-sm font-medium transition-colors flex items-center gap-1 ${
+                  listingType === 'fixed_price' ? 'bg-primary text-white' : 'text-muted-foreground hover:text-white'
+                }`}
+                data-testid="filter-fixed"
+              >
+                <Tag className="w-3 h-3" />
+                Buy Now
+              </button>
+              <button
+                onClick={() => setListingType('auction')}
+                className={`px-3 py-1.5 rounded text-sm font-medium transition-colors flex items-center gap-1 ${
+                  listingType === 'auction' ? 'bg-amber-500 text-white' : 'text-muted-foreground hover:text-white'
+                }`}
+                data-testid="filter-auction"
+              >
+                <Gavel className="w-3 h-3" />
+                Auctions
+              </button>
+            </div>
+
             <Select value={selectedCategory} onValueChange={setSelectedCategory}>
               <SelectTrigger className="w-[180px] bg-card border-border" data-testid="category-filter">
                 <SelectValue placeholder="Category" />
@@ -164,6 +197,9 @@ const MarketplacePage = () => {
                 <SelectItem value="newest">Newest First</SelectItem>
                 <SelectItem value="price_low">Price: Low to High</SelectItem>
                 <SelectItem value="price_high">Price: High to Low</SelectItem>
+                {listingType === 'auction' && (
+                  <SelectItem value="most_bids">Most Bids</SelectItem>
+                )}
               </SelectContent>
             </Select>
 

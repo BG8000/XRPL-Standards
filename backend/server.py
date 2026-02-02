@@ -494,9 +494,13 @@ async def create_listing(listing: ListingCreate, user: dict = Depends(get_curren
         "seller_id": user["id"],
         "seller_address": user["wallet_address"],
         "seller_username": user.get("username"),
-        "status": "active",
+        "status": "pending_bond",  # Changed: starts as pending_bond
         "listing_type": listing.listing_type,
-        "created_at": datetime.now(timezone.utc).isoformat()
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        # Bond fields
+        "bond_amount": SELLER_BOND_AMOUNT_XRP,
+        "bond_status": "pending",
+        "bond_tx_hash": None
     }
     
     # Handle auction listings

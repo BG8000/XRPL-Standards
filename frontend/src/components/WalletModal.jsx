@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useWallet } from '../context/WalletContext';
 import {
   Dialog,
@@ -10,9 +10,10 @@ import {
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
-import { Wallet, Loader2, Sparkles, ExternalLink, CheckCircle, Copy } from 'lucide-react';
+import { Wallet, Loader2, Sparkles, ExternalLink, CheckCircle, Copy, Smartphone, QrCode } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '../lib/api';
+import { QRCodeSVG } from 'qrcode.react';
 
 const WalletModal = ({ isOpen, onClose }) => {
   const { connectWallet, isConnecting } = useWallet();
@@ -21,11 +22,52 @@ const WalletModal = ({ isOpen, onClose }) => {
   const [username, setUsername] = useState('');
   const [generatedWallet, setGeneratedWallet] = useState(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  
+  // XUMM state
+  const [xummPayload, setXummPayload] = useState(null);
+  const [xummPolling, setXummPolling] = useState(false);
+
+  // Poll for XUMM payload status
+  useEffect(() => {
+    let pollInterval;
+    
+    if (xummPayload && xummPolling) {
+      pollInterval = setInterval(async () => {
+        try {
+          const status = await api.getXummPayloadStatus(xummPayload.payload_uuid);
+          
+          if (status.signed) {
+            setXummPolling(false);
+            // Complete the signin
+            const result = await api.completeXummSignin(xummPayload.payload_uuid);
+            
+            if (result.success) {
+              localStorage.setItem('xrpl_token', result.access_token);
+              await connectWallet(result.user.wallet_address, result.user.username);
+              toast.success('Connected via XUMM!');
+              onClose();
+              resetState();
+            }
+          } else if (status.status === 'rejected' || status.status === 'expired' || status.status === 'cancelled') {
+            setXummPolling(false);
+            toast.error(`Sign-in ${status.status}`);
+            setMode('select');
+            setXummPayload(null);
+          }
+        } catch (err) {
+          console.error('Poll error:', err);
+        }
+      }, 2000);
+    }
+    
+    return () => {
+      if (pollInterval) clearInterval(pollInterval);
+    };
+  }, [xummPayload, xummPolling]);
 
   const handleGenerateWallet = async () => {
     setIsGenerating(true);
     try {
-      // Generate real XRPL testnet wallet via backend
       const result = await api.generateXRPLWallet();
       
       if (result.success) {
@@ -48,13 +90,37 @@ const WalletModal = ({ isOpen, onClose }) => {
     }
   };
 
+  const handleXummSignin = async () => {
+    setIsGenerating(true);
+    try {
+      const result = await api.createXummSignin();
+      
+      if (result.success) {
+        setXummPayload(result);
+        setMode('xumm');
+        setXummPolling(true);
+        
+        // Auto-open on mobile
+        const isMobile = /iPhone|iPad|Android/i.test(navigator.userAgent);
+        if (isMobile && result.deeplink) {
+          window.location.href = result.deeplink;
+        }
+      } else {
+        throw new Error(result.error || 'Failed to create XUMM payload');
+      }
+    } catch (err) {
+      console.error('XUMM signin error:', err);
+      toast.error(err.message || 'XUMM not configured. Use Generate Wallet instead.');
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
   const handleConnectGenerated = async () => {
     if (!generatedWallet) return;
     
     try {
-      // Store seed in localStorage for transaction signing
       localStorage.setItem('xrpl_seed', generatedWallet.seed);
-      
       await connectWallet(generatedWallet.address, username || undefined);
       toast.success('Connected to XRPL Testnet!');
       onClose();
@@ -90,9 +156,12 @@ const WalletModal = ({ isOpen, onClose }) => {
     setManualAddress('');
     setUsername('');
     setGeneratedWallet(null);
+    setXummPayload(null);
+    setXummPolling(false);
   };
 
   const handleClose = () => {
+    setXummPolling(false);
     resetState();
     onClose();
   };
@@ -113,6 +182,27 @@ const WalletModal = ({ isOpen, onClose }) => {
         <div className="space-y-4 pt-4">
           {mode === 'select' && (
             <>
+              {/* XUMM Wallet */}
+              <Button
+                onClick={handleXummSignin}
+                disabled={isGenerating}
+                className="w-full h-auto py-4 flex flex-col items-start gap-1 bg-blue-600/10 hover:bg-blue-600/20 border border-blue-600/20"
+                variant="ghost"
+                data-testid="xumm-wallet-btn"
+              >
+                <div className="flex items-center gap-2">
+                  {isGenerating ? (
+                    <Loader2 className="w-5 h-5 text-blue-400 animate-spin" />
+                  ) : (
+                    <Smartphone className="w-5 h-5 text-blue-400" />
+                  )}
+                  <span className="font-medium">XUMM Wallet</span>
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  Sign in with your XUMM mobile app
+                </span>
+              </Button>
+
               {/* Generate Real XRPL Wallet */}
               <Button
                 onClick={handleGenerateWallet}
@@ -128,7 +218,7 @@ const WalletModal = ({ isOpen, onClose }) => {
                     <Sparkles className="w-5 h-5 text-primary" />
                   )}
                   <span className="font-medium">
-                    {isGenerating ? 'Generating & Funding...' : 'Generate Testnet Wallet'}
+                    {isGenerating ? 'Generating...' : 'Generate Testnet Wallet'}
                   </span>
                 </div>
                 <span className="text-xs text-muted-foreground">
@@ -152,28 +242,65 @@ const WalletModal = ({ isOpen, onClose }) => {
                 </span>
               </Button>
 
-              {/* XUMM Placeholder */}
-              <Button
-                disabled
-                className="w-full h-auto py-4 flex flex-col items-start gap-1 bg-white/5 border border-white/10 opacity-50 cursor-not-allowed"
-                variant="ghost"
-              >
-                <div className="flex items-center gap-2">
-                  <ExternalLink className="w-5 h-5" />
-                  <span className="font-medium">XUMM Wallet</span>
-                  <span className="text-xs px-2 py-0.5 rounded bg-white/10">Coming Soon</span>
-                </div>
-                <span className="text-xs text-muted-foreground">
-                  Connect using XUMM mobile app
-                </span>
-              </Button>
-
               <div className="p-3 rounded-lg bg-primary/5 border border-primary/10">
                 <p className="text-xs text-muted-foreground text-center">
                   <span className="text-primary font-medium">Real XRPL Testnet</span> - 
                   Transactions are verifiable on the blockchain explorer
                 </p>
               </div>
+            </>
+          )}
+
+          {mode === 'xumm' && xummPayload && (
+            <>
+              <div className="flex flex-col items-center gap-4">
+                <div className="p-4 bg-white rounded-xl">
+                  <QRCodeSVG 
+                    value={xummPayload.deeplink || ''} 
+                    size={200}
+                    level="M"
+                  />
+                </div>
+                
+                <div className="text-center">
+                  <p className="font-medium mb-1">Scan with XUMM App</p>
+                  <p className="text-sm text-muted-foreground">
+                    Open your XUMM wallet and scan the QR code
+                  </p>
+                </div>
+
+                {xummPolling && (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Waiting for approval...
+                  </div>
+                )}
+
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    if (xummPayload.deeplink) {
+                      window.open(xummPayload.deeplink, '_blank');
+                    }
+                  }}
+                  className="gap-2"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                  Open XUMM App
+                </Button>
+              </div>
+
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setXummPolling(false);
+                  setXummPayload(null);
+                  setMode('select');
+                }}
+                className="w-full"
+              >
+                Cancel
+              </Button>
             </>
           )}
 
@@ -203,11 +330,7 @@ const WalletModal = ({ isOpen, onClose }) => {
               </div>
 
               <div className="flex gap-2 pt-2">
-                <Button
-                  variant="outline"
-                  onClick={() => setMode('select')}
-                  className="flex-1"
-                >
+                <Button variant="outline" onClick={() => setMode('select')} className="flex-1">
                   Back
                 </Button>
                 <Button
@@ -216,11 +339,7 @@ const WalletModal = ({ isOpen, onClose }) => {
                   className="flex-1 bg-primary hover:bg-primary/90"
                   data-testid="connect-manual-btn"
                 >
-                  {isConnecting ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    'Connect'
-                  )}
+                  {isConnecting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Connect'}
                 </Button>
               </div>
             </>
@@ -301,11 +420,7 @@ const WalletModal = ({ isOpen, onClose }) => {
                   className="flex-1 bg-primary hover:bg-primary/90"
                   data-testid="connect-generated-btn"
                 >
-                  {isConnecting ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    'Connect Wallet'
-                  )}
+                  {isConnecting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Connect Wallet'}
                 </Button>
               </div>
 

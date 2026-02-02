@@ -36,7 +36,7 @@ const MarketplacePage = () => {
 
   useEffect(() => {
     fetchListings();
-  }, [selectedCategory, sortBy]);
+  }, [selectedCategory, sortBy, listingType]);
 
   const fetchCategories = async () => {
     try {

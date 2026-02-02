@@ -128,6 +128,9 @@ class ListingCreate(BaseModel):
     images: List[str] = []
     shipping_info: Optional[str] = None
     condition: str = "new"
+    # Currency fields
+    currency: str = "XRP"  # XRP, USD, EUR, BTC
+    price_in_currency: Optional[float] = None  # Price in selected currency
     # Auction fields
     listing_type: str = "fixed_price"  # "fixed_price" or "auction"
     starting_price: Optional[float] = None
@@ -151,6 +154,11 @@ class ListingResponse(BaseModel):
     status: str
     created_at: str
     updated_at: Optional[str] = None
+    # Currency fields
+    currency: str = "XRP"
+    price_in_currency: Optional[float] = None
+    currency_symbol: Optional[str] = None
+    currency_issuer: Optional[str] = None
     # Auction fields
     listing_type: str = "fixed_price"
     starting_price: Optional[float] = None

@@ -27,13 +27,15 @@ import {
   Lock,
   ShoppingCart,
   Loader2,
-  MapPin
+  MapPin,
+  ExternalLink,
+  Zap
 } from 'lucide-react';
 
 const ListingDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { isConnected, user } = useWallet();
+  const { isConnected, user, getSeed, refreshBalance } = useWallet();
   
   const [listing, setListing] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -41,6 +43,7 @@ const ListingDetailPage = () => {
   const [showPurchaseModal, setShowPurchaseModal] = useState(false);
   const [shippingAddress, setShippingAddress] = useState('');
   const [isPurchasing, setIsPurchasing] = useState(false);
+  const [useRealEscrow, setUseRealEscrow] = useState(true);
 
   useEffect(() => {
     fetchListing();

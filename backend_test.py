@@ -615,6 +615,27 @@ class XRPLMarketplaceAPITester:
                     self.log_result("Listing Image Integration", False, "No images in created listing")
         else:
             self.log_result("Create Listing with Image", False, "No uploaded image available")
+
+    def test_profile_operations(self):
+        """Test profile and user operations"""
+        print("\n🔍 Testing Profile Operations...")
+        
+        # Test become seller
+        success, _ = self.run_test("Become Seller", "POST", "auth/become-seller", 200)
+        
+        # Test update profile
+        profile_data = {
+            "username": f"updated_user_{datetime.now().strftime('%H%M%S')}",
+            "email": "test@example.com"
+        }
+        
+        success, _ = self.run_test(
+            "Update Profile", 
+            "PUT", 
+            "auth/profile", 
+            200, 
+            profile_data
+        )
         """Test profile and user operations"""
         print("\n🔍 Testing Profile Operations...")
         

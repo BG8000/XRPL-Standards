@@ -92,6 +92,28 @@ const ProfilePage = () => {
     toast.success('Copied to clipboard');
   };
 
+  const handleSaveEmail = async () => {
+    if (!email || !email.includes('@')) {
+      toast.error('Please enter a valid email address');
+      return;
+    }
+    
+    setSavingEmail(true);
+    try {
+      await api.updateProfile({ email });
+      setEmailSaved(true);
+      toast.success('Email saved! You will receive notifications at this address.');
+      if (refreshUser) {
+        await refreshUser();
+      }
+      setTimeout(() => setEmailSaved(false), 2000);
+    } catch (err) {
+      toast.error('Failed to save email');
+    } finally {
+      setSavingEmail(false);
+    }
+  };
+
   if (!isConnected) {
     return (
       <div className="min-h-screen pt-24 flex items-center justify-center">

@@ -409,6 +409,9 @@ class XRPLMarketplaceAPITester:
         # Test categories
         self.test_categories()
         
+        # Test XRPL integration first (key feature)
+        test_xrpl_address = self.test_xrpl_integration()
+        
         # Test authentication
         if not self.test_wallet_connection():
             print("❌ Authentication failed - stopping tests")

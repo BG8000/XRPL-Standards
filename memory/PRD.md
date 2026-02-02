@@ -6,7 +6,7 @@ A full-stack decentralized marketplace web application for buying and selling ph
 ## Original Problem Statement
 Build a decentralized marketplace with:
 - Four user roles: buyers, sellers, arbitrators (future), admins
-- Fixed-price listings with images, descriptions, pricing
+- Fixed-price and auction listings with images, descriptions, pricing
 - XRPL escrow transactions for secure payments
 - Wallet integration (external + embedded)
 - Order tracking with status workflow
@@ -14,8 +14,8 @@ Build a decentralized marketplace with:
 - Reputation system
 
 ## User Personas
-1. **Buyers** - Browse, purchase items with escrow protection
-2. **Sellers** - List items, manage sales, ship orders
+1. **Buyers** - Browse, purchase items, bid on auctions with escrow protection
+2. **Sellers** - List items (fixed price or auction), manage sales, ship orders
 3. **Admins** - Review disputes, moderate platform
 
 ## Core Requirements (Static)
@@ -24,6 +24,7 @@ Build a decentralized marketplace with:
 - [x] Category-based browsing
 - [x] Search and filter functionality
 - [x] Fixed-price purchases
+- [x] Auction listings with bidding
 - [x] Escrow creation on purchase
 - [x] Order status tracking (Pending → Paid → Shipped → Delivered → Completed)
 - [x] Dispute creation and admin resolution
@@ -57,18 +58,31 @@ Build a decentralized marketplace with:
 - **Image Preview Grid** with remove functionality
 - **Static File Serving** via /api/uploads/
 
+### Phase 3 - Auction Functionality - Feb 2, 2026
+- **Listing Type Toggle** - Sellers choose between Fixed Price or Auction
+- **Auction Settings** - Starting price, reserve price, bid increment, duration (1h-7days)
+- **Bidding System** - Place bids with minimum validation, bid commitment warning
+- **Countdown Timers** - Real-time countdown on cards and detail pages
+- **Bid History** - Shows all bids with winning bid highlighted
+- **Marketplace Filters** - All / Buy Now / Auctions filter tabs
+- **Auction Cards** - Display auction badges, countdown, bid count
+- **End Auction** - Seller can end auction after timer expires
+
 ### Backend (FastAPI + MongoDB + XRPL)
 - xrpl_service.py - Real XRPL testnet integration
 - Wallet generation with faucet funding
 - Balance queries from ledger
 - Escrow create/finish/cancel transactions
 - Transaction history retrieval
+- Auction/Bid endpoints with validation
 
 ### Frontend (React + TailwindCSS + shadcn/ui)
 - WalletModal with real XRPL wallet generation
 - Profile page with live balance & transactions
 - Explorer links for all blockchain data
 - Escrow status with on-chain verification
+- Auction creation form with settings
+- Bidding UI with countdown and history
 
 ## Tech Stack
 - **Frontend**: React 19, TailwindCSS, shadcn/ui, Framer Motion
@@ -98,14 +112,14 @@ To enable XUMM wallet sign-in:
 ## Prioritized Backlog
 
 ### P0 - Critical (Next Phase)
-- [ ] XUMM wallet SDK integration
+- [ ] XUMM wallet SDK integration (requires API keys)
 - [ ] Escrow release flow with real XRPL finish
+- [ ] Seller bond requirement
 
 ### P1 - High Priority
-- [ ] Auction listings (bidding system)
-- [ ] Seller bond requirement
 - [ ] Shipping carrier API integration
-- [ ] Image upload (S3/Cloudinary)
+- [ ] Email notifications for bids/orders
+- [ ] Auction auto-end when timer expires
 
 ### P2 - Medium Priority
 - [ ] Decentralized juror arbitration
@@ -114,13 +128,23 @@ To enable XUMM wallet sign-in:
 - [ ] Platform fee collection
 
 ### P3 - Nice to Have
-- [ ] Email notifications
 - [ ] Push notifications
 - [ ] Mobile app
 - [ ] Multi-currency support
 
+## Completed Features Summary
+| Feature | Status | Date |
+|---------|--------|------|
+| User Authentication | ✅ Complete | Feb 2, 2026 |
+| Fixed Price Listings | ✅ Complete | Feb 2, 2026 |
+| XRPL Testnet Integration | ✅ Complete | Feb 2, 2026 |
+| Image Upload | ✅ Complete | Feb 2, 2026 |
+| Auction System | ✅ Complete | Feb 2, 2026 |
+| Bidding System | ✅ Complete | Feb 2, 2026 |
+| Auth Persistence Fix | ✅ Fixed | Feb 2, 2026 |
+
 ## Next Tasks
-1. Add XUMM wallet SDK for mobile signing
-2. Implement escrow release with on-chain verification
-3. Add image upload functionality
-4. Add email notifications for order updates
+1. Obtain XUMM API keys from user to enable mobile wallet signing
+2. Implement seller bond requirement before listing
+3. Add shipping carrier API integration
+4. Enhance dispute system with juror arbitration

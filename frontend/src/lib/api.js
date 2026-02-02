@@ -312,6 +312,58 @@ export const api = {
   async pingXumm() {
     const res = await fetch(`${API}/xumm/ping`);
     return res.json();
+  },
+
+  // Auction/Bid Methods
+  async placeBid(listingId, amount) {
+    const res = await fetch(`${API}/bids`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ listing_id: listingId, amount })
+    });
+    if (!res.ok) {
+      const error = await res.json();
+      throw new Error(error.detail || 'Failed to place bid');
+    }
+    return res.json();
+  },
+
+  async getListingBids(listingId, limit = 20) {
+    const res = await fetch(`${API}/bids/listing/${listingId}?limit=${limit}`);
+    if (!res.ok) throw new Error('Failed to fetch bids');
+    return res.json();
+  },
+
+  async getMyBids() {
+    const res = await fetch(`${API}/bids/my`, {
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) throw new Error('Failed to fetch bids');
+    return res.json();
+  },
+
+  async getActiveAuctions() {
+    const res = await fetch(`${API}/auctions/active`);
+    if (!res.ok) throw new Error('Failed to fetch auctions');
+    return res.json();
+  },
+
+  async getEndingSoonAuctions() {
+    const res = await fetch(`${API}/auctions/ending-soon`);
+    if (!res.ok) throw new Error('Failed to fetch auctions');
+    return res.json();
+  },
+
+  async endAuction(listingId) {
+    const res = await fetch(`${API}/auctions/${listingId}/end`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) {
+      const error = await res.json();
+      throw new Error(error.detail || 'Failed to end auction');
+    }
+    return res.json();
   }
 };
 

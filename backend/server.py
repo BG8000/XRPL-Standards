@@ -30,7 +30,7 @@ client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
 # Frontend URL for email links
-FRONTEND_URL = os.environ.get('FRONTEND_URL', 'https://decentralized-store.preview.emergentagent.com')
+FRONTEND_URL = os.environ.get('FRONTEND_URL', 'https://xrp-bazaar.preview.emergentagent.com')
 
 # Platform Configuration
 SELLER_BOND_AMOUNT_XRP = float(os.environ.get('SELLER_BOND_AMOUNT_XRP', '10'))  # Default 10 XRP bond

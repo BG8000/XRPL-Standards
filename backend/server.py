@@ -699,11 +699,15 @@ async def create_listing(listing: ListingCreate, user: dict = Depends(get_curren
     if not currency_info:
         raise HTTPException(status_code=400, detail=f"Currency {currency_code} not supported")
     
+    # Get live exchange rates
+    rates = await get_exchange_rates()
+    exchange_rate = rates.get(currency_code, 1.0)
+    
     # Calculate price in XRP if using another currency
     price_in_currency = listing.price_in_currency or listing.price_xrp
     if currency_code != "XRP" and listing.price_in_currency:
-        # Convert from selected currency to XRP
-        price_xrp = listing.price_in_currency * currency_info["exchange_rate_to_xrp"]
+        # Convert from selected currency to XRP using live rate
+        price_xrp = listing.price_in_currency * exchange_rate
     else:
         price_xrp = listing.price_xrp
     

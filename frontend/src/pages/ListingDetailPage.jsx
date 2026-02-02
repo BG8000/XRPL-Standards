@@ -815,6 +815,27 @@ const ListingDetailPage = () => {
               </div>
             </div>
 
+            {/* Fee Breakdown */}
+            <div className="p-3 rounded-lg bg-white/5 border border-white/10 space-y-2">
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Item Price</span>
+                <span>{listing.price_xrp} XRP</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Platform Fee ({platformConfig.platform_fee_percent}%)</span>
+                <span className="text-amber-400">
+                  {(listing.price_xrp * platformConfig.platform_fee_percent / 100).toFixed(4)} XRP
+                </span>
+              </div>
+              <div className="border-t border-white/10 pt-2 flex justify-between font-medium">
+                <span>You Pay</span>
+                <span className="text-primary">{listing.price_xrp} XRP</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Seller receives: {(listing.price_xrp * (1 - platformConfig.platform_fee_percent / 100)).toFixed(4)} XRP
+              </p>
+            </div>
+
             {/* Shipping Address */}
             <div className="space-y-2">
               <Label htmlFor="shipping" className="flex items-center gap-2">

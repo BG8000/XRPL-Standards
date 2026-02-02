@@ -295,6 +295,71 @@ export const api = {
     return res.json();
   },
 
+  // Juror System
+  async getJurorConfig() {
+    const res = await fetch(`${API}/jurors/config`);
+    if (!res.ok) throw new Error('Failed to fetch juror config');
+    return res.json();
+  },
+
+  async getJurorStats() {
+    const res = await fetch(`${API}/jurors/stats`);
+    if (!res.ok) throw new Error('Failed to fetch juror stats');
+    return res.json();
+  },
+
+  async getMyJurorStatus() {
+    const res = await fetch(`${API}/jurors/me`, {
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) throw new Error('Failed to fetch juror status');
+    return res.json();
+  },
+
+  async stakeToBeJuror(amountXrp) {
+    const res = await fetch(`${API}/jurors/stake`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ amount_xrp: amountXrp })
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.detail || 'Failed to stake');
+    }
+    return res.json();
+  },
+
+  async withdrawJurorStake() {
+    const res = await fetch(`${API}/jurors/withdraw`, {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.detail || 'Failed to withdraw');
+    }
+    return res.json();
+  },
+
+  async submitJuryVote(disputeId, decision, reasoning) {
+    const res = await fetch(`${API}/disputes/${disputeId}/vote`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ decision, reasoning })
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.detail || 'Failed to submit vote');
+    }
+    return res.json();
+  },
+
+  async getJurorLeaderboard() {
+    const res = await fetch(`${API}/jurors/leaderboard`);
+    if (!res.ok) throw new Error('Failed to fetch leaderboard');
+    return res.json();
+  },
+
   async getDispute(id) {
     const res = await fetch(`${API}/disputes/${id}`, {
       headers: getAuthHeaders()

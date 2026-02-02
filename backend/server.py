@@ -1168,6 +1168,9 @@ async def health_check():
 # Include the router in the main app
 app.include_router(api_router)
 
+# Mount static files for uploaded images
+app.mount("/api/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,

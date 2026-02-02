@@ -443,6 +443,191 @@ async def get_my_listings(user: dict = Depends(get_current_user)):
     listings = await db.listings.find({"seller_id": user["id"]}, {"_id": 0}).to_list(100)
     return [ListingResponse(**l) for l in listings]
 
+# ===================== AUCTION/BID ROUTES =====================
+
+@api_router.post("/bids", response_model=BidResponse)
+async def place_bid(bid: BidCreate, user: dict = Depends(get_current_user)):
+    """Place a bid on an auction listing"""
+    listing = await db.listings.find_one({"id": bid.listing_id}, {"_id": 0})
+    
+    if not listing:
+        raise HTTPException(status_code=404, detail="Listing not found")
+    
+    if listing.get("listing_type") != "auction":
+        raise HTTPException(status_code=400, detail="This listing is not an auction")
+    
+    if listing["status"] != "active":
+        raise HTTPException(status_code=400, detail="Auction is not active")
+    
+    if listing["seller_id"] == user["id"]:
+        raise HTTPException(status_code=400, detail="Cannot bid on your own auction")
+    
+    # Check if auction has ended
+    auction_end = datetime.fromisoformat(listing["auction_end_time"].replace('Z', '+00:00'))
+    if datetime.now(timezone.utc) > auction_end:
+        raise HTTPException(status_code=400, detail="Auction has ended")
+    
+    # Validate bid amount
+    current_bid = listing.get("current_bid") or listing.get("starting_price", 0)
+    min_bid = current_bid + listing.get("bid_increment", 1.0)
+    
+    if listing.get("current_bid") is None:
+        # First bid must be at least starting price
+        min_bid = listing.get("starting_price", 0)
+    
+    if bid.amount < min_bid:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Bid must be at least {min_bid} XRP"
+        )
+    
+    # Create bid record
+    new_bid = {
+        "id": str(uuid.uuid4()),
+        "listing_id": listing["id"],
+        "bidder_id": user["id"],
+        "bidder_address": user["wallet_address"],
+        "bidder_username": user.get("username"),
+        "amount": bid.amount,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "is_winning": True
+    }
+    
+    # Mark previous winning bid as not winning
+    await db.bids.update_many(
+        {"listing_id": listing["id"], "is_winning": True},
+        {"$set": {"is_winning": False}}
+    )
+    
+    await db.bids.insert_one(new_bid)
+    
+    # Update listing with new highest bid
+    await db.listings.update_one(
+        {"id": listing["id"]},
+        {"$set": {
+            "current_bid": bid.amount,
+            "highest_bidder_id": user["id"],
+            "highest_bidder_address": user["wallet_address"],
+            "price_xrp": bid.amount,  # Update display price
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        },
+        "$inc": {"total_bids": 1}}
+    )
+    
+    result = await db.bids.find_one({"id": new_bid["id"]}, {"_id": 0})
+    return BidResponse(**result)
+
+@api_router.get("/bids/listing/{listing_id}", response_model=List[BidResponse])
+async def get_listing_bids(listing_id: str, limit: int = 20):
+    """Get bid history for a listing"""
+    bids = await db.bids.find(
+        {"listing_id": listing_id}, 
+        {"_id": 0}
+    ).sort("created_at", -1).limit(limit).to_list(limit)
+    return [BidResponse(**b) for b in bids]
+
+@api_router.get("/bids/my", response_model=List[BidResponse])
+async def get_my_bids(user: dict = Depends(get_current_user)):
+    """Get current user's bids"""
+    bids = await db.bids.find(
+        {"bidder_id": user["id"]}, 
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
+    return [BidResponse(**b) for b in bids]
+
+@api_router.post("/auctions/{listing_id}/end")
+async def end_auction(listing_id: str, user: dict = Depends(get_current_user)):
+    """End an auction and create order for winner (seller or admin only)"""
+    listing = await db.listings.find_one({"id": listing_id}, {"_id": 0})
+    
+    if not listing:
+        raise HTTPException(status_code=404, detail="Listing not found")
+    
+    if listing.get("listing_type") != "auction":
+        raise HTTPException(status_code=400, detail="This listing is not an auction")
+    
+    if listing["seller_id"] != user["id"] and user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    if listing["status"] != "active":
+        raise HTTPException(status_code=400, detail="Auction is not active")
+    
+    # Check reserve price
+    reserve_met = True
+    if listing.get("reserve_price"):
+        current_bid = listing.get("current_bid", 0)
+        if current_bid < listing["reserve_price"]:
+            reserve_met = False
+    
+    if listing.get("highest_bidder_id") and reserve_met:
+        # Get winner info
+        winner = await db.users.find_one({"id": listing["highest_bidder_id"]}, {"_id": 0})
+        
+        # Update listing status
+        await db.listings.update_one(
+            {"id": listing_id},
+            {"$set": {
+                "status": "auction_ended",
+                "updated_at": datetime.now(timezone.utc).isoformat()
+            }}
+        )
+        
+        return {
+            "success": True,
+            "message": "Auction ended successfully",
+            "winner": {
+                "id": winner["id"] if winner else None,
+                "address": listing["highest_bidder_address"],
+                "winning_bid": listing["current_bid"]
+            },
+            "reserve_met": reserve_met
+        }
+    else:
+        # No bids or reserve not met
+        await db.listings.update_one(
+            {"id": listing_id},
+            {"$set": {
+                "status": "auction_ended_no_sale",
+                "updated_at": datetime.now(timezone.utc).isoformat()
+            }}
+        )
+        
+        return {
+            "success": True,
+            "message": "Auction ended with no winner" if not listing.get("highest_bidder_id") else "Reserve price not met",
+            "winner": None,
+            "reserve_met": reserve_met
+        }
+
+@api_router.get("/auctions/active", response_model=List[ListingResponse])
+async def get_active_auctions():
+    """Get all active auctions"""
+    now = datetime.now(timezone.utc).isoformat()
+    listings = await db.listings.find(
+        {
+            "listing_type": "auction",
+            "status": "active",
+            "auction_end_time": {"$gt": now}
+        }, 
+        {"_id": 0}
+    ).sort("auction_end_time", 1).limit(20).to_list(20)
+    return [ListingResponse(**l) for l in listings]
+
+@api_router.get("/auctions/ending-soon", response_model=List[ListingResponse])
+async def get_ending_soon_auctions():
+    """Get auctions ending within 24 hours"""
+    now = datetime.now(timezone.utc)
+    soon = (now + timedelta(hours=24)).isoformat()
+    listings = await db.listings.find(
+        {
+            "listing_type": "auction",
+            "status": "active",
+            "auction_end_time": {"$gt": now.isoformat(), "$lt": soon}
+        }, 
+        {"_id": 0}
+    ).sort("auction_end_time", 1).limit(10).to_list(10)
+    return [ListingResponse(**l) for l in listings]
+
 # ===================== ORDER ROUTES =====================
 
 @api_router.post("/orders", response_model=OrderResponse)

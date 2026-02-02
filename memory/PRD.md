@@ -150,26 +150,30 @@ To test:
 
 ## Prioritized Backlog
 
-### P0 - Critical (Next Phase)
-- [ ] XUMM wallet SDK integration (requires API keys)
-- [ ] Escrow release flow with real XRPL finish
-- [ ] Seller bond requirement
+### P0 - Critical (Completed)
+- [x] User authentication with JWT
+- [x] XRPL Testnet integration
+- [x] XUMM wallet integration
+- [x] Seller bond system
+- [x] Platform fee collection
+- [x] Seller Dashboard
 
-### P1 - High Priority
+### P1 - High Priority (Next)
+- [ ] Decentralized juror arbitration (upgrade from admin-reviewed disputes)
 - [ ] Shipping carrier API integration
-- [ ] Email notifications for bids/orders
-- [ ] Auction auto-end when timer expires
+- [ ] Buyer Dashboard (similar to seller dashboard)
 
 ### P2 - Medium Priority
-- [ ] Decentralized juror arbitration
 - [ ] On-chain reputation badges
-- [ ] Featured listings (paid)
-- [ ] Platform fee collection
+- [ ] Featured listings (paid promotion)
+- [ ] Advanced search filters
+- [ ] Bulk listing management
 
 ### P3 - Nice to Have
 - [ ] Push notifications
 - [ ] Mobile app
 - [ ] Multi-currency support
+- [ ] Seller analytics charts
 
 ## Completed Features Summary
 | Feature | Status | Date |

@@ -157,7 +157,8 @@ To enable XUMM wallet sign-in:
 | Auction System | ✅ Complete | Feb 2, 2026 |
 | Bidding System | ✅ Complete | Feb 2, 2026 |
 | Auth Persistence Fix | ✅ Fixed | Feb 2, 2026 |
-| Bid Notifications | ✅ Complete | Feb 2, 2026 |
+| In-App Notifications | ✅ Complete | Feb 2, 2026 |
+| Email Notifications | ✅ Complete | Feb 2, 2026 |
 
 ## Next Tasks
 1. Obtain XUMM API keys from user to enable mobile wallet signing

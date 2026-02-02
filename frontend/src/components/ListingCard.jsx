@@ -44,10 +44,14 @@ const ListingCard = ({ listing, index = 0 }) => {
       return { hours, minutes, ended: false };
     };
     
-    setTimeLeft(calculateTimeLeft());
     const timer = setInterval(() => setTimeLeft(calculateTimeLeft()), 60000);
+    // Set initial value via the interval callback pattern
+    const initialTime = calculateTimeLeft();
+    if (JSON.stringify(initialTime) !== JSON.stringify(timeLeft)) {
+      setTimeLeft(initialTime);
+    }
     return () => clearInterval(timer);
-  }, [listing_type, auction_end_time]);
+  }, [listing_type, auction_end_time, timeLeft]);
 
   const formatTimeAgo = (dateString) => {
     const date = new Date(dateString);

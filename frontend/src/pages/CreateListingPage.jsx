@@ -69,10 +69,6 @@ const CreateListingPage = () => {
     };
     loadData();
   }, []);
-      }
-    };
-    loadCategories();
-  }, []);
 
   const validateForm = () => {
     const newErrors = {};

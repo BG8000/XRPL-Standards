@@ -117,7 +117,7 @@ Build a decentralized marketplace with:
 - **Responsive Design** - Charts adapt to container size
 
 ### Phase 9 - Multi-Currency Support - Feb 2, 2026
-- **4 Supported Currencies** - XRP (native), USD, EUR, BTC as XRPL issued tokens
+- **12 Supported Currencies** - XRP, USD, EUR, GBP, JPY, CNY, CAD, CHF, AUD, MXN, BRL, BTC
 - **Currency Selection** - Sellers can price listings in any supported currency
 - **Automatic XRP Conversion** - Non-XRP prices auto-converted for settlement
 - **Currency APIs** - `/api/currencies`, `/api/currencies/convert/{from}/{to}`

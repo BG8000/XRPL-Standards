@@ -261,9 +261,10 @@ To test:
 | Live Exchange Rates | ✅ Complete | Feb 2, 2026 |
 | Multi-Language (10 langs) | ✅ Complete | Feb 2, 2026 |
 | Buyer Dashboard | ✅ Complete | Feb 2, 2026 |
+| Shipping Carrier Integration | ✅ Complete | Feb 2, 2026 |
 
 ## Next Tasks
 1. Enhance dispute system with decentralized juror arbitration
-2. Add shipping carrier API integration
-3. On-chain reputation badges
-4. Featured/paid listings
+2. On-chain reputation badges
+3. Featured/paid listings
+4. Push notifications

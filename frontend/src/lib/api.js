@@ -67,6 +67,13 @@ export const api = {
     return res.json();
   },
 
+  // Platform Config
+  async getPlatformConfig() {
+    const res = await fetch(`${API}/config/platform`);
+    if (!res.ok) throw new Error('Failed to fetch platform config');
+    return res.json();
+  },
+
   // Bond Management
   async getBondConfig() {
     const res = await fetch(`${API}/config/bond`);

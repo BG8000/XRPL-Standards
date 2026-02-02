@@ -322,8 +322,27 @@ async def create_listing(listing: ListingCreate, user: dict = Depends(get_curren
         "seller_address": user["wallet_address"],
         "seller_username": user.get("username"),
         "status": "active",
+        "listing_type": listing.listing_type,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
+    
+    # Handle auction listings
+    if listing.listing_type == "auction":
+        if not listing.starting_price or listing.starting_price <= 0:
+            raise HTTPException(status_code=400, detail="Starting price required for auctions")
+        
+        auction_end = datetime.now(timezone.utc) + timedelta(hours=listing.auction_duration_hours or 24)
+        new_listing.update({
+            "starting_price": listing.starting_price,
+            "current_bid": None,
+            "highest_bidder_id": None,
+            "highest_bidder_address": None,
+            "reserve_price": listing.reserve_price,
+            "bid_increment": listing.bid_increment or 1.0,
+            "auction_end_time": auction_end.isoformat(),
+            "total_bids": 0,
+            "price_xrp": listing.starting_price  # Display price is starting price
+        })
     
     await db.listings.insert_one(new_listing)
     result = await db.listings.find_one({"id": new_listing["id"]}, {"_id": 0})

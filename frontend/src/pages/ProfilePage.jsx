@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
+import { Input } from '../components/ui/input';
+import { Label } from '../components/ui/label';
 import { useWallet } from '../context/WalletContext';
 import { api } from '../lib/api';
 import { motion } from 'framer-motion';
@@ -15,16 +17,24 @@ import {
   RefreshCw,
   Loader2,
   ArrowUpRight,
-  ArrowDownLeft
+  ArrowDownLeft,
+  Mail,
+  Bell,
+  Check
 } from 'lucide-react';
 import { toast } from 'sonner';
 
 const ProfilePage = () => {
-  const { isConnected, user, walletAddress, balance, logout, refreshBalance } = useWallet();
+  const { isConnected, user, walletAddress, balance, logout, refreshBalance, refreshUser } = useWallet();
   const [transactions, setTransactions] = useState([]);
   const [escrows, setEscrows] = useState([]);
   const [loadingTx, setLoadingTx] = useState(false);
   const [refreshingBalance, setRefreshingBalance] = useState(false);
+  
+  // Email settings
+  const [email, setEmail] = useState('');
+  const [savingEmail, setSavingEmail] = useState(false);
+  const [emailSaved, setEmailSaved] = useState(false);
 
   useEffect(() => {
     if (walletAddress) {

@@ -1667,6 +1667,142 @@ async def get_buyer_dashboard(user: dict = Depends(get_current_user)):
         ]
     }
 
+# ===================== SHIPPING ROUTES =====================
+
+from shipping_service import (
+    get_all_carriers, get_carrier_info, get_tracking_url, 
+    detect_carrier, get_tracking_status_mock, validate_tracking_number,
+    SHIPMENT_STATUSES
+)
+
+@api_router.get("/shipping/carriers")
+async def get_shipping_carriers():
+    """Get all supported shipping carriers"""
+    carriers = get_all_carriers()
+    return {
+        "carriers": [
+            {
+                "code": c["code"],
+                "name": c["name"],
+                "full_name": c["full_name"],
+                "icon": c["icon"]
+            }
+            for c in carriers if c["code"] != "other"
+        ] + [{"code": "other", "name": "Other", "full_name": "Other Carrier", "icon": "📬"}]
+    }
+
+@api_router.get("/shipping/track/{carrier}/{tracking_number}")
+async def track_shipment(carrier: str, tracking_number: str):
+    """Get tracking information for a shipment"""
+    tracking_info = await get_tracking_status_mock(carrier, tracking_number)
+    return tracking_info
+
+@api_router.post("/shipping/validate")
+async def validate_tracking(data: dict):
+    """Validate a tracking number and detect carrier"""
+    tracking_number = data.get("tracking_number", "")
+    carrier = data.get("carrier", "")
+    
+    result = await validate_tracking_number(carrier, tracking_number)
+    return result
+
+@api_router.post("/orders/{order_id}/shipping")
+async def update_order_shipping(order_id: str, shipping: ShippingUpdate, user: dict = Depends(get_current_user)):
+    """Update shipping information for an order (seller only)"""
+    order = await db.orders.find_one({"id": order_id}, {"_id": 0})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    if order["seller_id"] != user["id"]:
+        raise HTTPException(status_code=403, detail="Only seller can update shipping")
+    
+    if order["order_status"] not in ["paid", "shipped"]:
+        raise HTTPException(status_code=400, detail="Order must be paid before adding tracking")
+    
+    # Validate tracking number
+    validation = await validate_tracking_number(shipping.carrier, shipping.tracking_number)
+    if not validation["valid"]:
+        raise HTTPException(status_code=400, detail=validation.get("error", "Invalid tracking number"))
+    
+    # Get tracking URL
+    carrier_code = validation.get("suggested_carrier") or shipping.carrier
+    tracking_url = get_tracking_url(carrier_code, shipping.tracking_number)
+    carrier_info = get_carrier_info(carrier_code)
+    
+    # Update order
+    update_data = {
+        "tracking_number": shipping.tracking_number.upper().strip(),
+        "shipping_carrier": carrier_code,
+        "tracking_url": tracking_url,
+        "shipping_status": "in_transit",
+        "order_status": "shipped",
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.orders.update_one({"id": order_id}, {"$set": update_data})
+    
+    # Create notification for buyer
+    notification = {
+        "id": str(uuid.uuid4()),
+        "user_id": order["buyer_id"],
+        "type": "order_shipped",
+        "title": "Order Shipped!",
+        "message": f"Your order has been shipped via {carrier_info['name']}. Tracking: {shipping.tracking_number}",
+        "link": f"/order/{order_id}",
+        "read": False,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.notifications.insert_one(notification)
+    
+    # Get updated order
+    updated_order = await db.orders.find_one({"id": order_id}, {"_id": 0})
+    return {
+        "message": "Shipping information updated",
+        "order": updated_order,
+        "tracking": {
+            "carrier": carrier_code,
+            "carrier_name": carrier_info["name"],
+            "tracking_number": shipping.tracking_number,
+            "tracking_url": tracking_url
+        }
+    }
+
+@api_router.get("/orders/{order_id}/tracking")
+async def get_order_tracking(order_id: str, user: dict = Depends(get_current_user)):
+    """Get tracking status for an order"""
+    order = await db.orders.find_one({"id": order_id}, {"_id": 0})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    # Verify user is buyer or seller
+    if order["buyer_id"] != user["id"] and order["seller_id"] != user["id"]:
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    if not order.get("tracking_number"):
+        return {"has_tracking": False, "message": "No tracking information available"}
+    
+    carrier = order.get("shipping_carrier", "other")
+    tracking_number = order["tracking_number"]
+    
+    tracking_info = await get_tracking_status_mock(carrier, tracking_number)
+    
+    # If delivered, check if we should auto-complete the order
+    if tracking_info.get("is_delivered") and order["order_status"] == "shipped":
+        # Update shipping status
+        await db.orders.update_one(
+            {"id": order_id},
+            {"$set": {
+                "shipping_status": "delivered",
+                "updated_at": datetime.now(timezone.utc).isoformat()
+            }}
+        )
+    
+    return {
+        "has_tracking": True,
+        "order_id": order_id,
+        **tracking_info
+    }
+
 # ===================== DISPUTE ROUTES =====================
 
 @api_router.post("/disputes", response_model=DisputeResponse)

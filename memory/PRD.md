@@ -214,9 +214,11 @@ To test:
 | XUMM Wallet Integration | ✅ Complete | Feb 2, 2026 |
 | Platform Fee Collection | ✅ Complete | Feb 2, 2026 |
 | Seller Dashboard | ✅ Complete | Feb 2, 2026 |
+| Seller Revenue Charts | ✅ Complete | Feb 2, 2026 |
+| Multi-Currency Support | ✅ Complete | Feb 2, 2026 |
 
 ## Next Tasks
-1. Enhance dispute system with decentralized juror arbitration
-2. Add shipping carrier API integration
-3. Implement on-chain reputation badges
-4. Add paid/featured listings support
+1. Integrate live exchange rates (price oracle for real-time USD/EUR/BTC rates)
+2. Enhance dispute system with decentralized juror arbitration
+3. Add shipping carrier API integration
+4. Implement Buyer Dashboard

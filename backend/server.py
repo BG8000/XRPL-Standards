@@ -175,6 +175,19 @@ class DisputeResolve(BaseModel):
     decision: str  # "buyer" or "seller"
     notes: Optional[str] = None
 
+# ===================== NOTIFICATION MODELS =====================
+
+class NotificationResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str
+    user_id: str
+    type: str  # "outbid", "auction_won", "auction_ended", "order_update"
+    title: str
+    message: str
+    link: Optional[str] = None
+    read: bool = False
+    created_at: str
+
 class WalletBalanceResponse(BaseModel):
     address: str
     balance_xrp: str

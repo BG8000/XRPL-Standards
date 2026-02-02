@@ -213,6 +213,66 @@ export const api = {
     const res = await fetch(`${API}/categories`);
     if (!res.ok) throw new Error('Failed to fetch categories');
     return res.json();
+  },
+
+  // XRPL Operations
+  async generateXRPLWallet() {
+    const res = await fetch(`${API}/xrpl/wallet/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    if (!res.ok) throw new Error('Failed to generate wallet');
+    return res.json();
+  },
+
+  async getXRPLBalance(address) {
+    const res = await fetch(`${API}/xrpl/wallet/${address}/balance`);
+    if (!res.ok) throw new Error('Failed to fetch balance');
+    return res.json();
+  },
+
+  async getXRPLAccountInfo(address) {
+    const res = await fetch(`${API}/xrpl/wallet/${address}/info`);
+    if (!res.ok) throw new Error('Failed to fetch account info');
+    return res.json();
+  },
+
+  async getXRPLTransactions(address, limit = 20) {
+    const res = await fetch(`${API}/xrpl/wallet/${address}/transactions?limit=${limit}`);
+    if (!res.ok) throw new Error('Failed to fetch transactions');
+    return res.json();
+  },
+
+  async getXRPLEscrows(address) {
+    const res = await fetch(`${API}/xrpl/wallet/${address}/escrows`);
+    if (!res.ok) throw new Error('Failed to fetch escrows');
+    return res.json();
+  },
+
+  async createXRPLEscrow(orderId, buyerSeed) {
+    const res = await fetch(`${API}/xrpl/escrow/create`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ order_id: orderId, buyer_seed: buyerSeed })
+    });
+    if (!res.ok) {
+      const error = await res.json();
+      throw new Error(error.detail || 'Failed to create escrow');
+    }
+    return res.json();
+  },
+
+  async releaseXRPLEscrow(orderId, finisherSeed) {
+    const res = await fetch(`${API}/xrpl/escrow/release`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ order_id: orderId, finisher_seed: finisherSeed })
+    });
+    if (!res.ok) {
+      const error = await res.json();
+      throw new Error(error.detail || 'Failed to release escrow');
+    }
+    return res.json();
   }
 };
 

@@ -69,14 +69,43 @@ const ListingDetailPage = () => {
 
     setIsPurchasing(true);
     try {
+      // Create order first
       const order = await api.createOrder(listing.id, shippingAddress);
       
-      // Create escrow (simulate payment)
-      await api.createEscrow(order.id);
+      const buyerSeed = getSeed();
       
-      toast.success('Order placed successfully! Escrow created.');
+      if (useRealEscrow && buyerSeed) {
+        // Create real XRPL escrow
+        try {
+          const escrowResult = await api.createXRPLEscrow(order.id, buyerSeed);
+          toast.success(
+            <div>
+              <p className="font-medium">Escrow created on XRPL!</p>
+              <a 
+                href={escrowResult.escrow.explorer_url} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-xs text-primary underline"
+              >
+                View on Explorer →
+              </a>
+            </div>
+          );
+          await refreshBalance();
+        } catch (escrowErr) {
+          console.error('Real escrow failed, using mock:', escrowErr);
+          // Fallback to mock escrow
+          await api.createEscrow(order.id);
+          toast.success('Order placed! (Mock escrow - real escrow requires funded wallet)');
+        }
+      } else {
+        // Use mock escrow if no seed available
+        await api.createEscrow(order.id);
+        toast.success('Order placed successfully!');
+      }
+      
       setShowPurchaseModal(false);
-      navigate(`/order/${order.id}`);
+      navigate('/order/' + order.id);
     } catch (err) {
       toast.error(err.message || 'Failed to create order');
     } finally {

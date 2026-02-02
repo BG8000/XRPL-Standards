@@ -13,7 +13,7 @@ import {
 import ListingCard from '../components/ListingCard';
 import { api } from '../lib/api';
 import { motion } from 'framer-motion';
-import { Search, SlidersHorizontal, X, Loader2 } from 'lucide-react';
+import { Search, SlidersHorizontal, X, Loader2, Gavel, Tag } from 'lucide-react';
 
 const MarketplacePage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -28,6 +28,7 @@ const MarketplacePage = () => {
   const [sortBy, setSortBy] = useState(searchParams.get('sort') || 'newest');
   const [minPrice, setMinPrice] = useState(searchParams.get('min_price') || '');
   const [maxPrice, setMaxPrice] = useState(searchParams.get('max_price') || '');
+  const [listingType, setListingType] = useState(searchParams.get('type') || 'all');
 
   useEffect(() => {
     fetchCategories();

@@ -273,6 +273,45 @@ export const api = {
       throw new Error(error.detail || 'Failed to release escrow');
     }
     return res.json();
+  },
+
+  // XUMM Wallet Integration
+  async createXummSignin() {
+    const res = await fetch(`${API}/xumm/signin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    if (!res.ok) {
+      const error = await res.json();
+      throw new Error(error.detail || 'Failed to create XUMM signin');
+    }
+    return res.json();
+  },
+
+  async getXummPayloadStatus(payloadUuid) {
+    const res = await fetch(`${API}/xumm/payload/${payloadUuid}/status`);
+    if (!res.ok) {
+      const error = await res.json();
+      throw new Error(error.detail || 'Failed to get payload status');
+    }
+    return res.json();
+  },
+
+  async completeXummSignin(payloadUuid) {
+    const res = await fetch(`${API}/xumm/signin/complete?payload_uuid=${payloadUuid}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    if (!res.ok) {
+      const error = await res.json();
+      throw new Error(error.detail || 'Failed to complete signin');
+    }
+    return res.json();
+  },
+
+  async pingXumm() {
+    const res = await fetch(`${API}/xumm/ping`);
+    return res.json();
   }
 };
 

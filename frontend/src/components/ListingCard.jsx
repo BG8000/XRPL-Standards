@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, CardContent } from './ui/card';
 import { Badge } from './ui/badge';
-import { User, Clock } from 'lucide-react';
+import { User, Clock, Gavel, TrendingUp } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 const ListingCard = ({ listing, index = 0 }) => {
@@ -14,8 +14,40 @@ const ListingCard = ({ listing, index = 0 }) => {
     category,
     condition,
     seller_username,
-    created_at
+    created_at,
+    listing_type,
+    current_bid,
+    starting_price,
+    total_bids,
+    auction_end_time
   } = listing;
+
+  const [timeLeft, setTimeLeft] = useState(null);
+
+  useEffect(() => {
+    if (listing_type !== 'auction' || !auction_end_time) return;
+    
+    const calculateTimeLeft = () => {
+      const endTime = new Date(auction_end_time).getTime();
+      const now = Date.now();
+      const diff = endTime - now;
+      
+      if (diff <= 0) return { ended: true };
+      
+      const hours = Math.floor(diff / (1000 * 60 * 60));
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      
+      if (hours >= 24) {
+        const days = Math.floor(hours / 24);
+        return { days, ended: false };
+      }
+      return { hours, minutes, ended: false };
+    };
+    
+    setTimeLeft(calculateTimeLeft());
+    const timer = setInterval(() => setTimeLeft(calculateTimeLeft()), 60000);
+    return () => clearInterval(timer);
+  }, [listing_type, auction_end_time]);
 
   const formatTimeAgo = (dateString) => {
     const date = new Date(dateString);
@@ -30,6 +62,10 @@ const ListingCard = ({ listing, index = 0 }) => {
     if (diffMins > 0) return `${diffMins}m ago`;
     return 'Just now';
   };
+
+  const displayPrice = listing_type === 'auction' 
+    ? (current_bid || starting_price || price_xrp)
+    : price_xrp;
 
   const defaultImage = 'https://images.unsplash.com/photo-1707849401033-3fe7fdd26e75?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Njl8MHwxfHNlYXJjaHwxfHx2aW50YWdlJTIwY2FtZXJhJTIwcHJvZHVjdHxlbnwwfHx8fDE3Njk5OTc2NDR8MA&ixlib=rb-4.1.0&q=85';
 
@@ -53,10 +89,16 @@ const ListingCard = ({ listing, index = 0 }) => {
             />
             
             {/* Category Badge */}
-            <div className="absolute top-3 left-3">
+            <div className="absolute top-3 left-3 flex gap-2">
               <Badge variant="secondary" className="bg-black/60 backdrop-blur-sm border-0 text-xs">
                 {category}
               </Badge>
+              {listing_type === 'auction' && (
+                <Badge className="bg-amber-500/80 text-white border-0 text-xs">
+                  <Gavel className="w-3 h-3 mr-1" />
+                  Auction
+                </Badge>
+              )}
             </div>
 
             {/* Condition Badge */}
@@ -73,6 +115,37 @@ const ListingCard = ({ listing, index = 0 }) => {
               </Badge>
             </div>
 
+            {/* Auction Timer */}
+            {listing_type === 'auction' && timeLeft && !timeLeft.ended && (
+              <div className="absolute bottom-3 left-3 right-3">
+                <div className="bg-black/70 backdrop-blur-sm rounded-lg px-3 py-1.5 flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 text-xs">
+                    <Clock className="w-3 h-3 text-amber-400" />
+                    <span className="text-amber-400 font-medium">
+                      {timeLeft.days 
+                        ? `${timeLeft.days}d left`
+                        : `${timeLeft.hours}h ${timeLeft.minutes}m`
+                      }
+                    </span>
+                  </div>
+                  {total_bids > 0 && (
+                    <span className="text-xs text-muted-foreground">
+                      {total_bids} bid{total_bids !== 1 ? 's' : ''}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Auction Ended */}
+            {listing_type === 'auction' && timeLeft?.ended && (
+              <div className="absolute bottom-3 left-3 right-3">
+                <div className="bg-red-500/80 backdrop-blur-sm rounded-lg px-3 py-1.5 text-center">
+                  <span className="text-xs text-white font-medium">Auction Ended</span>
+                </div>
+              </div>
+            )}
+
             {/* Hover Overlay */}
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
           </div>
@@ -85,8 +158,18 @@ const ListingCard = ({ listing, index = 0 }) => {
 
             {/* Price */}
             <div className="flex items-baseline gap-1">
-              <span className="text-xl font-bold text-white">{price_xrp}</span>
+              {listing_type === 'auction' && (
+                <span className="text-xs text-muted-foreground mr-1">
+                  {current_bid ? 'Bid:' : 'Start:'}
+                </span>
+              )}
+              <span className={`text-xl font-bold ${listing_type === 'auction' ? 'text-amber-400' : 'text-white'}`}>
+                {displayPrice}
+              </span>
               <span className="text-sm text-accent font-mono">XRP</span>
+              {listing_type === 'auction' && current_bid && (
+                <TrendingUp className="w-3 h-3 text-green-400 ml-1" />
+              )}
             </div>
 
             {/* Footer */}

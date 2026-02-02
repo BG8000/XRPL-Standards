@@ -177,6 +177,7 @@ To test:
 | Seller Bond Requirement | ✅ Complete | Feb 2, 2026 |
 | Auction Auto-End | ✅ Complete | Feb 2, 2026 |
 | XUMM Wallet Integration | ✅ Complete | Feb 2, 2026 |
+| Platform Fee Collection | ✅ Complete | Feb 2, 2026 |
 
 ## Next Tasks
 1. Obtain XUMM API keys from user to enable mobile wallet signing

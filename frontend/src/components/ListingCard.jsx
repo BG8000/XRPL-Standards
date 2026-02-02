@@ -1,9 +1,28 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, CardContent } from './ui/card';
 import { Badge } from './ui/badge';
 import { User, Clock, Gavel, TrendingUp } from 'lucide-react';
 import { motion } from 'framer-motion';
+
+// Helper function outside component
+const calculateTimeRemaining = (endTimeStr) => {
+  if (!endTimeStr) return null;
+  const endTime = new Date(endTimeStr).getTime();
+  const now = Date.now();
+  const diff = endTime - now;
+  
+  if (diff <= 0) return { ended: true };
+  
+  const hours = Math.floor(diff / (1000 * 60 * 60));
+  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  
+  if (hours >= 24) {
+    const days = Math.floor(hours / 24);
+    return { days, ended: false };
+  }
+  return { hours, minutes, ended: false };
+};
 
 const ListingCard = ({ listing, index = 0 }) => {
   const {
@@ -22,39 +41,19 @@ const ListingCard = ({ listing, index = 0 }) => {
     auction_end_time
   } = listing;
 
-  const [timeLeft, setTimeLeft] = useState(null);
-
-  // Calculate time left - using useMemo for initial value
-  const calculateTimeLeft = (endTimeStr) => {
-    if (!endTimeStr) return null;
-    const endTime = new Date(endTimeStr).getTime();
-    const now = Date.now();
-    const diff = endTime - now;
-    
-    if (diff <= 0) return { ended: true };
-    
-    const hours = Math.floor(diff / (1000 * 60 * 60));
-    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-    
-    if (hours >= 24) {
-      const days = Math.floor(hours / 24);
-      return { days, ended: false };
-    }
-    return { hours, minutes, ended: false };
-  };
+  // Use lazy initialization for timeLeft state
+  const [timeLeft, setTimeLeft] = useState(() => 
+    listing_type === 'auction' ? calculateTimeRemaining(auction_end_time) : null
+  );
 
   useEffect(() => {
     if (listing_type !== 'auction' || !auction_end_time) return;
     
-    // Set initial state
-    setTimeLeft(calculateTimeLeft(auction_end_time));
-    
     const timer = setInterval(() => {
-      setTimeLeft(calculateTimeLeft(auction_end_time));
+      setTimeLeft(calculateTimeRemaining(auction_end_time));
     }, 60000);
     
     return () => clearInterval(timer);
-     
   }, [listing_type, auction_end_time]);
 
   const formatTimeAgo = (dateString) => {

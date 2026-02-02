@@ -159,6 +159,10 @@ class OrderResponse(BaseModel):
     tracking_number: Optional[str] = None
     created_at: str
     updated_at: Optional[str] = None
+    # Fee breakdown
+    platform_fee_xrp: Optional[float] = None
+    platform_fee_percent: Optional[float] = None
+    seller_receives_xrp: Optional[float] = None
 
 class OrderStatusUpdate(BaseModel):
     status: str

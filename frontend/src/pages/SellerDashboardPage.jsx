@@ -13,15 +13,25 @@ import {
   ShoppingBag,
   ArrowUpRight,
   Clock,
-  CheckCircle,
-  AlertCircle,
   Loader2,
   BarChart3,
   Wallet,
   Shield,
-  ExternalLink
+  LineChart as LineChartIcon
 } from 'lucide-react';
 import { toast } from 'sonner';
+import {
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  Legend
+} from 'recharts';
 
 const SellerDashboardPage = () => {
   const { isConnected } = useWallet();
@@ -81,6 +91,32 @@ const SellerDashboardPage = () => {
       case 'pending_payment': return 'bg-amber-500/20 text-amber-400';
       default: return 'bg-gray-500/20 text-gray-400';
     }
+  };
+
+  // Prepare chart data - reverse to show oldest first
+  const chartData = monthly_breakdown ? [...monthly_breakdown].reverse().map(m => ({
+    month: m.month,
+    Revenue: m.revenue_xrp,
+    'Net Earnings': m.net_xrp,
+    Fees: m.fees_xrp,
+    Orders: m.orders
+  })) : [];
+
+  // Custom tooltip for charts
+  const CustomTooltip = ({ active, payload, label }) => {
+    if (active && payload && payload.length) {
+      return (
+        <div className="bg-gray-900 border border-gray-700 rounded-lg p-3 shadow-xl">
+          <p className="text-white font-medium mb-2">{label}</p>
+          {payload.map((entry, index) => (
+            <p key={index} className="text-sm" style={{ color: entry.color }}>
+              {entry.name}: {entry.name === 'Orders' ? entry.value : `${formatXRP(entry.value)} XRP`}
+            </p>
+          ))}
+        </div>
+      );
+    }
+    return null;
   };
 
   return (
@@ -209,13 +245,106 @@ const SellerDashboardPage = () => {
           </motion.div>
         </div>
 
-        {/* Listings & Bonds Summary */}
+        {/* Revenue Chart */}
+        {chartData.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className="mb-8"
+          >
+            <Card className="bg-card border-border">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <LineChartIcon className="w-5 h-5 text-primary" />
+                  Revenue Trends
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="h-[300px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                      <defs>
+                        <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#22c55e" stopOpacity={0.3}/>
+                          <stop offset="95%" stopColor="#22c55e" stopOpacity={0}/>
+                        </linearGradient>
+                        <linearGradient id="colorNet" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3}/>
+                          <stop offset="95%" stopColor="#6366f1" stopOpacity={0}/>
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#333" />
+                      <XAxis dataKey="month" stroke="#666" fontSize={12} />
+                      <YAxis stroke="#666" fontSize={12} />
+                      <Tooltip content={<CustomTooltip />} />
+                      <Legend />
+                      <Area
+                        type="monotone"
+                        dataKey="Revenue"
+                        stroke="#22c55e"
+                        strokeWidth={2}
+                        fillOpacity={1}
+                        fill="url(#colorRevenue)"
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="Net Earnings"
+                        stroke="#6366f1"
+                        strokeWidth={2}
+                        fillOpacity={1}
+                        fill="url(#colorNet)"
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+
+        {/* Orders Chart */}
+        {chartData.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.35 }}
+            className="mb-8"
+          >
+            <Card className="bg-card border-border">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <BarChart3 className="w-5 h-5 text-primary" />
+                  Monthly Breakdown
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="h-[250px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#333" />
+                      <XAxis dataKey="month" stroke="#666" fontSize={12} />
+                      <YAxis stroke="#666" fontSize={12} />
+                      <Tooltip content={<CustomTooltip />} />
+                      <Legend />
+                      <Bar dataKey="Revenue" fill="#22c55e" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="Fees" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="Orders" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+
+        {/* Listings & Monthly Stats Row */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
           {/* Listings Summary */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
+            transition={{ delay: 0.4 }}
           >
             <Card className="bg-card border-border h-full">
               <CardHeader>
@@ -266,11 +395,11 @@ const SellerDashboardPage = () => {
             </Card>
           </motion.div>
 
-          {/* Monthly Breakdown */}
+          {/* Monthly Stats Table */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.35 }}
+            transition={{ delay: 0.45 }}
             className="lg:col-span-2"
           >
             <Card className="bg-card border-border h-full">
@@ -283,7 +412,7 @@ const SellerDashboardPage = () => {
               <CardContent>
                 {monthly_breakdown && monthly_breakdown.length > 0 ? (
                   <div className="space-y-3">
-                    {monthly_breakdown.map((month, index) => (
+                    {monthly_breakdown.map((month) => (
                       <div key={month.month} className="p-3 rounded-lg bg-white/5">
                         <div className="flex items-center justify-between mb-2">
                           <span className="font-medium">{month.month}</span>
@@ -322,7 +451,7 @@ const SellerDashboardPage = () => {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
+          transition={{ delay: 0.5 }}
         >
           <Card className="bg-card border-border">
             <CardHeader>

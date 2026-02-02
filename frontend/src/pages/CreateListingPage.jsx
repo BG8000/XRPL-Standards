@@ -388,9 +388,37 @@ const CreateListingPage = () => {
                       Pricing
                     </CardTitle>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="space-y-4">
+                    {/* Currency Selection */}
                     <div className="space-y-2">
-                      <Label htmlFor="price">Price (XRP) *</Label>
+                      <Label>Currency</Label>
+                      <Select value={selectedCurrency} onValueChange={setSelectedCurrency}>
+                        <SelectTrigger data-testid="currency-select">
+                          <Coins className="w-4 h-4 mr-2 text-muted-foreground" />
+                          <SelectValue placeholder="Select currency" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {currencies.map((curr) => (
+                            <SelectItem key={curr.code} value={curr.code}>
+                              <span className="flex items-center gap-2">
+                                <span>{curr.icon}</span>
+                                <span>{curr.name}</span>
+                                <span className="text-muted-foreground">({curr.symbol})</span>
+                              </span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {selectedCurrency !== 'XRP' && (
+                        <p className="text-xs text-muted-foreground">
+                          Payment will be settled in XRP on the XRPL
+                        </p>
+                      )}
+                    </div>
+                    
+                    {/* Price Input */}
+                    <div className="space-y-2">
+                      <Label htmlFor="price">Price ({getCurrentCurrency().symbol}) *</Label>
                       <div className="relative">
                         <Input
                           id="price"
@@ -398,15 +426,45 @@ const CreateListingPage = () => {
                           step="0.01"
                           min="0"
                           placeholder="0.00"
-                          value={priceXrp}
-                          onChange={(e) => setPriceXrp(e.target.value)}
+                          value={selectedCurrency === 'XRP' ? priceXrp : priceInCurrency}
+                          onChange={(e) => {
+                            if (selectedCurrency === 'XRP') {
+                              setPriceXrp(e.target.value);
+                            } else {
+                              setPriceInCurrency(e.target.value);
+                            }
+                          }}
                           className={errors.price ? 'border-destructive pr-16' : 'pr-16'}
                           data-testid="listing-price-input"
                         />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-accent font-mono">XRP</span>
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-accent font-mono">
+                          {getCurrentCurrency().symbol}
+                        </span>
                       </div>
                       {errors.price && <p className="text-sm text-destructive">{errors.price}</p>}
                     </div>
+                    
+                    {/* XRP Conversion Display */}
+                    {selectedCurrency !== 'XRP' && (priceInCurrency || convertedXrpPrice) && (
+                      <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm text-muted-foreground flex items-center gap-2">
+                            {isConverting ? (
+                              <RefreshCw className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <Coins className="w-4 h-4 text-primary" />
+                            )}
+                            XRP Equivalent
+                          </span>
+                          <span className="font-bold text-primary">
+                            {isConverting ? '...' : `≈ ${convertedXrpPrice?.toFixed(4) || '0'} XRP`}
+                          </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Buyers will pay this amount in XRP
+                        </p>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               </motion.div>

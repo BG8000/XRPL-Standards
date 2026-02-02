@@ -682,14 +682,16 @@ async def place_bid(bid: BidCreate, user: dict = Depends(get_current_user)):
         "$inc": {"total_bids": 1}}
     )
     
-    # Send outbid notification to previous highest bidder
+    # Send outbid notification to previous highest bidder (with email)
     if previous_bidder_id and previous_bidder_id != user["id"]:
-        await create_notification(
+        # Get previous bidder info for email
+        previous_bidder = await db.users.find_one({"id": previous_bidder_id}, {"_id": 0})
+        await send_outbid_notification(
             user_id=previous_bidder_id,
-            notification_type="outbid",
-            title="You've been outbid!",
-            message=f"Someone placed a higher bid of {bid.amount} XRP on '{listing['title']}'",
-            link=f"/listing/{listing['id']}"
+            listing_title=listing['title'],
+            new_bid_amount=bid.amount,
+            listing_id=listing['id'],
+            username=previous_bidder.get("username") if previous_bidder else None
         )
     
     result = await db.bids.find_one({"id": new_bid["id"]}, {"_id": 0})

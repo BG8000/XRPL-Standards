@@ -123,8 +123,9 @@ const CreateListingPage = () => {
       }
       
       const listing = await api.createListing(listingData);
-      toast.success(listingType === 'auction' ? 'Auction created successfully!' : 'Listing created successfully!');
-      navigate('/listing/' + listing.id);
+      toast.success('Listing created! Now pay the seller bond to activate it.');
+      // Navigate to listing page where they can pay the bond
+      navigate('/listing/' + listing.id, { state: { showBondPayment: true } });
     } catch (err) {
       toast.error(err.message || 'Failed to create listing');
     } finally {

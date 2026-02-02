@@ -24,34 +24,38 @@ const ListingCard = ({ listing, index = 0 }) => {
 
   const [timeLeft, setTimeLeft] = useState(null);
 
+  // Calculate time left - using useMemo for initial value
+  const calculateTimeLeft = (endTimeStr) => {
+    if (!endTimeStr) return null;
+    const endTime = new Date(endTimeStr).getTime();
+    const now = Date.now();
+    const diff = endTime - now;
+    
+    if (diff <= 0) return { ended: true };
+    
+    const hours = Math.floor(diff / (1000 * 60 * 60));
+    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+    
+    if (hours >= 24) {
+      const days = Math.floor(hours / 24);
+      return { days, ended: false };
+    }
+    return { hours, minutes, ended: false };
+  };
+
   useEffect(() => {
     if (listing_type !== 'auction' || !auction_end_time) return;
     
-    const calculateTimeLeft = () => {
-      const endTime = new Date(auction_end_time).getTime();
-      const now = Date.now();
-      const diff = endTime - now;
-      
-      if (diff <= 0) return { ended: true };
-      
-      const hours = Math.floor(diff / (1000 * 60 * 60));
-      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-      
-      if (hours >= 24) {
-        const days = Math.floor(hours / 24);
-        return { days, ended: false };
-      }
-      return { hours, minutes, ended: false };
-    };
+    // Set initial state
+    setTimeLeft(calculateTimeLeft(auction_end_time));
     
-    const timer = setInterval(() => setTimeLeft(calculateTimeLeft()), 60000);
-    // Set initial value via the interval callback pattern
-    const initialTime = calculateTimeLeft();
-    if (JSON.stringify(initialTime) !== JSON.stringify(timeLeft)) {
-      setTimeLeft(initialTime);
-    }
+    const timer = setInterval(() => {
+      setTimeLeft(calculateTimeLeft(auction_end_time));
+    }, 60000);
+    
     return () => clearInterval(timer);
-  }, [listing_type, auction_end_time, timeLeft]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listing_type, auction_end_time]);
 
   const formatTimeAgo = (dateString) => {
     const date = new Date(dateString);

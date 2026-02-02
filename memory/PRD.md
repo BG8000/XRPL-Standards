@@ -83,6 +83,15 @@ Build a decentralized marketplace with:
 - **Order Update Emails** - Notify users of order status changes
 - **Profile Email Setting** - Users can add/update email in profile page
 
+### Phase 5 - Seller Bonds & Auto-End Auctions - Feb 2, 2026
+- **Seller Bond Requirement** - 10 XRP refundable bond required to activate listings
+- **Bond Payment Flow** - Listings start as `pending_bond`, pay to activate
+- **Bond Status Tracking** - pending, locked, released, forfeited states
+- **Bond Release** - Automatic release after successful sale/cancellation
+- **My Bonds API** - Endpoint to view total locked and released bonds
+- **Auction Auto-End** - Background task checks every 30 seconds for expired auctions
+- **Automatic Notifications** - Winners and sellers notified when auction ends
+
 ### Backend (FastAPI + MongoDB + XRPL)
 - xrpl_service.py - Real XRPL testnet integration
 - Wallet generation with faucet funding

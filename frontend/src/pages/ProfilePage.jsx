@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Badge } from '../components/ui/badge';
 import { useWallet } from '../context/WalletContext';
+import { api } from '../lib/api';
 import { motion } from 'framer-motion';
 import { 
   User, 
@@ -10,12 +11,64 @@ import {
   Star, 
   ShoppingBag,
   Copy,
-  ExternalLink
+  ExternalLink,
+  RefreshCw,
+  Loader2,
+  ArrowUpRight,
+  ArrowDownLeft
 } from 'lucide-react';
 import { toast } from 'sonner';
 
 const ProfilePage = () => {
-  const { isConnected, user, walletAddress, balance, logout } = useWallet();
+  const { isConnected, user, walletAddress, balance, logout, refreshBalance } = useWallet();
+  const [transactions, setTransactions] = useState([]);
+  const [escrows, setEscrows] = useState([]);
+  const [loadingTx, setLoadingTx] = useState(false);
+  const [refreshingBalance, setRefreshingBalance] = useState(false);
+
+  useEffect(() => {
+    if (walletAddress) {
+      fetchTransactions();
+      fetchEscrows();
+    }
+  }, [walletAddress]);
+
+  const fetchTransactions = async () => {
+    setLoadingTx(true);
+    try {
+      const result = await api.getXRPLTransactions(walletAddress, 10);
+      if (result.success) {
+        setTransactions(result.transactions);
+      }
+    } catch (err) {
+      console.error('Failed to fetch transactions:', err);
+    } finally {
+      setLoadingTx(false);
+    }
+  };
+
+  const fetchEscrows = async () => {
+    try {
+      const result = await api.getXRPLEscrows(walletAddress);
+      if (result.success) {
+        setEscrows(result.escrows);
+      }
+    } catch (err) {
+      console.error('Failed to fetch escrows:', err);
+    }
+  };
+
+  const handleRefreshBalance = async () => {
+    setRefreshingBalance(true);
+    try {
+      await refreshBalance();
+      toast.success('Balance updated');
+    } catch (err) {
+      toast.error('Failed to refresh balance');
+    } finally {
+      setRefreshingBalance(false);
+    }
+  };
 
   const copyToClipboard = (text) => {
     navigator.clipboard.writeText(text);
@@ -39,7 +92,7 @@ const ProfilePage = () => {
 
   return (
     <div className="min-h-screen pt-24 pb-16" data-testid="profile-page">
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -48,55 +101,65 @@ const ProfilePage = () => {
         >
           <h1 className="text-3xl font-bold mb-2">Profile</h1>
           <p className="text-muted-foreground">
-            Your account information and settings
+            Your XRPL account and transaction history
           </p>
         </motion.div>
 
-        <div className="space-y-6">
-          {/* Profile Card */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-          >
-            <Card className="bg-card border-border">
-              <CardContent className="p-6">
-                <div className="flex items-center gap-4 mb-6">
-                  <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center">
-                    <User className="w-8 h-8 text-primary" />
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-bold">{user?.username}</h2>
-                    <div className="flex items-center gap-2 mt-1">
-                      <Badge 
-                        className={`border-0 ${
-                          user?.role === 'admin' 
-                            ? 'bg-purple-500/20 text-purple-400'
-                            : user?.role === 'seller'
-                            ? 'bg-blue-500/20 text-blue-400'
-                            : 'bg-green-500/20 text-green-400'
-                        }`}
-                      >
-                        {user?.role?.charAt(0).toUpperCase() + user?.role?.slice(1)}
-                      </Badge>
+        <div className="grid lg:grid-cols-2 gap-6">
+          {/* Left Column */}
+          <div className="space-y-6">
+            {/* Profile Card */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 }}
+            >
+              <Card className="bg-card border-border">
+                <CardContent className="p-6">
+                  <div className="flex items-center gap-4 mb-6">
+                    <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center">
+                      <User className="w-8 h-8 text-primary" />
+                    </div>
+                    <div>
+                      <h2 className="text-xl font-bold">{user?.username}</h2>
+                      <div className="flex items-center gap-2 mt-1">
+                        <Badge 
+                          className={`border-0 ${
+                            user?.role === 'admin' 
+                              ? 'bg-purple-500/20 text-purple-400'
+                              : user?.role === 'seller'
+                              ? 'bg-blue-500/20 text-blue-400'
+                              : 'bg-green-500/20 text-green-400'
+                          }`}
+                        >
+                          {user?.role?.charAt(0).toUpperCase() + user?.role?.slice(1)}
+                        </Badge>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="space-y-4">
                   {/* Wallet Address */}
-                  <div className="p-4 rounded-lg bg-white/5 border border-white/10">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <Wallet className="w-5 h-5 text-muted-foreground" />
-                        <div>
-                          <p className="text-sm text-muted-foreground">Wallet Address</p>
-                          <p className="font-mono text-sm">{walletAddress}</p>
-                        </div>
+                  <div className="p-4 rounded-lg bg-white/5 border border-white/10 mb-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2">
+                        <Wallet className="w-4 h-4 text-muted-foreground" />
+                        <span className="text-sm text-muted-foreground">XRPL Address</span>
                       </div>
+                      <a
+                        href={`https://testnet.xrpl.org/accounts/${walletAddress}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs text-primary flex items-center gap-1 hover:underline"
+                      >
+                        Explorer <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <p className="font-mono text-sm truncate flex-1">{walletAddress}</p>
                       <Button
                         variant="ghost"
                         size="icon"
+                        className="w-8 h-8"
                         onClick={() => copyToClipboard(walletAddress)}
                       >
                         <Copy className="w-4 h-4" />
@@ -106,84 +169,83 @@ const ProfilePage = () => {
 
                   {/* Balance */}
                   <div className="p-4 rounded-lg bg-primary/10 border border-primary/20">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
-                        <span className="text-lg font-bold text-primary">X</span>
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Balance</p>
-                        <p className="text-2xl font-bold">
-                          {balance} <span className="text-accent text-base font-mono">XRP</span>
-                        </p>
-                      </div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm text-muted-foreground">Balance (Testnet)</span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleRefreshBalance}
+                        disabled={refreshingBalance}
+                        className="h-6 px-2"
+                      >
+                        <RefreshCw className={`w-3 h-3 ${refreshingBalance ? 'animate-spin' : ''}`} />
+                      </Button>
                     </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-
-          {/* Stats */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-          >
-            <Card className="bg-card border-border">
-              <CardHeader>
-                <CardTitle className="text-lg">Statistics</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="p-4 rounded-lg bg-white/5 text-center">
-                    <div className="flex items-center justify-center gap-2 mb-2">
-                      <Star className="w-5 h-5 text-amber-400" />
-                    </div>
-                    <p className="text-2xl font-bold">{user?.reputation_score?.toFixed(1) || '0.0'}</p>
-                    <p className="text-sm text-muted-foreground">Reputation</p>
-                  </div>
-                  <div className="p-4 rounded-lg bg-white/5 text-center">
-                    <div className="flex items-center justify-center gap-2 mb-2">
-                      <ShoppingBag className="w-5 h-5 text-primary" />
-                    </div>
-                    <p className="text-2xl font-bold">{user?.total_transactions || 0}</p>
-                    <p className="text-sm text-muted-foreground">Transactions</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-
-          {/* Testnet Notice */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-          >
-            <Card className="bg-amber-500/10 border-amber-500/20">
-              <CardContent className="p-4">
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-amber-500/20 flex items-center justify-center flex-shrink-0">
-                    <span className="text-amber-400 font-bold">!</span>
-                  </div>
-                  <div>
-                    <p className="font-medium text-amber-400">Testnet Mode</p>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      You're using the XRP Ledger Testnet. All transactions use test XRP 
-                      with no real value. This is for demonstration purposes only.
+                    <p className="text-3xl font-bold">
+                      {balance} <span className="text-accent text-lg font-mono">XRP</span>
                     </p>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
+                </CardContent>
+              </Card>
+            </motion.div>
 
-          {/* Actions */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4 }}
-          >
+            {/* Stats */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+            >
+              <Card className="bg-card border-border">
+                <CardHeader>
+                  <CardTitle className="text-lg">Platform Statistics</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="p-4 rounded-lg bg-white/5 text-center">
+                      <Star className="w-5 h-5 text-amber-400 mx-auto mb-2" />
+                      <p className="text-2xl font-bold">{user?.reputation_score?.toFixed(1) || '0.0'}</p>
+                      <p className="text-sm text-muted-foreground">Reputation</p>
+                    </div>
+                    <div className="p-4 rounded-lg bg-white/5 text-center">
+                      <ShoppingBag className="w-5 h-5 text-primary mx-auto mb-2" />
+                      <p className="text-2xl font-bold">{user?.total_transactions || 0}</p>
+                      <p className="text-sm text-muted-foreground">Transactions</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
+
+            {/* Active Escrows */}
+            {escrows.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.3 }}
+              >
+                <Card className="bg-card border-border">
+                  <CardHeader>
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                      Active Escrows ({escrows.length})
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {escrows.map((escrow, index) => (
+                      <div key={index} className="p-3 rounded-lg bg-white/5 border border-white/10">
+                        <div className="flex justify-between items-center">
+                          <span className="font-mono text-sm">{escrow.amount_xrp} XRP</span>
+                          <span className="text-xs text-muted-foreground">
+                            to {escrow.destination?.slice(0, 8)}...
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              </motion.div>
+            )}
+
             <Button
               variant="outline"
               onClick={logout}
@@ -192,8 +254,116 @@ const ProfilePage = () => {
             >
               Disconnect Wallet
             </Button>
+          </div>
+
+          {/* Right Column - Transaction History */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+          >
+            <Card className="bg-card border-border">
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-lg">Recent XRPL Transactions</CardTitle>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={fetchTransactions}
+                    disabled={loadingTx}
+                  >
+                    <RefreshCw className={`w-4 h-4 ${loadingTx ? 'animate-spin' : ''}`} />
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {loadingTx ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                  </div>
+                ) : transactions.length > 0 ? (
+                  <div className="space-y-3">
+                    {transactions.map((tx, index) => (
+                      <a
+                        key={index}
+                        href={`https://testnet.xrpl.org/transactions/${tx.hash}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block p-3 rounded-lg bg-white/5 border border-white/10 hover:border-primary/30 transition-colors"
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-2">
+                            {tx.type === 'Payment' ? (
+                              tx.account === walletAddress ? (
+                                <ArrowUpRight className="w-4 h-4 text-red-400" />
+                              ) : (
+                                <ArrowDownLeft className="w-4 h-4 text-green-400" />
+                              )
+                            ) : (
+                              <Wallet className="w-4 h-4 text-primary" />
+                            )}
+                            <span className="text-sm font-medium">{tx.type}</span>
+                          </div>
+                          <ExternalLink className="w-3 h-3 text-muted-foreground" />
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="font-mono text-xs text-muted-foreground">
+                            {tx.hash?.slice(0, 12)}...
+                          </span>
+                          {tx.amount && (
+                            <span className={tx.account === walletAddress ? 'text-red-400' : 'text-green-400'}>
+                              {tx.account === walletAddress ? '-' : '+'}{tx.amount} XRP
+                            </span>
+                          )}
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8">
+                    <p className="text-muted-foreground">No transactions yet</p>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Make a purchase to see transactions here
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </motion.div>
         </div>
+
+        {/* Testnet Notice */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
+          className="mt-6"
+        >
+          <Card className="bg-primary/5 border-primary/10">
+            <CardContent className="p-4">
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center flex-shrink-0">
+                  <span className="text-primary font-bold text-sm">XRP</span>
+                </div>
+                <div>
+                  <p className="font-medium text-primary">Connected to XRPL Testnet</p>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    All transactions are real and verifiable on the{' '}
+                    <a 
+                      href="https://testnet.xrpl.org" 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="text-primary hover:underline"
+                    >
+                      XRPL Testnet Explorer
+                    </a>
+                    . Test XRP has no real value.
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
       </div>
     </div>
   );

@@ -529,6 +529,35 @@ const ListingDetailPage = () => {
                 {isOwner ? (
                   <div className="p-4 rounded-lg bg-white/5 border border-white/10 text-center">
                     <p className="text-muted-foreground">This is your listing</p>
+                    
+                    {/* Bond Status */}
+                    {listing.status === 'pending_bond' && (
+                      <div className="mt-3 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20">
+                        <div className="flex items-center justify-center gap-2 text-amber-400 mb-2">
+                          <Lock className="w-4 h-4" />
+                          <span className="font-medium">Bond Payment Required</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground mb-3">
+                          Pay {listing.bond_amount} XRP to activate this listing
+                        </p>
+                        <Button 
+                          onClick={() => setShowBondModal(true)}
+                          className="bg-amber-500 hover:bg-amber-600"
+                          data-testid="pay-bond-btn"
+                        >
+                          <Unlock className="w-4 h-4 mr-2" />
+                          Pay Bond & Activate
+                        </Button>
+                      </div>
+                    )}
+                    
+                    {listing.bond_status === 'locked' && (
+                      <div className="mt-3 p-2 rounded bg-green-500/10 text-xs text-green-400 flex items-center justify-center gap-1">
+                        <Shield className="w-3 h-3" />
+                        Bond locked: {listing.bond_amount} XRP
+                      </div>
+                    )}
+                    
                     <div className="flex gap-2 justify-center mt-3">
                       <Link to="/my-listings">
                         <Button variant="outline">
@@ -544,7 +573,15 @@ const ListingDetailPage = () => {
                     </div>
                   </div>
                 ) : isConnected ? (
-                  listing.listing_type === 'auction' ? (
+                  listing.status !== 'active' ? (
+                    // Listing not active (pending bond, ended, etc.)
+                    <div className="p-4 rounded-lg bg-white/5 border border-white/10 text-center">
+                      <p className="text-muted-foreground">This listing is not currently active</p>
+                      <Badge variant="outline" className="mt-2">
+                        {listing.status.replace(/_/g, ' ')}
+                      </Badge>
+                    </div>
+                  ) : listing.listing_type === 'auction' ? (
                     // Auction buttons
                     <div className="space-y-3">
                       {!timeLeft?.ended && listing.status === 'active' && (

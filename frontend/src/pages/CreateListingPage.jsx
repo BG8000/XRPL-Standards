@@ -26,13 +26,16 @@ import {
   Image as ImageIcon,
   Gavel,
   Tag,
-  Clock
+  Clock,
+  Shield,
+  Lock
 } from 'lucide-react';
 
 const CreateListingPage = () => {
   const navigate = useNavigate();
   const { isConnected, isLoading } = useWallet();
   const [categories, setCategories] = useState([]);
+  const [bondConfig, setBondConfig] = useState({ bond_amount_xrp: 10 });
   
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -52,12 +55,20 @@ const CreateListingPage = () => {
   const [auctionDuration, setAuctionDuration] = useState('24');
 
   useEffect(() => {
-    const loadCategories = async () => {
+    const loadData = async () => {
       try {
-        const cats = await api.getCategories();
+        const [cats, config] = await Promise.all([
+          api.getCategories(),
+          api.getBondConfig()
+        ]);
         setCategories(cats);
+        setBondConfig(config);
       } catch (err) {
-        console.error('Failed to load categories');
+        console.error('Failed to load data');
+      }
+    };
+    loadData();
+  }, []);
       }
     };
     loadCategories();

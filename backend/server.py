@@ -531,6 +531,47 @@ async def become_seller(user: dict = Depends(get_current_user)):
     )
     return {"message": "You are now a seller", "role": "seller"}
 
+# ===================== CURRENCY ROUTES =====================
+
+@api_router.get("/currencies")
+async def get_supported_currencies():
+    """Get all supported currencies for listings"""
+    return {
+        "currencies": list(SUPPORTED_CURRENCIES.values()),
+        "default": "XRP"
+    }
+
+@api_router.get("/currencies/{currency_code}")
+async def get_currency_info(currency_code: str):
+    """Get info for a specific currency"""
+    currency = SUPPORTED_CURRENCIES.get(currency_code.upper())
+    if not currency:
+        raise HTTPException(status_code=404, detail=f"Currency {currency_code} not supported")
+    return currency
+
+@api_router.get("/currencies/convert/{from_currency}/{to_currency}")
+async def convert_currency(from_currency: str, to_currency: str, amount: float):
+    """Convert between currencies using exchange rates"""
+    from_curr = SUPPORTED_CURRENCIES.get(from_currency.upper())
+    to_curr = SUPPORTED_CURRENCIES.get(to_currency.upper())
+    
+    if not from_curr:
+        raise HTTPException(status_code=404, detail=f"Currency {from_currency} not supported")
+    if not to_curr:
+        raise HTTPException(status_code=404, detail=f"Currency {to_currency} not supported")
+    
+    # Convert to XRP first, then to target currency
+    amount_in_xrp = amount * from_curr["exchange_rate_to_xrp"]
+    converted_amount = amount_in_xrp / to_curr["exchange_rate_to_xrp"]
+    
+    return {
+        "from_currency": from_currency.upper(),
+        "to_currency": to_currency.upper(),
+        "original_amount": amount,
+        "converted_amount": round(converted_amount, to_curr["decimals"]),
+        "exchange_rate": from_curr["exchange_rate_to_xrp"] / to_curr["exchange_rate_to_xrp"]
+    }
+
 # ===================== LISTING ROUTES =====================
 
 @api_router.post("/listings", response_model=ListingResponse)
@@ -540,11 +581,26 @@ async def create_listing(listing: ListingCreate, user: dict = Depends(get_curren
         # Auto-upgrade to seller
         await db.users.update_one({"id": user["id"]}, {"$set": {"role": "seller"}})
     
+    # Validate and process currency
+    currency_code = listing.currency.upper() if listing.currency else "XRP"
+    currency_info = SUPPORTED_CURRENCIES.get(currency_code)
+    
+    if not currency_info:
+        raise HTTPException(status_code=400, detail=f"Currency {currency_code} not supported")
+    
+    # Calculate price in XRP if using another currency
+    price_in_currency = listing.price_in_currency or listing.price_xrp
+    if currency_code != "XRP" and listing.price_in_currency:
+        # Convert from selected currency to XRP
+        price_xrp = listing.price_in_currency * currency_info["exchange_rate_to_xrp"]
+    else:
+        price_xrp = listing.price_xrp
+    
     new_listing = {
         "id": str(uuid.uuid4()),
         "title": listing.title,
         "description": listing.description,
-        "price_xrp": listing.price_xrp,
+        "price_xrp": round(price_xrp, 6),
         "category": listing.category,
         "images": listing.images,
         "shipping_info": listing.shipping_info,
@@ -555,6 +611,11 @@ async def create_listing(listing: ListingCreate, user: dict = Depends(get_curren
         "status": "pending_bond",  # Changed: starts as pending_bond
         "listing_type": listing.listing_type,
         "created_at": datetime.now(timezone.utc).isoformat(),
+        # Currency fields
+        "currency": currency_code,
+        "price_in_currency": round(price_in_currency, currency_info["decimals"]),
+        "currency_symbol": currency_info["symbol"],
+        "currency_issuer": currency_info["issuer"],
         # Bond fields
         "bond_amount": SELLER_BOND_AMOUNT_XRP,
         "bond_status": "pending",
@@ -563,12 +624,19 @@ async def create_listing(listing: ListingCreate, user: dict = Depends(get_curren
     
     # Handle auction listings
     if listing.listing_type == "auction":
-        if not listing.starting_price or listing.starting_price <= 0:
+        starting_price = listing.starting_price
+        if not starting_price or starting_price <= 0:
             raise HTTPException(status_code=400, detail="Starting price required for auctions")
+        
+        # Convert starting price to XRP if using another currency
+        if currency_code != "XRP":
+            starting_price_xrp = starting_price * currency_info["exchange_rate_to_xrp"]
+        else:
+            starting_price_xrp = starting_price
         
         auction_end = datetime.now(timezone.utc) + timedelta(hours=listing.auction_duration_hours or 24)
         new_listing.update({
-            "starting_price": listing.starting_price,
+            "starting_price": round(starting_price_xrp, 6),
             "current_bid": None,
             "highest_bidder_id": None,
             "highest_bidder_address": None,
@@ -576,7 +644,8 @@ async def create_listing(listing: ListingCreate, user: dict = Depends(get_curren
             "bid_increment": listing.bid_increment or 1.0,
             "auction_end_time": auction_end.isoformat(),
             "total_bids": 0,
-            "price_xrp": listing.starting_price  # Display price is starting price
+            "price_xrp": round(starting_price_xrp, 6),  # Display price is starting price
+            "price_in_currency": round(starting_price, currency_info["decimals"])
         })
     
     await db.listings.insert_one(new_listing)

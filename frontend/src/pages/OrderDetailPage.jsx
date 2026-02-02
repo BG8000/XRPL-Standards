@@ -296,35 +296,18 @@ const OrderDetailPage = () => {
             </motion.div>
           </div>
 
-          {/* Tracking */}
-          {order.tracking_number && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5 }}
-            >
-              <Card className="bg-card border-border">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-lg">
-                    <Truck className="w-5 h-5 text-primary" />
-                    Tracking Information
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex items-center gap-3">
-                    <p className="font-mono">{order.tracking_number}</p>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => copyToClipboard(order.tracking_number)}
-                    >
-                      <Copy className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            </motion.div>
-          )}
+          {/* Shipping & Tracking */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5 }}
+          >
+            <ShippingTracker 
+              order={order} 
+              isSeller={isSeller} 
+              onUpdate={fetchOrder}
+            />
+          </motion.div>
 
           {/* Actions */}
           <motion.div
@@ -333,18 +316,6 @@ const OrderDetailPage = () => {
             transition={{ delay: 0.6 }}
             className="flex flex-wrap gap-3"
           >
-            {/* Seller Actions */}
-            {isSeller && order.order_status === 'paid' && (
-              <Button
-                onClick={() => setShowShipModal(true)}
-                className="gap-2 bg-primary hover:bg-primary/90"
-                data-testid="mark-shipped-btn"
-              >
-                <Truck className="w-4 h-4" />
-                Mark as Shipped
-              </Button>
-            )}
-
             {/* Buyer Actions */}
             {isBuyer && order.order_status === 'shipped' && (
               <>

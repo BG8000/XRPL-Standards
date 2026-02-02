@@ -80,6 +80,7 @@ const MarketplacePage = () => {
     if (sortBy !== 'newest') params.set('sort', sortBy);
     if (minPrice) params.set('min_price', minPrice);
     if (maxPrice) params.set('max_price', maxPrice);
+    if (listingType && listingType !== 'all') params.set('type', listingType);
     setSearchParams(params);
   };
 
@@ -89,10 +90,11 @@ const MarketplacePage = () => {
     setSortBy('newest');
     setMinPrice('');
     setMaxPrice('');
+    setListingType('all');
     setSearchParams({});
   };
 
-  const hasActiveFilters = searchQuery || (selectedCategory && selectedCategory !== 'all') || minPrice || maxPrice;
+  const hasActiveFilters = searchQuery || (selectedCategory && selectedCategory !== 'all') || minPrice || maxPrice || (listingType && listingType !== 'all');
 
   return (
     <div className="min-h-screen pt-24 pb-16" data-testid="marketplace-page">

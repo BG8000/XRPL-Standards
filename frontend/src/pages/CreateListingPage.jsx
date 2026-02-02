@@ -12,14 +12,13 @@ import {
   SelectValue,
 } from '../components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
+import ImageUploader from '../components/ImageUploader';
 import { api } from '../lib/api';
 import { useWallet } from '../context/WalletContext';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import {
   ArrowLeft,
-  X,
-  Plus,
   Loader2,
   FileText,
   DollarSign,
@@ -39,7 +38,6 @@ const CreateListingPage = () => {
   const [condition, setCondition] = useState('new');
   const [shippingInfo, setShippingInfo] = useState('');
   const [images, setImages] = useState([]);
-  const [imageUrl, setImageUrl] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
 
@@ -54,24 +52,6 @@ const CreateListingPage = () => {
     };
     loadCategories();
   }, []);
-
-  const addImageUrl = () => {
-    if (!imageUrl.trim()) return;
-    if (images.length >= 5) {
-      toast.error('Maximum 5 images allowed');
-      return;
-    }
-    if (!imageUrl.match(/^https?:\/\/.+/)) {
-      toast.error('Please enter a valid URL');
-      return;
-    }
-    setImages([...images, imageUrl.trim()]);
-    setImageUrl('');
-  };
-
-  const removeImage = (index) => {
-    setImages(images.filter((_, i) => i !== index));
-  };
 
   const validateForm = () => {
     const newErrors = {};
@@ -147,171 +127,177 @@ const CreateListingPage = () => {
 
         <form onSubmit={handleSubmit}>
           <div className="space-y-6">
-            <Card className="bg-card border-border">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <FileText className="w-5 h-5 text-primary" />
-                  Basic Information
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="title">Title *</Label>
-                  <Input
-                    id="title"
-                    placeholder="What are you selling?"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    className={errors.title ? 'border-destructive' : ''}
-                    data-testid="listing-title-input"
+            {/* Images - Now First */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 }}
+            >
+              <Card className="bg-card border-border">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-lg">
+                    <ImageIcon className="w-5 h-5 text-primary" />
+                    Product Images
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ImageUploader 
+                    images={images} 
+                    setImages={setImages} 
+                    maxImages={5}
                   />
-                  {errors.title && <p className="text-sm text-destructive">{errors.title}</p>}
-                </div>
+                </CardContent>
+              </Card>
+            </motion.div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="description">Description *</Label>
-                  <Textarea
-                    id="description"
-                    placeholder="Describe your item in detail..."
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    rows={4}
-                    className={errors.description ? 'border-destructive' : ''}
-                    data-testid="listing-description-input"
-                  />
-                  {errors.description && <p className="text-sm text-destructive">{errors.description}</p>}
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
+            {/* Basic Info */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+            >
+              <Card className="bg-card border-border">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-lg">
+                    <FileText className="w-5 h-5 text-primary" />
+                    Basic Information
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <Label>Category *</Label>
-                    <Select value={category} onValueChange={setCategory}>
-                      <SelectTrigger className={errors.category ? 'border-destructive' : ''} data-testid="listing-category-select">
-                        <SelectValue placeholder="Select category" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {categories.map((cat) => (
-                          <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {errors.category && <p className="text-sm text-destructive">{errors.category}</p>}
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Condition</Label>
-                    <Select value={condition} onValueChange={setCondition}>
-                      <SelectTrigger data-testid="listing-condition-select">
-                        <SelectValue placeholder="Select condition" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="new">New</SelectItem>
-                        <SelectItem value="like_new">Like New</SelectItem>
-                        <SelectItem value="good">Good</SelectItem>
-                        <SelectItem value="fair">Fair</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="bg-card border-border">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <DollarSign className="w-5 h-5 text-primary" />
-                  Pricing
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <Label htmlFor="price">Price (XRP) *</Label>
-                  <div className="relative">
+                    <Label htmlFor="title">Title *</Label>
                     <Input
-                      id="price"
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      placeholder="0.00"
-                      value={priceXrp}
-                      onChange={(e) => setPriceXrp(e.target.value)}
-                      className={errors.price ? 'border-destructive pr-16' : 'pr-16'}
-                      data-testid="listing-price-input"
+                      id="title"
+                      placeholder="What are you selling?"
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      className={errors.title ? 'border-destructive' : ''}
+                      data-testid="listing-title-input"
                     />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-accent font-mono">XRP</span>
+                    {errors.title && <p className="text-sm text-destructive">{errors.title}</p>}
                   </div>
-                  {errors.price && <p className="text-sm text-destructive">{errors.price}</p>}
-                </div>
-              </CardContent>
-            </Card>
 
-            <Card className="bg-card border-border">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <ImageIcon className="w-5 h-5 text-primary" />
-                  Images
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex gap-2">
-                  <Input
-                    placeholder="Paste image URL..."
-                    value={imageUrl}
-                    onChange={(e) => setImageUrl(e.target.value)}
-                    data-testid="image-url-input"
-                  />
-                  <Button type="button" onClick={addImageUrl} variant="outline" className="gap-1">
-                    <Plus className="w-4 h-4" />
-                    Add
-                  </Button>
-                </div>
-
-                {images.length > 0 && (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {images.map((img, index) => (
-                      <div key={index} className="relative aspect-square rounded-lg overflow-hidden bg-white/5 border border-border group">
-                        <img src={img} alt={'Preview ' + (index + 1)} className="w-full h-full object-cover" />
-                        <button
-                          type="button"
-                          onClick={() => removeImage(index)}
-                          className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                        {index === 0 && (
-                          <span className="absolute bottom-2 left-2 text-xs px-2 py-1 rounded bg-primary/80 font-medium">Main</span>
-                        )}
-                      </div>
-                    ))}
+                  <div className="space-y-2">
+                    <Label htmlFor="description">Description *</Label>
+                    <Textarea
+                      id="description"
+                      placeholder="Describe your item in detail..."
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      rows={4}
+                      className={errors.description ? 'border-destructive' : ''}
+                      data-testid="listing-description-input"
+                    />
+                    {errors.description && <p className="text-sm text-destructive">{errors.description}</p>}
                   </div>
-                )}
-                <p className="text-sm text-muted-foreground">Add up to 5 image URLs. First image will be the main listing image.</p>
-              </CardContent>
-            </Card>
 
-            <Card className="bg-card border-border">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <Truck className="w-5 h-5 text-primary" />
-                  Shipping
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <Label htmlFor="shipping">Shipping Information</Label>
-                  <Textarea
-                    id="shipping"
-                    placeholder="Describe shipping options, estimated delivery times, countries you ship to..."
-                    value={shippingInfo}
-                    onChange={(e) => setShippingInfo(e.target.value)}
-                    rows={3}
-                    data-testid="listing-shipping-input"
-                  />
-                </div>
-              </CardContent>
-            </Card>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Category *</Label>
+                      <Select value={category} onValueChange={setCategory}>
+                        <SelectTrigger className={errors.category ? 'border-destructive' : ''} data-testid="listing-category-select">
+                          <SelectValue placeholder="Select category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {categories.map((cat) => (
+                            <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {errors.category && <p className="text-sm text-destructive">{errors.category}</p>}
+                    </div>
 
-            <div className="flex gap-4">
+                    <div className="space-y-2">
+                      <Label>Condition</Label>
+                      <Select value={condition} onValueChange={setCondition}>
+                        <SelectTrigger data-testid="listing-condition-select">
+                          <SelectValue placeholder="Select condition" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="new">New</SelectItem>
+                          <SelectItem value="like_new">Like New</SelectItem>
+                          <SelectItem value="good">Good</SelectItem>
+                          <SelectItem value="fair">Fair</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
+
+            {/* Pricing */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+            >
+              <Card className="bg-card border-border">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-lg">
+                    <DollarSign className="w-5 h-5 text-primary" />
+                    Pricing
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2">
+                    <Label htmlFor="price">Price (XRP) *</Label>
+                    <div className="relative">
+                      <Input
+                        id="price"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        placeholder="0.00"
+                        value={priceXrp}
+                        onChange={(e) => setPriceXrp(e.target.value)}
+                        className={errors.price ? 'border-destructive pr-16' : 'pr-16'}
+                        data-testid="listing-price-input"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-accent font-mono">XRP</span>
+                    </div>
+                    {errors.price && <p className="text-sm text-destructive">{errors.price}</p>}
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
+
+            {/* Shipping */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.4 }}
+            >
+              <Card className="bg-card border-border">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-lg">
+                    <Truck className="w-5 h-5 text-primary" />
+                    Shipping
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2">
+                    <Label htmlFor="shipping">Shipping Information</Label>
+                    <Textarea
+                      id="shipping"
+                      placeholder="Describe shipping options, estimated delivery times, countries you ship to..."
+                      value={shippingInfo}
+                      onChange={(e) => setShippingInfo(e.target.value)}
+                      rows={3}
+                      data-testid="listing-shipping-input"
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
+
+            {/* Submit Buttons */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.5 }}
+              className="flex gap-4"
+            >
               <Button type="button" variant="outline" onClick={() => navigate(-1)} className="flex-1">
                 Cancel
               </Button>
@@ -323,7 +309,7 @@ const CreateListingPage = () => {
               >
                 {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Create Listing'}
               </Button>
-            </div>
+            </motion.div>
           </div>
         </form>
       </div>

@@ -74,6 +74,25 @@ export const api = {
     return res.json();
   },
 
+  // Currency Support
+  async getCurrencies() {
+    const res = await fetch(`${API}/currencies`);
+    if (!res.ok) throw new Error('Failed to fetch currencies');
+    return res.json();
+  },
+
+  async getCurrencyInfo(currencyCode) {
+    const res = await fetch(`${API}/currencies/${currencyCode}`);
+    if (!res.ok) throw new Error('Failed to fetch currency info');
+    return res.json();
+  },
+
+  async convertCurrency(fromCurrency, toCurrency, amount) {
+    const res = await fetch(`${API}/currencies/convert/${fromCurrency}/${toCurrency}?amount=${amount}`);
+    if (!res.ok) throw new Error('Failed to convert currency');
+    return res.json();
+  },
+
   // Bond Management
   async getBondConfig() {
     const res = await fetch(`${API}/config/bond`);

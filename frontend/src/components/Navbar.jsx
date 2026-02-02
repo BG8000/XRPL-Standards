@@ -88,6 +88,9 @@ const Navbar = () => {
 
             {/* Right Side */}
             <div className="flex items-center gap-3">
+              {/* Language Selector */}
+              <LanguageSelector />
+              
               {isConnected ? (
                 <>
                   {/* Notification Bell */}

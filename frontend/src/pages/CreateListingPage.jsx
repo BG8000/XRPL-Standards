@@ -28,7 +28,7 @@ import {
 
 const CreateListingPage = () => {
   const navigate = useNavigate();
-  const { isConnected } = useWallet();
+  const { isConnected, isLoading } = useWallet();
   const [categories, setCategories] = useState([]);
   
   const [title, setTitle] = useState('');

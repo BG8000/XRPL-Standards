@@ -23,7 +23,10 @@ import {
   FileText,
   DollarSign,
   Truck,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Gavel,
+  Tag,
+  Clock
 } from 'lucide-react';
 
 const CreateListingPage = () => {
@@ -40,6 +43,13 @@ const CreateListingPage = () => {
   const [images, setImages] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
+  
+  // Auction fields
+  const [listingType, setListingType] = useState('fixed_price');
+  const [startingPrice, setStartingPrice] = useState('');
+  const [reservePrice, setReservePrice] = useState('');
+  const [bidIncrement, setBidIncrement] = useState('1');
+  const [auctionDuration, setAuctionDuration] = useState('24');
 
   useEffect(() => {
     const loadCategories = async () => {
@@ -57,8 +67,18 @@ const CreateListingPage = () => {
     const newErrors = {};
     if (!title.trim()) newErrors.title = 'Title is required';
     if (!description.trim()) newErrors.description = 'Description is required';
-    if (!priceXrp || parseFloat(priceXrp) <= 0) newErrors.price = 'Valid price is required';
     if (!category) newErrors.category = 'Category is required';
+    
+    if (listingType === 'fixed_price') {
+      if (!priceXrp || parseFloat(priceXrp) <= 0) newErrors.price = 'Valid price is required';
+    } else {
+      if (!startingPrice || parseFloat(startingPrice) <= 0) newErrors.startingPrice = 'Valid starting price is required';
+      if (reservePrice && parseFloat(reservePrice) <= parseFloat(startingPrice)) {
+        newErrors.reservePrice = 'Reserve price must be higher than starting price';
+      }
+      if (!bidIncrement || parseFloat(bidIncrement) <= 0) newErrors.bidIncrement = 'Valid bid increment is required';
+    }
+    
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -71,16 +91,28 @@ const CreateListingPage = () => {
     }
     setIsSubmitting(true);
     try {
-      const listing = await api.createListing({
+      const listingData = {
         title,
         description,
-        price_xrp: parseFloat(priceXrp),
         category,
         condition,
         shipping_info: shippingInfo,
-        images
-      });
-      toast.success('Listing created successfully!');
+        images,
+        listing_type: listingType,
+      };
+      
+      if (listingType === 'fixed_price') {
+        listingData.price_xrp = parseFloat(priceXrp);
+      } else {
+        listingData.starting_price = parseFloat(startingPrice);
+        listingData.price_xrp = parseFloat(startingPrice);
+        listingData.reserve_price = reservePrice ? parseFloat(reservePrice) : null;
+        listingData.bid_increment = parseFloat(bidIncrement);
+        listingData.auction_duration_hours = parseInt(auctionDuration);
+      }
+      
+      const listing = await api.createListing(listingData);
+      toast.success(listingType === 'auction' ? 'Auction created successfully!' : 'Listing created successfully!');
       navigate('/listing/' + listing.id);
     } catch (err) {
       toast.error(err.message || 'Failed to create listing');
@@ -234,7 +266,7 @@ const CreateListingPage = () => {
               </Card>
             </motion.div>
 
-            {/* Pricing */}
+            {/* Listing Type */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -243,32 +275,188 @@ const CreateListingPage = () => {
               <Card className="bg-card border-border">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-lg">
-                    <DollarSign className="w-5 h-5 text-primary" />
-                    Pricing
+                    <Tag className="w-5 h-5 text-primary" />
+                    Listing Type
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-2">
-                    <Label htmlFor="price">Price (XRP) *</Label>
-                    <div className="relative">
-                      <Input
-                        id="price"
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        placeholder="0.00"
-                        value={priceXrp}
-                        onChange={(e) => setPriceXrp(e.target.value)}
-                        className={errors.price ? 'border-destructive pr-16' : 'pr-16'}
-                        data-testid="listing-price-input"
-                      />
-                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-accent font-mono">XRP</span>
-                    </div>
-                    {errors.price && <p className="text-sm text-destructive">{errors.price}</p>}
+                  <div className="grid grid-cols-2 gap-4">
+                    <button
+                      type="button"
+                      onClick={() => setListingType('fixed_price')}
+                      className={`p-4 rounded-lg border-2 transition-all ${
+                        listingType === 'fixed_price'
+                          ? 'border-primary bg-primary/10'
+                          : 'border-border hover:border-white/30'
+                      }`}
+                      data-testid="listing-type-fixed"
+                    >
+                      <DollarSign className={`w-6 h-6 mx-auto mb-2 ${listingType === 'fixed_price' ? 'text-primary' : 'text-muted-foreground'}`} />
+                      <p className="font-medium">Fixed Price</p>
+                      <p className="text-xs text-muted-foreground mt-1">Sell at a set price</p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setListingType('auction')}
+                      className={`p-4 rounded-lg border-2 transition-all ${
+                        listingType === 'auction'
+                          ? 'border-primary bg-primary/10'
+                          : 'border-border hover:border-white/30'
+                      }`}
+                      data-testid="listing-type-auction"
+                    >
+                      <Gavel className={`w-6 h-6 mx-auto mb-2 ${listingType === 'auction' ? 'text-primary' : 'text-muted-foreground'}`} />
+                      <p className="font-medium">Auction</p>
+                      <p className="text-xs text-muted-foreground mt-1">Let buyers bid</p>
+                    </button>
                   </div>
                 </CardContent>
               </Card>
             </motion.div>
+
+            {/* Pricing - Fixed Price */}
+            {listingType === 'fixed_price' && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.35 }}
+              >
+                <Card className="bg-card border-border">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-lg">
+                      <DollarSign className="w-5 h-5 text-primary" />
+                      Pricing
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      <Label htmlFor="price">Price (XRP) *</Label>
+                      <div className="relative">
+                        <Input
+                          id="price"
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          placeholder="0.00"
+                          value={priceXrp}
+                          onChange={(e) => setPriceXrp(e.target.value)}
+                          className={errors.price ? 'border-destructive pr-16' : 'pr-16'}
+                          data-testid="listing-price-input"
+                        />
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-accent font-mono">XRP</span>
+                      </div>
+                      {errors.price && <p className="text-sm text-destructive">{errors.price}</p>}
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            )}
+
+            {/* Auction Settings */}
+            {listingType === 'auction' && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.35 }}
+              >
+                <Card className="bg-card border-border">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-lg">
+                      <Gavel className="w-5 h-5 text-primary" />
+                      Auction Settings
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="startingPrice">Starting Price (XRP) *</Label>
+                        <div className="relative">
+                          <Input
+                            id="startingPrice"
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            placeholder="0.00"
+                            value={startingPrice}
+                            onChange={(e) => setStartingPrice(e.target.value)}
+                            className={errors.startingPrice ? 'border-destructive pr-16' : 'pr-16'}
+                            data-testid="auction-starting-price-input"
+                          />
+                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-accent font-mono text-sm">XRP</span>
+                        </div>
+                        {errors.startingPrice && <p className="text-sm text-destructive">{errors.startingPrice}</p>}
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label htmlFor="reservePrice">Reserve Price (Optional)</Label>
+                        <div className="relative">
+                          <Input
+                            id="reservePrice"
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            placeholder="0.00"
+                            value={reservePrice}
+                            onChange={(e) => setReservePrice(e.target.value)}
+                            className={errors.reservePrice ? 'border-destructive pr-16' : 'pr-16'}
+                            data-testid="auction-reserve-price-input"
+                          />
+                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-accent font-mono text-sm">XRP</span>
+                        </div>
+                        {errors.reservePrice && <p className="text-sm text-destructive">{errors.reservePrice}</p>}
+                        <p className="text-xs text-muted-foreground">Minimum price to sell</p>
+                      </div>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="bidIncrement">Bid Increment (XRP) *</Label>
+                        <div className="relative">
+                          <Input
+                            id="bidIncrement"
+                            type="number"
+                            step="0.1"
+                            min="0.1"
+                            placeholder="1"
+                            value={bidIncrement}
+                            onChange={(e) => setBidIncrement(e.target.value)}
+                            className={errors.bidIncrement ? 'border-destructive pr-16' : 'pr-16'}
+                            data-testid="auction-bid-increment-input"
+                          />
+                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-accent font-mono text-sm">XRP</span>
+                        </div>
+                        {errors.bidIncrement && <p className="text-sm text-destructive">{errors.bidIncrement}</p>}
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label>Auction Duration</Label>
+                        <Select value={auctionDuration} onValueChange={setAuctionDuration}>
+                          <SelectTrigger data-testid="auction-duration-select">
+                            <Clock className="w-4 h-4 mr-2 text-muted-foreground" />
+                            <SelectValue placeholder="Select duration" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="1">1 Hour</SelectItem>
+                            <SelectItem value="6">6 Hours</SelectItem>
+                            <SelectItem value="12">12 Hours</SelectItem>
+                            <SelectItem value="24">1 Day</SelectItem>
+                            <SelectItem value="72">3 Days</SelectItem>
+                            <SelectItem value="168">7 Days</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    
+                    <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20">
+                      <p className="text-sm text-amber-400">
+                        <strong>Note:</strong> Once an auction starts, you cannot modify the starting price or duration. 
+                        The auction will automatically end when the timer expires.
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            )}
 
             {/* Shipping */}
             <motion.div
@@ -315,7 +503,16 @@ const CreateListingPage = () => {
                 className="flex-1 bg-primary hover:bg-primary/90 glow-primary"
                 data-testid="create-listing-submit-btn"
               >
-                {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Create Listing'}
+                {isSubmitting ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : listingType === 'auction' ? (
+                  <>
+                    <Gavel className="w-4 h-4 mr-2" />
+                    Start Auction
+                  </>
+                ) : (
+                  'Create Listing'
+                )}
               </Button>
             </motion.div>
           </div>

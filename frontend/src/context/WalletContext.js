@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { api } from '../lib/api';
 
 const WalletContext = createContext(null);
 
@@ -8,6 +9,7 @@ export const WalletProvider = ({ children }) => {
   const [walletAddress, setWalletAddress] = useState(null);
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(localStorage.getItem('xrpl_token'));
+  const [walletSeed, setWalletSeed] = useState(localStorage.getItem('xrpl_seed'));
   const [balance, setBalance] = useState('0');
   const [isConnecting, setIsConnecting] = useState(false);
   const [error, setError] = useState(null);
@@ -28,12 +30,27 @@ export const WalletProvider = ({ children }) => {
         const userData = await response.json();
         setUser(userData);
         setWalletAddress(userData.wallet_address);
+        // Fetch real balance from XRPL
+        fetchBalance(userData.wallet_address);
       } else {
         logout();
       }
     } catch (err) {
       console.error('Failed to fetch user:', err);
       logout();
+    }
+  };
+
+  const fetchBalance = async (address) => {
+    try {
+      const result = await api.getXRPLBalance(address);
+      if (result.success) {
+        setBalance(result.balance_xrp);
+      }
+    } catch (err) {
+      console.error('Failed to fetch balance:', err);
+      // Fallback for accounts that may not be activated yet
+      setBalance('0');
     }
   };
 
@@ -61,8 +78,8 @@ export const WalletProvider = ({ children }) => {
       setWalletAddress(data.user.wallet_address);
       localStorage.setItem('xrpl_token', data.access_token);
       
-      // Mock balance for testnet
-      setBalance('1000');
+      // Fetch real balance from XRPL
+      await fetchBalance(address);
       
       return data;
     } catch (err) {
@@ -77,19 +94,31 @@ export const WalletProvider = ({ children }) => {
     setWalletAddress(null);
     setUser(null);
     setToken(null);
+    setWalletSeed(null);
     setBalance('0');
     localStorage.removeItem('xrpl_token');
+    localStorage.removeItem('xrpl_seed');
   }, []);
 
   const updateBalance = useCallback((newBalance) => {
     setBalance(newBalance);
   }, []);
 
+  const refreshBalance = useCallback(async () => {
+    if (walletAddress) {
+      await fetchBalance(walletAddress);
+    }
+  }, [walletAddress]);
+
   const refreshUser = useCallback(async () => {
     if (token) {
       await fetchUser();
     }
   }, [token]);
+
+  const getSeed = useCallback(() => {
+    return localStorage.getItem('xrpl_seed');
+  }, []);
 
   const value = {
     walletAddress,
@@ -102,8 +131,10 @@ export const WalletProvider = ({ children }) => {
     connectWallet,
     logout,
     updateBalance,
+    refreshBalance,
     refreshUser,
-    setError
+    setError,
+    getSeed
   };
 
   return (

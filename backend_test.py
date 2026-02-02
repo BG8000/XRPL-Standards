@@ -657,11 +657,17 @@ class XRPLMarketplaceAPITester:
             print("❌ Authentication failed - stopping tests")
             return False
         
+        # Test image upload functionality (key feature being tested)
+        self.test_image_upload_endpoints()
+        
         # Test profile operations
         self.test_profile_operations()
         
         # Test listings
         listing_id = self.test_listings()
+        
+        # Test listing with images integration
+        self.test_listing_with_images()
         
         # Test orders and escrow
         order_id = self.test_orders_and_escrow(listing_id)

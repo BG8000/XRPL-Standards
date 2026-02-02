@@ -1,4 +1,5 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, Depends, HTTPException, status, UploadFile, File
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,10 +7,13 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from typing import List, Optional
 import uuid
-from datetime import datetime, timezone
-
+from datetime import datetime, timezone, timedelta
+import jwt
+import hashlib
+import base64
+import json
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -19,52 +23,727 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
-app = FastAPI()
+# JWT Configuration
+JWT_SECRET = os.environ.get('JWT_SECRET', 'xrpl-marketplace-secret-key-2024')
+JWT_ALGORITHM = "HS256"
+JWT_EXPIRATION_HOURS = 24
+
+security = HTTPBearer(auto_error=False)
+
+# Create the main app
+app = FastAPI(title="XRPL Decentralized Marketplace API")
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
+# ===================== MODELS =====================
+
+class UserCreate(BaseModel):
+    wallet_address: str
+    username: Optional[str] = None
+    email: Optional[str] = None
+
+class UserResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str
+    wallet_address: str
+    username: Optional[str] = None
+    email: Optional[str] = None
+    role: str = "buyer"
+    reputation_score: float = 0.0
+    total_transactions: int = 0
+    created_at: str
+
+class ListingCreate(BaseModel):
+    title: str
+    description: str
+    price_xrp: float
+    category: str
+    images: List[str] = []
+    shipping_info: Optional[str] = None
+    condition: str = "new"
+
+class ListingResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str
+    title: str
+    description: str
+    price_xrp: float
+    category: str
+    images: List[str]
+    shipping_info: Optional[str]
+    condition: str
+    seller_id: str
+    seller_address: str
+    seller_username: Optional[str]
+    status: str
+    created_at: str
+    updated_at: Optional[str] = None
+
+class OrderCreate(BaseModel):
+    listing_id: str
+    shipping_address: str
+
+class OrderResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str
+    listing_id: str
+    listing_title: str
+    listing_image: Optional[str]
+    buyer_id: str
+    buyer_address: str
+    seller_id: str
+    seller_address: str
+    price_xrp: float
+    shipping_address: str
+    escrow_status: str
+    escrow_sequence: Optional[int] = None
+    escrow_tx_hash: Optional[str] = None
+    order_status: str
+    tracking_number: Optional[str] = None
+    created_at: str
+    updated_at: Optional[str] = None
+
+class OrderStatusUpdate(BaseModel):
+    status: str
+    tracking_number: Optional[str] = None
+
+class DisputeCreate(BaseModel):
+    order_id: str
+    reason: str
+    evidence: Optional[str] = None
+
+class DisputeResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str
+    order_id: str
+    buyer_id: str
+    seller_id: str
+    reason: str
+    evidence: Optional[str]
+    status: str
+    admin_decision: Optional[str] = None
+    admin_notes: Optional[str] = None
+    resolved_at: Optional[str] = None
+    created_at: str
+
+class DisputeResolve(BaseModel):
+    decision: str  # "buyer" or "seller"
+    notes: Optional[str] = None
+
+class WalletBalanceResponse(BaseModel):
+    address: str
+    balance_xrp: str
+    is_testnet: bool = True
+
+class EscrowCreateRequest(BaseModel):
+    order_id: str
+    amount_xrp: float
+    seller_address: str
+
+class EscrowReleaseRequest(BaseModel):
+    order_id: str
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserResponse
+
+# ===================== AUTH HELPERS =====================
+
+def create_jwt_token(user_id: str, wallet_address: str, role: str) -> str:
+    payload = {
+        "sub": user_id,
+        "wallet": wallet_address,
+        "role": role,
+        "exp": datetime.now(timezone.utc) + timedelta(hours=JWT_EXPIRATION_HOURS)
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+def verify_jwt_token(token: str) -> dict:
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        return payload
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token has expired")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    if not credentials:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    payload = verify_jwt_token(credentials.credentials)
+    user = await db.users.find_one({"id": payload["sub"]}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return user
+
+async def get_current_user_optional(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    if not credentials:
+        return None
+    try:
+        payload = verify_jwt_token(credentials.credentials)
+        user = await db.users.find_one({"id": payload["sub"]}, {"_id": 0})
+        return user
+    except:
+        return None
+
+async def require_admin(user: dict = Depends(get_current_user)):
+    if user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return user
+
+# ===================== AUTH ROUTES =====================
+
+@api_router.post("/auth/connect", response_model=TokenResponse)
+async def connect_wallet(user_data: UserCreate):
+    """Connect wallet and get/create user account"""
+    existing_user = await db.users.find_one(
+        {"wallet_address": user_data.wallet_address}, 
+        {"_id": 0}
+    )
     
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    if existing_user:
+        token = create_jwt_token(existing_user["id"], existing_user["wallet_address"], existing_user["role"])
+        return TokenResponse(access_token=token, user=UserResponse(**existing_user))
+    
+    # Create new user
+    new_user = {
+        "id": str(uuid.uuid4()),
+        "wallet_address": user_data.wallet_address,
+        "username": user_data.username or f"user_{user_data.wallet_address[:8]}",
+        "email": user_data.email,
+        "role": "buyer",
+        "reputation_score": 0.0,
+        "total_transactions": 0,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.users.insert_one(new_user)
+    del_user = await db.users.find_one({"id": new_user["id"]}, {"_id": 0})
+    
+    token = create_jwt_token(new_user["id"], new_user["wallet_address"], new_user["role"])
+    return TokenResponse(access_token=token, user=UserResponse(**del_user))
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+@api_router.get("/auth/me", response_model=UserResponse)
+async def get_me(user: dict = Depends(get_current_user)):
+    """Get current user profile"""
+    return UserResponse(**user)
 
-# Add your routes to the router instead of directly to app
+@api_router.put("/auth/profile", response_model=UserResponse)
+async def update_profile(
+    username: Optional[str] = None,
+    email: Optional[str] = None,
+    user: dict = Depends(get_current_user)
+):
+    """Update user profile"""
+    updates = {"updated_at": datetime.now(timezone.utc).isoformat()}
+    if username:
+        updates["username"] = username
+    if email:
+        updates["email"] = email
+    
+    await db.users.update_one({"id": user["id"]}, {"$set": updates})
+    updated_user = await db.users.find_one({"id": user["id"]}, {"_id": 0})
+    return UserResponse(**updated_user)
+
+@api_router.post("/auth/become-seller")
+async def become_seller(user: dict = Depends(get_current_user)):
+    """Upgrade user to seller role"""
+    await db.users.update_one(
+        {"id": user["id"]}, 
+        {"$set": {"role": "seller", "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    return {"message": "You are now a seller", "role": "seller"}
+
+# ===================== LISTING ROUTES =====================
+
+@api_router.post("/listings", response_model=ListingResponse)
+async def create_listing(listing: ListingCreate, user: dict = Depends(get_current_user)):
+    """Create a new listing (sellers only)"""
+    if user["role"] not in ["seller", "admin"]:
+        # Auto-upgrade to seller
+        await db.users.update_one({"id": user["id"]}, {"$set": {"role": "seller"}})
+    
+    new_listing = {
+        "id": str(uuid.uuid4()),
+        "title": listing.title,
+        "description": listing.description,
+        "price_xrp": listing.price_xrp,
+        "category": listing.category,
+        "images": listing.images,
+        "shipping_info": listing.shipping_info,
+        "condition": listing.condition,
+        "seller_id": user["id"],
+        "seller_address": user["wallet_address"],
+        "seller_username": user.get("username"),
+        "status": "active",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.listings.insert_one(new_listing)
+    result = await db.listings.find_one({"id": new_listing["id"]}, {"_id": 0})
+    return ListingResponse(**result)
+
+@api_router.get("/listings", response_model=List[ListingResponse])
+async def get_listings(
+    category: Optional[str] = None,
+    search: Optional[str] = None,
+    min_price: Optional[float] = None,
+    max_price: Optional[float] = None,
+    sort_by: Optional[str] = "newest",
+    limit: int = 50,
+    skip: int = 0
+):
+    """Get all active listings with filters"""
+    query = {"status": "active"}
+    
+    if category:
+        query["category"] = category
+    if search:
+        query["$or"] = [
+            {"title": {"$regex": search, "$options": "i"}},
+            {"description": {"$regex": search, "$options": "i"}}
+        ]
+    if min_price is not None:
+        query["price_xrp"] = {"$gte": min_price}
+    if max_price is not None:
+        if "price_xrp" in query:
+            query["price_xrp"]["$lte"] = max_price
+        else:
+            query["price_xrp"] = {"$lte": max_price}
+    
+    sort_field = "-created_at" if sort_by == "newest" else "price_xrp" if sort_by == "price_low" else "-price_xrp"
+    sort_order = -1 if sort_field.startswith("-") else 1
+    sort_key = sort_field.lstrip("-")
+    
+    listings = await db.listings.find(query, {"_id": 0}).sort(sort_key, sort_order).skip(skip).limit(limit).to_list(limit)
+    return [ListingResponse(**l) for l in listings]
+
+@api_router.get("/listings/featured", response_model=List[ListingResponse])
+async def get_featured_listings():
+    """Get featured listings for homepage"""
+    listings = await db.listings.find(
+        {"status": "active"}, 
+        {"_id": 0}
+    ).sort("created_at", -1).limit(8).to_list(8)
+    return [ListingResponse(**l) for l in listings]
+
+@api_router.get("/listings/{listing_id}", response_model=ListingResponse)
+async def get_listing(listing_id: str):
+    """Get a single listing by ID"""
+    listing = await db.listings.find_one({"id": listing_id}, {"_id": 0})
+    if not listing:
+        raise HTTPException(status_code=404, detail="Listing not found")
+    return ListingResponse(**listing)
+
+@api_router.get("/listings/seller/{seller_id}", response_model=List[ListingResponse])
+async def get_seller_listings(seller_id: str):
+    """Get all listings by a seller"""
+    listings = await db.listings.find({"seller_id": seller_id}, {"_id": 0}).to_list(100)
+    return [ListingResponse(**l) for l in listings]
+
+@api_router.put("/listings/{listing_id}", response_model=ListingResponse)
+async def update_listing(listing_id: str, listing: ListingCreate, user: dict = Depends(get_current_user)):
+    """Update a listing"""
+    existing = await db.listings.find_one({"id": listing_id}, {"_id": 0})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Listing not found")
+    if existing["seller_id"] != user["id"] and user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    updates = listing.model_dump()
+    updates["updated_at"] = datetime.now(timezone.utc).isoformat()
+    
+    await db.listings.update_one({"id": listing_id}, {"$set": updates})
+    updated = await db.listings.find_one({"id": listing_id}, {"_id": 0})
+    return ListingResponse(**updated)
+
+@api_router.delete("/listings/{listing_id}")
+async def delete_listing(listing_id: str, user: dict = Depends(get_current_user)):
+    """Delete/deactivate a listing"""
+    existing = await db.listings.find_one({"id": listing_id}, {"_id": 0})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Listing not found")
+    if existing["seller_id"] != user["id"] and user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    await db.listings.update_one({"id": listing_id}, {"$set": {"status": "deleted"}})
+    return {"message": "Listing deleted"}
+
+@api_router.get("/my/listings", response_model=List[ListingResponse])
+async def get_my_listings(user: dict = Depends(get_current_user)):
+    """Get current user's listings"""
+    listings = await db.listings.find({"seller_id": user["id"]}, {"_id": 0}).to_list(100)
+    return [ListingResponse(**l) for l in listings]
+
+# ===================== ORDER ROUTES =====================
+
+@api_router.post("/orders", response_model=OrderResponse)
+async def create_order(order: OrderCreate, user: dict = Depends(get_current_user)):
+    """Create a new order (purchase a listing)"""
+    listing = await db.listings.find_one({"id": order.listing_id, "status": "active"}, {"_id": 0})
+    if not listing:
+        raise HTTPException(status_code=404, detail="Listing not found or not available")
+    
+    if listing["seller_id"] == user["id"]:
+        raise HTTPException(status_code=400, detail="Cannot buy your own listing")
+    
+    new_order = {
+        "id": str(uuid.uuid4()),
+        "listing_id": listing["id"],
+        "listing_title": listing["title"],
+        "listing_image": listing["images"][0] if listing["images"] else None,
+        "buyer_id": user["id"],
+        "buyer_address": user["wallet_address"],
+        "seller_id": listing["seller_id"],
+        "seller_address": listing["seller_address"],
+        "price_xrp": listing["price_xrp"],
+        "shipping_address": order.shipping_address,
+        "escrow_status": "pending",
+        "escrow_sequence": None,
+        "escrow_tx_hash": None,
+        "order_status": "pending_payment",
+        "tracking_number": None,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.orders.insert_one(new_order)
+    
+    # Mark listing as sold
+    await db.listings.update_one({"id": listing["id"]}, {"$set": {"status": "sold"}})
+    
+    result = await db.orders.find_one({"id": new_order["id"]}, {"_id": 0})
+    return OrderResponse(**result)
+
+@api_router.get("/orders/{order_id}", response_model=OrderResponse)
+async def get_order(order_id: str, user: dict = Depends(get_current_user)):
+    """Get order details"""
+    order = await db.orders.find_one({"id": order_id}, {"_id": 0})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    if order["buyer_id"] != user["id"] and order["seller_id"] != user["id"] and user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    return OrderResponse(**order)
+
+@api_router.get("/my/orders", response_model=List[OrderResponse])
+async def get_my_orders(user: dict = Depends(get_current_user)):
+    """Get orders where user is buyer"""
+    orders = await db.orders.find({"buyer_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    return [OrderResponse(**o) for o in orders]
+
+@api_router.get("/my/sales", response_model=List[OrderResponse])
+async def get_my_sales(user: dict = Depends(get_current_user)):
+    """Get orders where user is seller"""
+    orders = await db.orders.find({"seller_id": user["id"]}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    return [OrderResponse(**o) for o in orders]
+
+@api_router.put("/orders/{order_id}/status", response_model=OrderResponse)
+async def update_order_status(order_id: str, status_update: OrderStatusUpdate, user: dict = Depends(get_current_user)):
+    """Update order status (seller can mark shipped, buyer can confirm delivery)"""
+    order = await db.orders.find_one({"id": order_id}, {"_id": 0})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    valid_transitions = {
+        "pending_payment": ["paid"],
+        "paid": ["shipped"],
+        "shipped": ["delivered"],
+        "delivered": ["completed", "disputed"]
+    }
+    
+    current_status = order["order_status"]
+    new_status = status_update.status
+    
+    if new_status not in valid_transitions.get(current_status, []):
+        raise HTTPException(status_code=400, detail=f"Invalid status transition from {current_status} to {new_status}")
+    
+    # Verify permissions
+    if new_status == "shipped" and order["seller_id"] != user["id"]:
+        raise HTTPException(status_code=403, detail="Only seller can mark as shipped")
+    if new_status in ["delivered", "completed"] and order["buyer_id"] != user["id"]:
+        raise HTTPException(status_code=403, detail="Only buyer can confirm delivery")
+    
+    updates = {
+        "order_status": new_status,
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    if status_update.tracking_number:
+        updates["tracking_number"] = status_update.tracking_number
+    
+    # If completed, release escrow
+    if new_status == "completed":
+        updates["escrow_status"] = "released"
+        # Update user reputation
+        await db.users.update_one(
+            {"id": order["seller_id"]},
+            {"$inc": {"total_transactions": 1, "reputation_score": 0.1}}
+        )
+        await db.users.update_one(
+            {"id": order["buyer_id"]},
+            {"$inc": {"total_transactions": 1, "reputation_score": 0.1}}
+        )
+    
+    await db.orders.update_one({"id": order_id}, {"$set": updates})
+    updated = await db.orders.find_one({"id": order_id}, {"_id": 0})
+    return OrderResponse(**updated)
+
+@api_router.post("/orders/{order_id}/escrow/create")
+async def create_escrow_for_order(order_id: str, user: dict = Depends(get_current_user)):
+    """Mark escrow as created after buyer sends payment"""
+    order = await db.orders.find_one({"id": order_id}, {"_id": 0})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    if order["buyer_id"] != user["id"]:
+        raise HTTPException(status_code=403, detail="Only buyer can create escrow")
+    
+    if order["order_status"] != "pending_payment":
+        raise HTTPException(status_code=400, detail="Order is not pending payment")
+    
+    # Generate mock escrow sequence for MVP
+    escrow_sequence = int(datetime.now(timezone.utc).timestamp())
+    
+    await db.orders.update_one(
+        {"id": order_id},
+        {"$set": {
+            "escrow_status": "locked",
+            "escrow_sequence": escrow_sequence,
+            "order_status": "paid",
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    updated = await db.orders.find_one({"id": order_id}, {"_id": 0})
+    return {"message": "Escrow created", "order": OrderResponse(**updated)}
+
+@api_router.post("/orders/{order_id}/escrow/release")
+async def release_escrow(order_id: str, user: dict = Depends(get_current_user)):
+    """Release escrow funds to seller (buyer confirms delivery)"""
+    order = await db.orders.find_one({"id": order_id}, {"_id": 0})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    if order["buyer_id"] != user["id"] and user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Only buyer or admin can release escrow")
+    
+    if order["escrow_status"] != "locked":
+        raise HTTPException(status_code=400, detail="Escrow is not locked")
+    
+    await db.orders.update_one(
+        {"id": order_id},
+        {"$set": {
+            "escrow_status": "released",
+            "order_status": "completed",
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    # Update reputation
+    await db.users.update_one(
+        {"id": order["seller_id"]},
+        {"$inc": {"total_transactions": 1, "reputation_score": 0.1}}
+    )
+    await db.users.update_one(
+        {"id": order["buyer_id"]},
+        {"$inc": {"total_transactions": 1, "reputation_score": 0.1}}
+    )
+    
+    updated = await db.orders.find_one({"id": order_id}, {"_id": 0})
+    return {"message": "Escrow released", "order": OrderResponse(**updated)}
+
+# ===================== DISPUTE ROUTES =====================
+
+@api_router.post("/disputes", response_model=DisputeResponse)
+async def create_dispute(dispute: DisputeCreate, user: dict = Depends(get_current_user)):
+    """Open a dispute for an order"""
+    order = await db.orders.find_one({"id": dispute.order_id}, {"_id": 0})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    if order["buyer_id"] != user["id"]:
+        raise HTTPException(status_code=403, detail="Only buyer can open a dispute")
+    
+    if order["order_status"] in ["pending_payment", "completed"]:
+        raise HTTPException(status_code=400, detail="Cannot dispute this order")
+    
+    # Check for existing dispute
+    existing = await db.disputes.find_one({"order_id": dispute.order_id}, {"_id": 0})
+    if existing:
+        raise HTTPException(status_code=400, detail="Dispute already exists for this order")
+    
+    new_dispute = {
+        "id": str(uuid.uuid4()),
+        "order_id": order["id"],
+        "buyer_id": order["buyer_id"],
+        "seller_id": order["seller_id"],
+        "reason": dispute.reason,
+        "evidence": dispute.evidence,
+        "status": "open",
+        "admin_decision": None,
+        "admin_notes": None,
+        "resolved_at": None,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.disputes.insert_one(new_dispute)
+    
+    # Update order status
+    await db.orders.update_one(
+        {"id": order["id"]},
+        {"$set": {"order_status": "disputed", "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    result = await db.disputes.find_one({"id": new_dispute["id"]}, {"_id": 0})
+    return DisputeResponse(**result)
+
+@api_router.get("/disputes/{dispute_id}", response_model=DisputeResponse)
+async def get_dispute(dispute_id: str, user: dict = Depends(get_current_user)):
+    """Get dispute details"""
+    dispute = await db.disputes.find_one({"id": dispute_id}, {"_id": 0})
+    if not dispute:
+        raise HTTPException(status_code=404, detail="Dispute not found")
+    
+    if dispute["buyer_id"] != user["id"] and dispute["seller_id"] != user["id"] and user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    return DisputeResponse(**dispute)
+
+@api_router.get("/my/disputes", response_model=List[DisputeResponse])
+async def get_my_disputes(user: dict = Depends(get_current_user)):
+    """Get user's disputes"""
+    disputes = await db.disputes.find(
+        {"$or": [{"buyer_id": user["id"]}, {"seller_id": user["id"]}]},
+        {"_id": 0}
+    ).to_list(100)
+    return [DisputeResponse(**d) for d in disputes]
+
+# ===================== ADMIN ROUTES =====================
+
+@api_router.get("/admin/disputes", response_model=List[DisputeResponse])
+async def get_all_disputes(user: dict = Depends(require_admin)):
+    """Get all disputes (admin only)"""
+    disputes = await db.disputes.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    return [DisputeResponse(**d) for d in disputes]
+
+@api_router.put("/admin/disputes/{dispute_id}/resolve", response_model=DisputeResponse)
+async def resolve_dispute(dispute_id: str, resolution: DisputeResolve, user: dict = Depends(require_admin)):
+    """Resolve a dispute (admin only)"""
+    dispute = await db.disputes.find_one({"id": dispute_id}, {"_id": 0})
+    if not dispute:
+        raise HTTPException(status_code=404, detail="Dispute not found")
+    
+    if dispute["status"] != "open":
+        raise HTTPException(status_code=400, detail="Dispute is not open")
+    
+    if resolution.decision not in ["buyer", "seller"]:
+        raise HTTPException(status_code=400, detail="Decision must be 'buyer' or 'seller'")
+    
+    now = datetime.now(timezone.utc).isoformat()
+    
+    await db.disputes.update_one(
+        {"id": dispute_id},
+        {"$set": {
+            "status": "resolved",
+            "admin_decision": resolution.decision,
+            "admin_notes": resolution.notes,
+            "resolved_at": now
+        }}
+    )
+    
+    # Update order based on decision
+    order = await db.orders.find_one({"id": dispute["order_id"]}, {"_id": 0})
+    if order:
+        if resolution.decision == "buyer":
+            # Refund to buyer
+            await db.orders.update_one(
+                {"id": order["id"]},
+                {"$set": {
+                    "escrow_status": "refunded",
+                    "order_status": "refunded",
+                    "updated_at": now
+                }}
+            )
+            # Relist the item
+            await db.listings.update_one(
+                {"id": order["listing_id"]},
+                {"$set": {"status": "active"}}
+            )
+        else:
+            # Release to seller
+            await db.orders.update_one(
+                {"id": order["id"]},
+                {"$set": {
+                    "escrow_status": "released",
+                    "order_status": "completed",
+                    "updated_at": now
+                }}
+            )
+    
+    result = await db.disputes.find_one({"id": dispute_id}, {"_id": 0})
+    return DisputeResponse(**result)
+
+@api_router.get("/admin/stats")
+async def get_admin_stats(user: dict = Depends(require_admin)):
+    """Get platform statistics"""
+    total_users = await db.users.count_documents({})
+    total_listings = await db.listings.count_documents({"status": "active"})
+    total_orders = await db.orders.count_documents({})
+    total_disputes = await db.disputes.count_documents({"status": "open"})
+    
+    return {
+        "total_users": total_users,
+        "active_listings": total_listings,
+        "total_orders": total_orders,
+        "open_disputes": total_disputes
+    }
+
+@api_router.post("/admin/make-admin/{user_id}")
+async def make_user_admin(user_id: str, admin: dict = Depends(require_admin)):
+    """Make a user an admin"""
+    target_user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not target_user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    await db.users.update_one({"id": user_id}, {"$set": {"role": "admin"}})
+    return {"message": "User is now an admin"}
+
+# ===================== CATEGORIES =====================
+
+@api_router.get("/categories")
+async def get_categories():
+    """Get all listing categories"""
+    categories = [
+        {"id": "electronics", "name": "Electronics", "icon": "Laptop"},
+        {"id": "fashion", "name": "Fashion", "icon": "Shirt"},
+        {"id": "collectibles", "name": "Collectibles", "icon": "Trophy"},
+        {"id": "art", "name": "Art", "icon": "Palette"},
+        {"id": "gaming", "name": "Gaming", "icon": "Gamepad2"},
+        {"id": "jewelry", "name": "Jewelry", "icon": "Gem"},
+        {"id": "sports", "name": "Sports", "icon": "Dumbbell"},
+        {"id": "other", "name": "Other", "icon": "Package"}
+    ]
+    return categories
+
+# ===================== HEALTH CHECK =====================
+
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "XRPL Marketplace API", "version": "1.0.0"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
-
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
+@api_router.get("/health")
+async def health_check():
+    return {"status": "healthy", "service": "XRPL Marketplace API"}
 
 # Include the router in the main app
 app.include_router(api_router)
@@ -76,13 +755,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
 
 @app.on_event("shutdown")
 async def shutdown_db_client():

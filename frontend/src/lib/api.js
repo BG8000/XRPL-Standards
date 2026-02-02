@@ -205,6 +205,40 @@ export const api = {
     return res.json();
   },
 
+  // Shipping
+  async getShippingCarriers() {
+    const res = await fetch(`${API}/shipping/carriers`);
+    if (!res.ok) throw new Error('Failed to fetch carriers');
+    return res.json();
+  },
+
+  async trackShipment(carrier, trackingNumber) {
+    const res = await fetch(`${API}/shipping/track/${carrier}/${trackingNumber}`);
+    if (!res.ok) throw new Error('Failed to track shipment');
+    return res.json();
+  },
+
+  async updateOrderShipping(orderId, trackingNumber, carrier) {
+    const res = await fetch(`${API}/orders/${orderId}/shipping`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ tracking_number: trackingNumber, carrier })
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.detail || 'Failed to update shipping');
+    }
+    return res.json();
+  },
+
+  async getOrderTracking(orderId) {
+    const res = await fetch(`${API}/orders/${orderId}/tracking`, {
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) throw new Error('Failed to get tracking');
+    return res.json();
+  },
+
   async updateOrderStatus(orderId, status, trackingNumber) {
     const res = await fetch(`${API}/orders/${orderId}/status`, {
       method: 'PUT',

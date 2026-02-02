@@ -212,7 +212,9 @@ To test:
 ### P1 - High Priority (Next)
 - [ ] Decentralized juror arbitration (upgrade from admin-reviewed disputes)
 - [ ] Shipping carrier API integration
-- [ ] Buyer Dashboard (similar to seller dashboard)
+### P1 - High Priority (Next)
+- [ ] Decentralized juror arbitration (upgrade from admin-reviewed disputes)
+- [ ] Shipping carrier API integration
 
 ### P2 - Medium Priority
 - [ ] On-chain reputation badges
@@ -242,12 +244,13 @@ To test:
 | Platform Fee Collection | ✅ Complete | Feb 2, 2026 |
 | Seller Dashboard | ✅ Complete | Feb 2, 2026 |
 | Seller Revenue Charts | ✅ Complete | Feb 2, 2026 |
-| Multi-Currency Support | ✅ Complete | Feb 2, 2026 |
+| Multi-Currency (12) | ✅ Complete | Feb 2, 2026 |
 | Live Exchange Rates | ✅ Complete | Feb 2, 2026 |
 | Multi-Language (10 langs) | ✅ Complete | Feb 2, 2026 |
+| Buyer Dashboard | ✅ Complete | Feb 2, 2026 |
 
 ## Next Tasks
 1. Enhance dispute system with decentralized juror arbitration
 2. Add shipping carrier API integration
-3. Implement Buyer Dashboard
-4. On-chain reputation badges
+3. On-chain reputation badges
+4. Featured/paid listings

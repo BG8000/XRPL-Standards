@@ -325,15 +325,52 @@ class DisputeResponse(BaseModel):
     seller_id: str
     reason: str
     evidence: Optional[str]
-    status: str
+    status: str  # open, jury_voting, resolved, cancelled
+    resolution_type: str = "admin"  # admin or jury
     admin_decision: Optional[str] = None
     admin_notes: Optional[str] = None
+    jury_decision: Optional[str] = None
+    jury_votes: Optional[List[dict]] = None
+    juror_ids: Optional[List[str]] = None
+    voting_deadline: Optional[str] = None
     resolved_at: Optional[str] = None
     created_at: str
 
 class DisputeResolve(BaseModel):
     decision: str  # "buyer" or "seller"
     notes: Optional[str] = None
+
+# ===================== JUROR MODELS =====================
+
+class JurorStake(BaseModel):
+    amount_xrp: float = 50.0  # Default stake amount
+
+class JurorVote(BaseModel):
+    decision: str  # "buyer" or "seller"
+    reasoning: Optional[str] = None
+
+class JurorResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str
+    user_id: str
+    wallet_address: str
+    username: Optional[str]
+    stake_amount_xrp: float
+    stake_status: str  # active, withdrawn, penalized
+    stake_tx_hash: Optional[str]
+    total_cases: int = 0
+    cases_voted: int = 0
+    cases_missed: int = 0
+    reputation_score: float = 100.0
+    earnings_xrp: float = 0.0
+    created_at: str
+
+# Juror configuration
+JUROR_MIN_STAKE_XRP = 50.0  # Minimum stake to become a juror
+JUROR_REWARD_XRP = 5.0  # Reward per case voted
+JUROR_PENALTY_XRP = 10.0  # Penalty for missing vote
+JURY_SIZE = 3  # Number of jurors per dispute
+VOTING_PERIOD_HOURS = 48  # Hours to vote on a dispute
 
 # ===================== NOTIFICATION MODELS =====================
 

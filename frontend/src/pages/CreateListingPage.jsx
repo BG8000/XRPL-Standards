@@ -28,7 +28,9 @@ import {
   Tag,
   Clock,
   Shield,
-  Lock
+  Lock,
+  Coins,
+  RefreshCw
 } from 'lucide-react';
 
 const CreateListingPage = () => {
@@ -36,6 +38,7 @@ const CreateListingPage = () => {
   const { isConnected, isLoading } = useWallet();
   const [categories, setCategories] = useState([]);
   const [bondConfig, setBondConfig] = useState({ bond_amount_xrp: 10 });
+  const [currencies, setCurrencies] = useState([]);
   
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -47,6 +50,12 @@ const CreateListingPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
   
+  // Currency fields
+  const [selectedCurrency, setSelectedCurrency] = useState('XRP');
+  const [priceInCurrency, setPriceInCurrency] = useState('');
+  const [convertedXrpPrice, setConvertedXrpPrice] = useState(null);
+  const [isConverting, setIsConverting] = useState(false);
+  
   // Auction fields
   const [listingType, setListingType] = useState('fixed_price');
   const [startingPrice, setStartingPrice] = useState('');
@@ -57,18 +66,53 @@ const CreateListingPage = () => {
   useEffect(() => {
     const loadData = async () => {
       try {
-        const [cats, config] = await Promise.all([
+        const [cats, config, currencyData] = await Promise.all([
           api.getCategories(),
-          api.getBondConfig()
+          api.getBondConfig(),
+          api.getCurrencies()
         ]);
         setCategories(cats);
         setBondConfig(config);
+        setCurrencies(currencyData.currencies || []);
       } catch (err) {
         console.error('Failed to load data');
       }
     };
     loadData();
   }, []);
+
+  // Convert currency when price or currency changes
+  useEffect(() => {
+    const convertPrice = async () => {
+      if (selectedCurrency === 'XRP') {
+        setConvertedXrpPrice(null);
+        return;
+      }
+      
+      const price = listingType === 'fixed_price' ? priceInCurrency : startingPrice;
+      if (!price || parseFloat(price) <= 0) {
+        setConvertedXrpPrice(null);
+        return;
+      }
+      
+      setIsConverting(true);
+      try {
+        const result = await api.convertCurrency(selectedCurrency, 'XRP', parseFloat(price));
+        setConvertedXrpPrice(result.converted_amount);
+      } catch (err) {
+        console.error('Conversion failed');
+      } finally {
+        setIsConverting(false);
+      }
+    };
+    
+    const debounce = setTimeout(convertPrice, 500);
+    return () => clearTimeout(debounce);
+  }, [selectedCurrency, priceInCurrency, startingPrice, listingType]);
+
+  const getCurrentCurrency = () => {
+    return currencies.find(c => c.code === selectedCurrency) || { symbol: 'XRP', code: 'XRP' };
+  }
 
   const validateForm = () => {
     const newErrors = {};

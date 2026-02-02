@@ -35,8 +35,27 @@ const MarketplacePage = () => {
   }, []);
 
   useEffect(() => {
-    fetchListings();
-  }, [selectedCategory, sortBy, listingType]);
+    const loadListings = async () => {
+      setLoading(true);
+      try {
+        const params = {};
+        if (selectedCategory && selectedCategory !== 'all') params.category = selectedCategory;
+        if (searchQuery) params.search = searchQuery;
+        if (minPrice) params.min_price = minPrice;
+        if (maxPrice) params.max_price = maxPrice;
+        if (listingType && listingType !== 'all') params.listing_type = listingType;
+        params.sort_by = sortBy;
+
+        const data = await api.getListings(params);
+        setListings(data);
+      } catch (err) {
+        console.error('Failed to fetch listings:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadListings();
+  }, [selectedCategory, sortBy, listingType, searchQuery, minPrice, maxPrice]);
 
   const fetchCategories = async () => {
     try {

@@ -301,6 +301,79 @@ class XRPLMarketplaceAPITester:
         # Test get my disputes
         success, _ = self.run_test("Get My Disputes", "GET", "my/disputes", 200)
 
+    def test_xrpl_integration(self):
+        """Test XRPL testnet integration endpoints"""
+        print("\n🔍 Testing XRPL Testnet Integration...")
+        
+        # Test wallet generation via testnet faucet
+        success, wallet_data = self.run_test(
+            "Generate XRPL Testnet Wallet", 
+            "POST", 
+            "xrpl/wallet/generate", 
+            200
+        )
+        
+        test_address = None
+        if success and wallet_data:
+            test_address = wallet_data.get('address')
+            if test_address:
+                self.log_result("XRPL Wallet Address Generated", True, f"Address: {test_address}")
+                
+                # Verify wallet has balance from faucet
+                balance = wallet_data.get('balance_xrp', '0')
+                if float(balance) > 0:
+                    self.log_result("Wallet Funded from Faucet", True, f"Balance: {balance} XRP")
+                else:
+                    self.log_result("Wallet Funded from Faucet", False, f"Balance: {balance} XRP")
+            else:
+                self.log_result("XRPL Wallet Address Generated", False, "No address in response")
+        
+        # Test balance fetching for generated wallet
+        if test_address:
+            success, balance_data = self.run_test(
+                "Get XRPL Balance", 
+                "GET", 
+                f"xrpl/wallet/{test_address}/balance", 
+                200
+            )
+            
+            if success and balance_data:
+                balance = balance_data.get('balance_xrp', '0')
+                self.log_result("Real XRPL Balance Fetch", True, f"Balance: {balance} XRP")
+        
+        # Test account info
+        if test_address:
+            success, info_data = self.run_test(
+                "Get XRPL Account Info", 
+                "GET", 
+                f"xrpl/wallet/{test_address}/info", 
+                200
+            )
+        
+        # Test transaction history
+        if test_address:
+            success, tx_data = self.run_test(
+                "Get XRPL Transaction History", 
+                "GET", 
+                f"xrpl/wallet/{test_address}/transactions", 
+                200
+            )
+            
+            if success and tx_data:
+                transactions = tx_data.get('transactions', [])
+                self.log_result("Transaction History Available", True, f"Found {len(transactions)} transactions")
+        
+        # Test escrows endpoint
+        if test_address:
+            success, escrow_data = self.run_test(
+                "Get XRPL Escrows", 
+                "GET", 
+                f"xrpl/wallet/{test_address}/escrows", 
+                200
+            )
+        
+        return test_address
+
     def test_profile_operations(self):
         """Test profile and user operations"""
         print("\n🔍 Testing Profile Operations...")

@@ -121,7 +121,8 @@ const CreateListingPage = () => {
     if (!category) newErrors.category = 'Category is required';
     
     if (listingType === 'fixed_price') {
-      if (!priceXrp || parseFloat(priceXrp) <= 0) newErrors.price = 'Valid price is required';
+      const price = selectedCurrency === 'XRP' ? priceXrp : priceInCurrency;
+      if (!price || parseFloat(price) <= 0) newErrors.price = 'Valid price is required';
     } else {
       if (!startingPrice || parseFloat(startingPrice) <= 0) newErrors.startingPrice = 'Valid starting price is required';
       if (reservePrice && parseFloat(reservePrice) <= parseFloat(startingPrice)) {
@@ -150,13 +151,20 @@ const CreateListingPage = () => {
         shipping_info: shippingInfo,
         images,
         listing_type: listingType,
+        currency: selectedCurrency,
       };
       
       if (listingType === 'fixed_price') {
-        listingData.price_xrp = parseFloat(priceXrp);
+        if (selectedCurrency === 'XRP') {
+          listingData.price_xrp = parseFloat(priceXrp);
+        } else {
+          listingData.price_in_currency = parseFloat(priceInCurrency);
+          listingData.price_xrp = convertedXrpPrice || parseFloat(priceInCurrency);
+        }
       } else {
         listingData.starting_price = parseFloat(startingPrice);
-        listingData.price_xrp = parseFloat(startingPrice);
+        listingData.price_xrp = selectedCurrency === 'XRP' ? parseFloat(startingPrice) : (convertedXrpPrice || parseFloat(startingPrice));
+        listingData.price_in_currency = parseFloat(startingPrice);
         listingData.reserve_price = reservePrice ? parseFloat(reservePrice) : null;
         listingData.bid_increment = parseFloat(bidIncrement);
         listingData.auction_duration_hours = parseInt(auctionDuration);

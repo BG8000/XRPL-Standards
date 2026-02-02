@@ -32,6 +32,10 @@ db = client[os.environ['DB_NAME']]
 # Frontend URL for email links
 FRONTEND_URL = os.environ.get('FRONTEND_URL', 'https://decentralized-store.preview.emergentagent.com')
 
+# Platform Configuration
+SELLER_BOND_AMOUNT_XRP = float(os.environ.get('SELLER_BOND_AMOUNT_XRP', '10'))  # Default 10 XRP bond
+PLATFORM_FEE_PERCENT = float(os.environ.get('PLATFORM_FEE_PERCENT', '2.5'))  # 2.5% platform fee
+
 # JWT Configuration
 JWT_SECRET = os.environ.get('JWT_SECRET', 'xrpl-marketplace-secret-key-2024')
 JWT_ALGORITHM = "HS256"

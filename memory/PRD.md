@@ -48,6 +48,15 @@ Build a decentralized marketplace with:
 - **Escrow Creation** on real XRPL testnet
 - **Profile Page** shows live on-chain data
 
+### Phase 2 - Image Upload - Feb 2, 2026
+- **Drag & Drop Image Upload** for product listings
+- **Multiple Image Support** (up to 5 per listing)
+- **File Type Validation** (JPG, PNG, GIF, WebP)
+- **File Size Limits** (5MB per image)
+- **Upload/URL Toggle** - supports both direct upload and URL paste
+- **Image Preview Grid** with remove functionality
+- **Static File Serving** via /api/uploads/
+
 ### Backend (FastAPI + MongoDB + XRPL)
 - xrpl_service.py - Real XRPL testnet integration
 - Wallet generation with faucet funding

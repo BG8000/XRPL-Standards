@@ -210,6 +210,19 @@ const OrderDetailPage = () => {
                     <p className="text-2xl font-bold">
                       {order.price_xrp} <span className="text-accent font-mono text-base">XRP</span>
                     </p>
+                    {/* Fee Breakdown */}
+                    {order.platform_fee_xrp !== undefined && (
+                      <div className="mt-3 pt-3 border-t border-white/10 space-y-1 text-sm">
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>Platform Fee ({order.platform_fee_percent || 2.5}%)</span>
+                          <span className="text-amber-400">{order.platform_fee_xrp?.toFixed(4)} XRP</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Seller Receives</span>
+                          <span className="text-green-400">{order.seller_receives_xrp?.toFixed(4)} XRP</span>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </CardContent>

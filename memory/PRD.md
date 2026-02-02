@@ -178,11 +178,14 @@ To test:
 - [x] Seller bond system
 - [x] Platform fee collection
 - [x] Seller Dashboard
+- [x] Seller Revenue Charts
+- [x] Multi-currency support
 
 ### P1 - High Priority (Next)
 - [ ] Decentralized juror arbitration (upgrade from admin-reviewed disputes)
 - [ ] Shipping carrier API integration
 - [ ] Buyer Dashboard (similar to seller dashboard)
+- [ ] Live exchange rates (integrate with price oracle)
 
 ### P2 - Medium Priority
 - [ ] On-chain reputation badges
@@ -193,8 +196,6 @@ To test:
 ### P3 - Nice to Have
 - [ ] Push notifications
 - [ ] Mobile app
-- [ ] Multi-currency support
-- [ ] Seller analytics charts
 
 ## Completed Features Summary
 | Feature | Status | Date |

@@ -564,7 +564,7 @@ const ListingDetailPage = () => {
                 ) : (
                   <div className="p-4 rounded-lg bg-white/5 border border-white/10 text-center">
                     <p className="text-muted-foreground mb-3">Connect your wallet to {listing.listing_type === 'auction' ? 'place a bid' : 'purchase'}</p>
-                    <p className="text-sm text-primary">Click "Connect Wallet" in the navigation</p>
+                    <p className="text-sm text-primary">Click &quot;Connect Wallet&quot; in the navigation</p>
                   </div>
                 )}
               </div>

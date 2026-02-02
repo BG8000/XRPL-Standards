@@ -203,7 +203,6 @@ To test:
 - [ ] Decentralized juror arbitration (upgrade from admin-reviewed disputes)
 - [ ] Shipping carrier API integration
 - [ ] Buyer Dashboard (similar to seller dashboard)
-- [ ] Live exchange rates (integrate with price oracle)
 
 ### P2 - Medium Priority
 - [ ] On-chain reputation badges
@@ -234,9 +233,11 @@ To test:
 | Seller Dashboard | ✅ Complete | Feb 2, 2026 |
 | Seller Revenue Charts | ✅ Complete | Feb 2, 2026 |
 | Multi-Currency Support | ✅ Complete | Feb 2, 2026 |
+| Live Exchange Rates | ✅ Complete | Feb 2, 2026 |
+| Multi-Language (10 langs) | ✅ Complete | Feb 2, 2026 |
 
 ## Next Tasks
-1. Integrate live exchange rates (price oracle for real-time USD/EUR/BTC rates)
-2. Enhance dispute system with decentralized juror arbitration
-3. Add shipping carrier API integration
-4. Implement Buyer Dashboard
+1. Enhance dispute system with decentralized juror arbitration
+2. Add shipping carrier API integration
+3. Implement Buyer Dashboard
+4. On-chain reputation badges

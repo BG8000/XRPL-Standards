@@ -243,7 +243,7 @@ const ProfilePage = () => {
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm text-muted-foreground mb-4">
-                    Get notified when you're outbid, win an auction, or receive order updates.
+                    Get notified when you&apos;re outbid, win an auction, or receive order updates.
                   </p>
                   <div className="flex gap-2">
                     <div className="flex-1">

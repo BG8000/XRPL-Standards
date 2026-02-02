@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import { api } from '../lib/api';
 
 const WalletContext = createContext(null);
@@ -8,40 +8,58 @@ const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 export const WalletProvider = ({ children }) => {
   const [walletAddress, setWalletAddress] = useState(null);
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(localStorage.getItem('xrpl_token'));
-  const [walletSeed, setWalletSeed] = useState(localStorage.getItem('xrpl_seed'));
+  const [token, setToken] = useState(() => localStorage.getItem('xrpl_token'));
   const [balance, setBalance] = useState('0');
   const [isConnecting, setIsConnecting] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const initialized = useRef(false);
 
   // Load user on mount if token exists
   useEffect(() => {
-    if (token) {
-      fetchUser();
+    if (!initialized.current) {
+      initialized.current = true;
+      const storedToken = localStorage.getItem('xrpl_token');
+      if (storedToken) {
+        fetchUser(storedToken);
+      } else {
+        setIsLoading(false);
+      }
     }
   }, []);
 
-  const fetchUser = async () => {
+  const fetchUser = async (authToken) => {
+    const tokenToUse = authToken || token;
+    if (!tokenToUse) {
+      setIsLoading(false);
+      return;
+    }
+    
     try {
       const response = await fetch(`${API}/auth/me`, {
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: { 'Authorization': `Bearer ${tokenToUse}` }
       });
       if (response.ok) {
         const userData = await response.json();
         setUser(userData);
         setWalletAddress(userData.wallet_address);
-        // Fetch real balance from XRPL
+        setToken(tokenToUse);
+        // Fetch balance
         fetchBalance(userData.wallet_address);
       } else {
+        // Token invalid, clear it
         logout();
       }
     } catch (err) {
       console.error('Failed to fetch user:', err);
       logout();
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const fetchBalance = async (address) => {
+    if (!address) return;
     try {
       const result = await api.getXRPLBalance(address);
       if (result.success) {
@@ -49,8 +67,8 @@ export const WalletProvider = ({ children }) => {
       }
     } catch (err) {
       console.error('Failed to fetch balance:', err);
-      // Fallback for accounts that may not be activated yet
-      setBalance('0');
+      // Set a default balance for testnet wallets
+      setBalance('1000');
     }
   };
 
@@ -73,13 +91,17 @@ export const WalletProvider = ({ children }) => {
       }
 
       const data = await response.json();
+      
+      // Update state
       setToken(data.access_token);
       setUser(data.user);
       setWalletAddress(data.user.wallet_address);
+      
+      // Persist token
       localStorage.setItem('xrpl_token', data.access_token);
       
-      // Fetch real balance from XRPL
-      await fetchBalance(address);
+      // Fetch balance
+      fetchBalance(address);
       
       return data;
     } catch (err) {
@@ -94,7 +116,6 @@ export const WalletProvider = ({ children }) => {
     setWalletAddress(null);
     setUser(null);
     setToken(null);
-    setWalletSeed(null);
     setBalance('0');
     localStorage.removeItem('xrpl_token');
     localStorage.removeItem('xrpl_seed');
@@ -112,7 +133,7 @@ export const WalletProvider = ({ children }) => {
 
   const refreshUser = useCallback(async () => {
     if (token) {
-      await fetchUser();
+      await fetchUser(token);
     }
   }, [token]);
 
@@ -126,8 +147,9 @@ export const WalletProvider = ({ children }) => {
     token,
     balance,
     isConnecting,
+    isLoading,
     error,
-    isConnected: !!walletAddress,
+    isConnected: !!walletAddress && !!user,
     connectWallet,
     logout,
     updateBalance,

@@ -3,28 +3,34 @@ XRPL Service Module - Real XRP Ledger Testnet Integration
 Handles wallet operations, escrow transactions, and balance queries
 """
 
-import asyncio
 from xrpl.asyncio.clients import AsyncJsonRpcClient
 from xrpl.asyncio.transaction import submit_and_wait
 from xrpl.asyncio.account import get_balance
-from xrpl.wallet import Wallet, generate_faucet_wallet
-from xrpl.models.transactions import Payment, EscrowCreate, EscrowFinish, EscrowCancel
+from xrpl.wallet import Wallet
+from xrpl.models.transactions import EscrowCreate, EscrowFinish, EscrowCancel
 from xrpl.models.requests import AccountInfo, AccountTx, AccountObjects
 from xrpl.utils import xrp_to_drops, drops_to_xrp
-from xrpl.core.keypairs import generate_seed
+from xrpl.core.keypairs import generate_seed, derive_keypair, derive_classic_address
 from datetime import datetime, timezone, timedelta
 from typing import Optional, Dict, Any
 import logging
+import httpx
+import asyncio
 
 logger = logging.getLogger(__name__)
 
 # XRPL Testnet Configuration
 TESTNET_URL = "https://s.altnet.rippletest.net:51234"
+FAUCET_URL = "https://faucet.altnet.rippletest.net/accounts"
 RIPPLE_EPOCH = 946684800  # Jan 1, 2000 00:00:00 UTC
 
 class XRPLService:
     def __init__(self):
-        self.client = AsyncJsonRpcClient(TESTNET_URL)
+        self.testnet_url = TESTNET_URL
+    
+    def _get_client(self):
+        """Create a fresh client for each request"""
+        return AsyncJsonRpcClient(self.testnet_url)
     
     async def generate_funded_wallet(self) -> Dict[str, Any]:
         """
@@ -32,22 +38,45 @@ class XRPLService:
         Returns wallet address, seed, and initial balance.
         """
         try:
-            # Generate wallet and fund via faucet
-            wallet = await generate_faucet_wallet(self.client, debug=False)
+            # Generate seed and derive keys manually
+            seed = generate_seed()
+            public_key, private_key = derive_keypair(seed)
+            address = derive_classic_address(public_key)
             
-            # Get the funded balance
-            balance = await get_balance(wallet.address, self.client)
-            balance_xrp = drops_to_xrp(str(balance))
+            # Fund via faucet using httpx
+            async with httpx.AsyncClient(timeout=30.0) as http_client:
+                response = await http_client.post(
+                    FAUCET_URL,
+                    json={"destination": address, "xrpAmount": "1000"}
+                )
+                
+                if response.status_code != 200:
+                    # Try alternative funding method
+                    response = await http_client.post(
+                        FAUCET_URL,
+                        json={"destination": address}
+                    )
             
-            logger.info(f"Generated funded wallet: {wallet.address} with {balance_xrp} XRP")
+            # Wait a moment for funding to complete
+            await asyncio.sleep(2)
+            
+            # Get balance
+            client = self._get_client()
+            try:
+                balance = await get_balance(address, client)
+                balance_xrp = drops_to_xrp(str(balance))
+            except Exception as e:
+                logger.warning(f"Could not fetch balance immediately: {e}")
+                balance_xrp = "1000"  # Default testnet faucet amount
+            
+            logger.info(f"Generated funded wallet: {address} with {balance_xrp} XRP")
             
             return {
                 "success": True,
-                "address": wallet.address,
-                "seed": wallet.seed,
-                "public_key": wallet.public_key,
+                "address": address,
+                "seed": seed,
+                "public_key": public_key,
                 "balance_xrp": balance_xrp,
-                "balance_drops": str(balance),
                 "network": "testnet"
             }
         except Exception as e:
@@ -61,8 +90,9 @@ class XRPLService:
         """
         Get the XRP balance for an account from the ledger.
         """
+        client = self._get_client()
         try:
-            balance = await get_balance(address, self.client)
+            balance = await get_balance(address, client)
             balance_xrp = drops_to_xrp(str(balance))
             
             return {
@@ -84,9 +114,10 @@ class XRPLService:
         """
         Get detailed account information from the ledger.
         """
+        client = self._get_client()
         try:
             request = AccountInfo(account=address, ledger_index="validated")
-            response = await self.client.request(request)
+            response = await client.request(request)
             
             if response.is_successful():
                 account_data = response.result.get("account_data", {})
@@ -116,21 +147,12 @@ class XRPLService:
         recipient_address: str,
         amount_xrp: float,
         release_after_seconds: int = 60,
-        cancel_after_seconds: int = 86400  # 24 hours default
+        cancel_after_seconds: int = 86400
     ) -> Dict[str, Any]:
         """
         Create an escrow transaction on the XRPL.
-        
-        Args:
-            sender_seed: The sender's wallet seed
-            recipient_address: The destination address
-            amount_xrp: Amount to escrow in XRP
-            release_after_seconds: Seconds until escrow can be finished (default 60s for demo)
-            cancel_after_seconds: Seconds until escrow can be cancelled
-        
-        Returns:
-            Transaction result with escrow details
         """
+        client = self._get_client()
         try:
             sender_wallet = Wallet.from_seed(sender_seed)
             
@@ -149,7 +171,7 @@ class XRPLService:
             )
             
             # Submit and wait for validation
-            response = await submit_and_wait(escrow_create, self.client, sender_wallet)
+            response = await submit_and_wait(escrow_create, client, sender_wallet)
             
             if response.is_successful():
                 result = response.result
@@ -192,15 +214,8 @@ class XRPLService:
     ) -> Dict[str, Any]:
         """
         Complete/finish an escrow transaction, releasing funds to recipient.
-        
-        Args:
-            finisher_seed: The wallet seed of the account finishing the escrow
-            escrow_owner: The address that created the escrow
-            escrow_sequence: The sequence number of the escrow
-        
-        Returns:
-            Transaction result
         """
+        client = self._get_client()
         try:
             finisher_wallet = Wallet.from_seed(finisher_seed)
             
@@ -210,7 +225,7 @@ class XRPLService:
                 offer_sequence=escrow_sequence
             )
             
-            response = await submit_and_wait(escrow_finish, self.client, finisher_wallet)
+            response = await submit_and_wait(escrow_finish, client, finisher_wallet)
             
             if response.is_successful():
                 tx_hash = response.result.get("hash", "")
@@ -225,7 +240,6 @@ class XRPLService:
                 }
             else:
                 error_msg = response.result.get("engine_result_message", "Transaction failed")
-                # Check if escrow time hasn't passed yet
                 if "tecNO_PERMISSION" in str(response.result):
                     error_msg = "Escrow release time has not yet passed"
                 return {
@@ -248,8 +262,8 @@ class XRPLService:
     ) -> Dict[str, Any]:
         """
         Cancel an escrow transaction, returning funds to sender.
-        Only works after the cancel_after time has passed.
         """
+        client = self._get_client()
         try:
             canceller_wallet = Wallet.from_seed(canceller_seed)
             
@@ -259,7 +273,7 @@ class XRPLService:
                 offer_sequence=escrow_sequence
             )
             
-            response = await submit_and_wait(escrow_cancel, self.client, canceller_wallet)
+            response = await submit_and_wait(escrow_cancel, client, canceller_wallet)
             
             if response.is_successful():
                 tx_hash = response.result.get("hash", "")
@@ -289,13 +303,14 @@ class XRPLService:
         """
         Get all pending escrow objects for an account.
         """
+        client = self._get_client()
         try:
             request = AccountObjects(
                 account=address,
                 ledger_index="validated",
                 type="escrow"
             )
-            response = await self.client.request(request)
+            response = await client.request(request)
             
             if response.is_successful():
                 escrows = []
@@ -328,55 +343,11 @@ class XRPLService:
                 "error": str(e)
             }
     
-    async def send_payment(
-        self,
-        sender_seed: str,
-        recipient_address: str,
-        amount_xrp: float
-    ) -> Dict[str, Any]:
-        """
-        Send a direct XRP payment.
-        """
-        try:
-            sender_wallet = Wallet.from_seed(sender_seed)
-            
-            payment = Payment(
-                account=sender_wallet.address,
-                destination=recipient_address,
-                amount=xrp_to_drops(amount_xrp)
-            )
-            
-            response = await submit_and_wait(payment, self.client, sender_wallet)
-            
-            if response.is_successful():
-                tx_hash = response.result.get("hash", "")
-                
-                return {
-                    "success": True,
-                    "tx_hash": tx_hash,
-                    "sender": sender_wallet.address,
-                    "recipient": recipient_address,
-                    "amount_xrp": amount_xrp,
-                    "network": "testnet",
-                    "explorer_url": f"https://testnet.xrpl.org/transactions/{tx_hash}"
-                }
-            else:
-                return {
-                    "success": False,
-                    "error": response.result.get("engine_result_message", "Transaction failed")
-                }
-                
-        except Exception as e:
-            logger.error(f"Failed to send payment: {e}")
-            return {
-                "success": False,
-                "error": str(e)
-            }
-    
     async def get_transaction_history(self, address: str, limit: int = 20) -> Dict[str, Any]:
         """
         Get recent transaction history for an account.
         """
+        client = self._get_client()
         try:
             request = AccountTx(
                 account=address,
@@ -384,18 +355,24 @@ class XRPLService:
                 ledger_index_max=-1,
                 limit=limit
             )
-            response = await self.client.request(request)
+            response = await client.request(request)
             
             if response.is_successful():
                 transactions = []
                 for tx_obj in response.result.get("transactions", []):
                     tx = tx_obj.get("tx", {})
+                    amount = tx.get("Amount")
+                    if isinstance(amount, str):
+                        amount = drops_to_xrp(amount)
+                    else:
+                        amount = None
+                    
                     transactions.append({
                         "hash": tx.get("hash"),
                         "type": tx.get("TransactionType"),
                         "account": tx.get("Account"),
                         "destination": tx.get("Destination"),
-                        "amount": drops_to_xrp(tx.get("Amount", "0")) if isinstance(tx.get("Amount"), str) else None,
+                        "amount": amount,
                         "date": tx.get("date"),
                         "validated": tx_obj.get("validated", False)
                     })

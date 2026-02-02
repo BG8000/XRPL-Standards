@@ -149,8 +149,6 @@ async def fetch_live_exchange_rates():
         "CNY": 4.3, "CAD": 0.83, "CHF": 0.53, "AUD": 0.93, "MXN": 12.0,
         "BRL": 3.5, "BTC": 60000.0, "xrp_usd": 1.65, "xrp_eur": 1.5, "btc_usd": 100000
     }
-        "btc_usd": 50000
-    }
 
 async def get_exchange_rates():
     """Get exchange rates with caching"""

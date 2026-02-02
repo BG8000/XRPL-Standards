@@ -73,7 +73,18 @@ Build a decentralized marketplace with:
 - ✅ Transaction History (on-chain)
 - ✅ Escrow Creation (real transactions)
 - ✅ Explorer Links (testnet.xrpl.org)
-- ⏳ XUMM Wallet (planned)
+- ✅ XUMM Wallet Integration (UI ready, needs API keys)
+
+## XUMM Setup Instructions
+To enable XUMM wallet sign-in:
+1. Go to https://apps.xumm.dev and create an account
+2. Create a new application to get API credentials
+3. Add to backend/.env:
+   ```
+   XUMM_API_KEY=your_api_key
+   XUMM_API_SECRET=your_api_secret
+   ```
+4. Restart backend: `sudo supervisorctl restart backend`
 
 ## Prioritized Backlog
 

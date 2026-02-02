@@ -898,6 +898,124 @@ async def release_xrpl_escrow(data: XRPLEscrowRelease, user: dict = Depends(get_
         "order": OrderResponse(**updated_order)
     }
 
+# ===================== XUMM WALLET ROUTES =====================
+
+from xumm_service import xumm_service
+
+class XummPayloadResponse(BaseModel):
+    success: bool
+    payload_uuid: Optional[str] = None
+    qr_png: Optional[str] = None
+    deeplink: Optional[str] = None
+    websocket_url: Optional[str] = None
+    error: Optional[str] = None
+
+class XummStatusResponse(BaseModel):
+    success: bool
+    status: Optional[str] = None
+    signed: Optional[bool] = None
+    account: Optional[str] = None
+    txid: Optional[str] = None
+    error: Optional[str] = None
+
+@api_router.get("/xumm/ping")
+async def xumm_ping():
+    """Test XUMM API connection"""
+    result = await xumm_service.ping()
+    return result
+
+@api_router.post("/xumm/signin", response_model=XummPayloadResponse)
+async def xumm_signin():
+    """Create a XUMM sign-in payload for wallet authentication"""
+    result = await xumm_service.create_signin_payload()
+    if not result.get("success"):
+        raise HTTPException(status_code=500, detail=result.get("error", "Failed to create XUMM payload"))
+    return XummPayloadResponse(**result)
+
+@api_router.get("/xumm/payload/{payload_uuid}/status", response_model=XummStatusResponse)
+async def xumm_payload_status(payload_uuid: str):
+    """Check the status of a XUMM payload"""
+    result = await xumm_service.get_payload_status(payload_uuid)
+    if not result.get("success"):
+        raise HTTPException(status_code=404, detail=result.get("error", "Payload not found"))
+    return XummStatusResponse(**result)
+
+@api_router.post("/xumm/signin/complete")
+async def xumm_signin_complete(payload_uuid: str):
+    """Complete sign-in after user approves XUMM payload"""
+    # Get payload status
+    result = await xumm_service.get_payload_status(payload_uuid)
+    
+    if not result.get("success"):
+        raise HTTPException(status_code=404, detail="Payload not found")
+    
+    if not result.get("signed"):
+        raise HTTPException(status_code=400, detail="Payload not signed")
+    
+    wallet_address = result.get("account")
+    if not wallet_address:
+        raise HTTPException(status_code=400, detail="No wallet address in payload")
+    
+    # Check if user exists, create if not
+    existing_user = await db.users.find_one(
+        {"wallet_address": wallet_address}, 
+        {"_id": 0}
+    )
+    
+    if existing_user:
+        user = existing_user
+    else:
+        # Create new user
+        user = {
+            "id": str(uuid.uuid4()),
+            "wallet_address": wallet_address,
+            "username": f"xumm_{wallet_address[:8]}",
+            "email": None,
+            "role": "buyer",
+            "reputation_score": 0.0,
+            "total_transactions": 0,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.users.insert_one(user)
+        user = await db.users.find_one({"id": user["id"]}, {"_id": 0})
+    
+    # Generate JWT token
+    token = create_jwt_token(user["id"], user["wallet_address"], user["role"])
+    
+    return {
+        "success": True,
+        "access_token": token,
+        "token_type": "bearer",
+        "user": UserResponse(**user),
+        "txid": result.get("txid")
+    }
+
+@api_router.post("/xumm/payment")
+async def xumm_create_payment(
+    destination: str,
+    amount_xrp: float,
+    memo: Optional[str] = None,
+    user: dict = Depends(get_current_user)
+):
+    """Create a XUMM payment payload for user to sign"""
+    result = await xumm_service.create_payment_payload(destination, amount_xrp, memo)
+    if not result.get("success"):
+        raise HTTPException(status_code=500, detail=result.get("error", "Failed to create payment payload"))
+    return result
+
+@api_router.post("/xumm/escrow")
+async def xumm_create_escrow(
+    destination: str,
+    amount_xrp: float,
+    user: dict = Depends(get_current_user)
+):
+    """Create a XUMM escrow payload for user to sign"""
+    result = await xumm_service.create_escrow_payload(destination, amount_xrp)
+    if not result.get("success"):
+        raise HTTPException(status_code=500, detail=result.get("error", "Failed to create escrow payload"))
+    return result
+
+
 # ===================== HEALTH CHECK =====================
 
 @api_router.get("/")

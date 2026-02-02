@@ -43,6 +43,13 @@ const ProfilePage = () => {
     }
   }, [walletAddress]);
 
+  // Initialize email from user
+  useEffect(() => {
+    if (user?.email) {
+      setEmail(user.email);
+    }
+  }, [user]);
+
   const fetchTransactions = async () => {
     setLoadingTx(true);
     try {

@@ -341,17 +341,108 @@ const ListingDetailPage = () => {
             className="space-y-6"
           >
             <div>
+              {/* Listing Type Badge */}
+              {listing.listing_type === 'auction' && (
+                <Badge className="mb-3 bg-amber-500/20 text-amber-400 border-0">
+                  <Gavel className="w-3 h-3 mr-1" />
+                  Auction
+                </Badge>
+              )}
+              
               <h1 className="text-3xl font-bold mb-4" data-testid="listing-title">
                 {listing.title}
               </h1>
               
-              {/* Price */}
-              <div className="flex items-baseline gap-2 mb-6">
-                <span className="text-4xl font-bold" data-testid="listing-price">
-                  {listing.price_xrp}
-                </span>
-                <span className="text-xl text-accent font-mono">XRP</span>
-              </div>
+              {/* Price - Fixed Price */}
+              {listing.listing_type !== 'auction' && (
+                <div className="flex items-baseline gap-2 mb-6">
+                  <span className="text-4xl font-bold" data-testid="listing-price">
+                    {listing.price_xrp}
+                  </span>
+                  <span className="text-xl text-accent font-mono">XRP</span>
+                </div>
+              )}
+              
+              {/* Auction Info */}
+              {listing.listing_type === 'auction' && (
+                <div className="space-y-4 mb-6">
+                  {/* Current Bid / Starting Price */}
+                  <div className="p-4 rounded-lg bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm text-muted-foreground">
+                          {listing.current_bid ? 'Current Bid' : 'Starting Price'}
+                        </p>
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-4xl font-bold text-amber-400" data-testid="listing-price">
+                            {listing.current_bid || listing.starting_price || listing.price_xrp}
+                          </span>
+                          <span className="text-xl text-accent font-mono">XRP</span>
+                        </div>
+                        {listing.total_bids > 0 && (
+                          <p className="text-sm text-muted-foreground mt-1">
+                            {listing.total_bids} bid{listing.total_bids !== 1 ? 's' : ''}
+                          </p>
+                        )}
+                      </div>
+                      <div className="text-right">
+                        <TrendingUp className="w-8 h-8 text-amber-400" />
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* Countdown Timer */}
+                  {timeLeft && !timeLeft.ended && (
+                    <div className="p-4 rounded-lg bg-card border border-border">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Clock className="w-4 h-4 text-primary" />
+                        <span className="text-sm text-muted-foreground">Time Remaining</span>
+                      </div>
+                      <div className="grid grid-cols-4 gap-2 text-center" data-testid="auction-countdown">
+                        <div className="p-2 rounded bg-white/5">
+                          <span className="text-2xl font-bold">{timeLeft.days}</span>
+                          <p className="text-xs text-muted-foreground">Days</p>
+                        </div>
+                        <div className="p-2 rounded bg-white/5">
+                          <span className="text-2xl font-bold">{timeLeft.hours}</span>
+                          <p className="text-xs text-muted-foreground">Hours</p>
+                        </div>
+                        <div className="p-2 rounded bg-white/5">
+                          <span className="text-2xl font-bold">{timeLeft.minutes}</span>
+                          <p className="text-xs text-muted-foreground">Min</p>
+                        </div>
+                        <div className="p-2 rounded bg-white/5">
+                          <span className="text-2xl font-bold">{timeLeft.seconds}</span>
+                          <p className="text-xs text-muted-foreground">Sec</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  
+                  {/* Auction Ended */}
+                  {timeLeft?.ended && (
+                    <div className="p-4 rounded-lg bg-red-500/10 border border-red-500/20">
+                      <div className="flex items-center gap-2">
+                        <AlertCircle className="w-5 h-5 text-red-400" />
+                        <span className="font-medium text-red-400">Auction Has Ended</span>
+                      </div>
+                      {listing.highest_bidder_address && (
+                        <p className="text-sm text-muted-foreground mt-2">
+                          Winner: {listing.highest_bidder_address.slice(0, 8)}...{listing.highest_bidder_address.slice(-6)}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  
+                  {/* Reserve Price Notice */}
+                  {listing.reserve_price && !listing.current_bid && (
+                    <p className="text-sm text-muted-foreground flex items-center gap-1">
+                      <Lock className="w-3 h-3" />
+                      Reserve price not yet met
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* Seller Info */}
               <div className="flex items-center gap-4 p-4 rounded-lg bg-card border border-border mb-6">

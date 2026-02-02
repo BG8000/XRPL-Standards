@@ -241,6 +241,23 @@ export const api = {
     return res.json();
   },
 
+  // Dashboards
+  async getSellerDashboard() {
+    const res = await fetch(`${API}/seller/dashboard`, {
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) throw new Error('Failed to fetch seller dashboard');
+    return res.json();
+  },
+
+  async getBuyerDashboard() {
+    const res = await fetch(`${API}/buyer/dashboard`, {
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) throw new Error('Failed to fetch buyer dashboard');
+    return res.json();
+  },
+
   // Admin
   async getAdminDisputes() {
     const res = await fetch(`${API}/admin/disputes`, {
@@ -265,6 +282,14 @@ export const api = {
       headers: getAuthHeaders()
     });
     if (!res.ok) throw new Error('Failed to fetch stats');
+    return res.json();
+  },
+
+  async getAdminFees() {
+    const res = await fetch(`${API}/admin/fees`, {
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) throw new Error('Failed to fetch fee stats');
     return res.json();
   },
 

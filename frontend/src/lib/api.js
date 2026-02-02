@@ -244,6 +244,15 @@ export const api = {
     return res.json();
   },
 
+  // Buyer Dashboard
+  async getBuyerDashboard() {
+    const res = await fetch(`${API}/buyer/dashboard`, {
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) throw new Error('Failed to fetch buyer dashboard');
+    return res.json();
+  },
+
   async getMyDisputes() {
     const res = await fetch(`${API}/my/disputes`, {
       headers: getAuthHeaders()

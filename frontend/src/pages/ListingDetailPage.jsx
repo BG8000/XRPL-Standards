@@ -58,6 +58,10 @@ const ListingDetailPage = () => {
   const [isPlacingBid, setIsPlacingBid] = useState(false);
   const [timeLeft, setTimeLeft] = useState(null);
   const [showBidModal, setShowBidModal] = useState(false);
+  
+  // Bond state
+  const [isPayingBond, setIsPayingBond] = useState(false);
+  const [showBondModal, setShowBondModal] = useState(false);
 
   const fetchListing = useCallback(async () => {
     try {
@@ -69,17 +73,37 @@ const ListingDetailPage = () => {
         const bidsData = await api.getListingBids(id);
         setBids(bidsData);
       }
+      
+      // Show bond payment modal if redirected from create listing
+      if (location.state?.showBondPayment && data.status === 'pending_bond') {
+        setShowBondModal(true);
+      }
     } catch (err) {
       toast.error('Listing not found');
       navigate('/marketplace');
     } finally {
       setLoading(false);
     }
-  }, [id, navigate]);
+  }, [id, navigate, location.state]);
 
   useEffect(() => {
     fetchListing();
   }, [fetchListing]);
+
+  // Handle bond payment
+  const handlePayBond = async () => {
+    setIsPayingBond(true);
+    try {
+      const result = await api.payListingBond(listing.id);
+      toast.success(result.message);
+      setShowBondModal(false);
+      await fetchListing(); // Refresh listing to show active status
+    } catch (err) {
+      toast.error(err.message || 'Failed to pay bond');
+    } finally {
+      setIsPayingBond(false);
+    }
+  };
 
   // Countdown timer for auctions
   useEffect(() => {

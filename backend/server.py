@@ -611,23 +611,51 @@ async def become_seller(user: dict = Depends(get_current_user)):
 
 @api_router.get("/currencies")
 async def get_supported_currencies():
-    """Get all supported currencies for listings"""
+    """Get all supported currencies for listings with live exchange rates"""
+    rates = await get_exchange_rates()
+    currencies_with_rates = []
+    
+    for curr in SUPPORTED_CURRENCIES.values():
+        curr_copy = curr.copy()
+        curr_copy["exchange_rate_to_xrp"] = rates.get(curr["code"], 1.0)
+        currencies_with_rates.append(curr_copy)
+    
     return {
-        "currencies": list(SUPPORTED_CURRENCIES.values()),
-        "default": "XRP"
+        "currencies": currencies_with_rates,
+        "default": "XRP",
+        "rates_updated_at": exchange_rate_cache["last_updated"].isoformat() if exchange_rate_cache["last_updated"] else None,
+        "xrp_prices": {
+            "usd": rates.get("xrp_usd", 0.5),
+            "eur": rates.get("xrp_eur", 0.45)
+        }
+    }
+
+@api_router.get("/currencies/rates")
+async def get_live_rates():
+    """Get current live exchange rates"""
+    rates = await get_exchange_rates()
+    return {
+        "rates": rates,
+        "last_updated": exchange_rate_cache["last_updated"].isoformat() if exchange_rate_cache["last_updated"] else None,
+        "source": "CoinGecko",
+        "cache_duration_seconds": exchange_rate_cache["cache_duration_seconds"]
     }
 
 @api_router.get("/currencies/{currency_code}")
 async def get_currency_info(currency_code: str):
-    """Get info for a specific currency"""
+    """Get info for a specific currency with live rate"""
     currency = SUPPORTED_CURRENCIES.get(currency_code.upper())
     if not currency:
         raise HTTPException(status_code=404, detail=f"Currency {currency_code} not supported")
-    return currency
+    
+    rates = await get_exchange_rates()
+    result = currency.copy()
+    result["exchange_rate_to_xrp"] = rates.get(currency_code.upper(), 1.0)
+    return result
 
 @api_router.get("/currencies/convert/{from_currency}/{to_currency}")
 async def convert_currency(from_currency: str, to_currency: str, amount: float):
-    """Convert between currencies using exchange rates"""
+    """Convert between currencies using live exchange rates"""
     from_curr = SUPPORTED_CURRENCIES.get(from_currency.upper())
     to_curr = SUPPORTED_CURRENCIES.get(to_currency.upper())
     
@@ -636,16 +664,23 @@ async def convert_currency(from_currency: str, to_currency: str, amount: float):
     if not to_curr:
         raise HTTPException(status_code=404, detail=f"Currency {to_currency} not supported")
     
+    # Get live rates
+    rates = await get_exchange_rates()
+    from_rate = rates.get(from_currency.upper(), 1.0)
+    to_rate = rates.get(to_currency.upper(), 1.0)
+    
     # Convert to XRP first, then to target currency
-    amount_in_xrp = amount * from_curr["exchange_rate_to_xrp"]
-    converted_amount = amount_in_xrp / to_curr["exchange_rate_to_xrp"]
+    amount_in_xrp = amount * from_rate
+    converted_amount = amount_in_xrp / to_rate
     
     return {
         "from_currency": from_currency.upper(),
         "to_currency": to_currency.upper(),
         "original_amount": amount,
         "converted_amount": round(converted_amount, to_curr["decimals"]),
-        "exchange_rate": from_curr["exchange_rate_to_xrp"] / to_curr["exchange_rate_to_xrp"]
+        "exchange_rate": from_rate / to_rate,
+        "rates_source": "CoinGecko (live)",
+        "last_updated": exchange_rate_cache["last_updated"].isoformat() if exchange_rate_cache["last_updated"] else None
     }
 
 # ===================== LISTING ROUTES =====================

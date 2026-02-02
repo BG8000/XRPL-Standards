@@ -34,6 +34,19 @@ export const api = {
     return res.json();
   },
 
+  async updateProfile(data) {
+    const params = new URLSearchParams();
+    if (data.username) params.set('username', data.username);
+    if (data.email) params.set('email', data.email);
+    
+    const res = await fetch(`${API}/auth/profile?${params}`, {
+      method: 'PUT',
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) throw new Error('Failed to update profile');
+    return res.json();
+  },
+
   // Listings
   async getListings(params = {}) {
     const queryParams = new URLSearchParams(params).toString();

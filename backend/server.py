@@ -635,6 +635,15 @@ async def get_bond_config():
         "platform_fee_percent": PLATFORM_FEE_PERCENT
     }
 
+@api_router.get("/config/platform")
+async def get_platform_config():
+    """Get platform configuration including fees"""
+    return {
+        "platform_fee_percent": PLATFORM_FEE_PERCENT,
+        "seller_bond_xrp": SELLER_BOND_AMOUNT_XRP,
+        "platform_wallet": PLATFORM_WALLET_ADDRESS
+    }
+
 @api_router.post("/listings/{listing_id}/pay-bond")
 async def pay_listing_bond(
     listing_id: str,

@@ -1021,6 +1021,139 @@ async def xumm_create_escrow(
         raise HTTPException(status_code=500, detail=result.get("error", "Failed to create escrow payload"))
     return result
 
+# ===================== IMAGE UPLOAD ROUTES =====================
+
+ALLOWED_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.gif', '.webp'}
+MAX_FILE_SIZE = 5 * 1024 * 1024  # 5MB
+
+class ImageUploadResponse(BaseModel):
+    success: bool
+    url: Optional[str] = None
+    filename: Optional[str] = None
+    error: Optional[str] = None
+
+@api_router.post("/upload/image", response_model=ImageUploadResponse)
+async def upload_image(
+    file: UploadFile = File(...),
+    user: dict = Depends(get_current_user)
+):
+    """Upload an image for a listing"""
+    try:
+        # Validate file extension
+        ext = Path(file.filename).suffix.lower()
+        if ext not in ALLOWED_EXTENSIONS:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"File type not allowed. Allowed: {', '.join(ALLOWED_EXTENSIONS)}"
+            )
+        
+        # Read file content
+        content = await file.read()
+        
+        # Validate file size
+        if len(content) > MAX_FILE_SIZE:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"File too large. Max size: {MAX_FILE_SIZE // (1024*1024)}MB"
+            )
+        
+        # Generate unique filename
+        unique_id = str(uuid.uuid4())[:8]
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+        safe_filename = f"{timestamp}_{unique_id}{ext}"
+        
+        # Save file
+        file_path = UPLOAD_DIR / safe_filename
+        async with aiofiles.open(file_path, 'wb') as f:
+            await f.write(content)
+        
+        # Generate URL (will be served via static files)
+        image_url = f"/api/uploads/{safe_filename}"
+        
+        logger.info(f"Image uploaded: {safe_filename} by user {user['id']}")
+        
+        return ImageUploadResponse(
+            success=True,
+            url=image_url,
+            filename=safe_filename
+        )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Image upload failed: {e}")
+        return ImageUploadResponse(
+            success=False,
+            error=str(e)
+        )
+
+@api_router.post("/upload/images")
+async def upload_multiple_images(
+    files: List[UploadFile] = File(...),
+    user: dict = Depends(get_current_user)
+):
+    """Upload multiple images for a listing"""
+    if len(files) > 5:
+        raise HTTPException(status_code=400, detail="Maximum 5 images allowed")
+    
+    uploaded = []
+    errors = []
+    
+    for file in files:
+        try:
+            ext = Path(file.filename).suffix.lower()
+            if ext not in ALLOWED_EXTENSIONS:
+                errors.append(f"{file.filename}: Invalid file type")
+                continue
+            
+            content = await file.read()
+            
+            if len(content) > MAX_FILE_SIZE:
+                errors.append(f"{file.filename}: File too large")
+                continue
+            
+            unique_id = str(uuid.uuid4())[:8]
+            timestamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+            safe_filename = f"{timestamp}_{unique_id}{ext}"
+            
+            file_path = UPLOAD_DIR / safe_filename
+            async with aiofiles.open(file_path, 'wb') as f:
+                await f.write(content)
+            
+            image_url = f"/api/uploads/{safe_filename}"
+            uploaded.append({
+                "url": image_url,
+                "filename": safe_filename,
+                "original_name": file.filename
+            })
+            
+        except Exception as e:
+            errors.append(f"{file.filename}: {str(e)}")
+    
+    return {
+        "success": len(uploaded) > 0,
+        "uploaded": uploaded,
+        "errors": errors,
+        "count": len(uploaded)
+    }
+
+@api_router.delete("/upload/{filename}")
+async def delete_image(filename: str, user: dict = Depends(get_current_user)):
+    """Delete an uploaded image"""
+    file_path = UPLOAD_DIR / filename
+    
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="Image not found")
+    
+    # Security check - ensure filename is safe
+    if ".." in filename or "/" in filename:
+        raise HTTPException(status_code=400, detail="Invalid filename")
+    
+    try:
+        file_path.unlink()
+        return {"success": True, "message": "Image deleted"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to delete: {str(e)}")
 
 # ===================== HEALTH CHECK =====================
 

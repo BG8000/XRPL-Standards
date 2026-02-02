@@ -171,18 +171,25 @@ const ListingCard = ({ listing, index = 0 }) => {
             </h3>
 
             {/* Price */}
-            <div className="flex items-baseline gap-1">
-              {listing_type === 'auction' && (
-                <span className="text-xs text-muted-foreground mr-1">
-                  {current_bid ? 'Bid:' : 'Start:'}
+            <div className="flex flex-col gap-0.5">
+              <div className="flex items-baseline gap-1">
+                {listing_type === 'auction' && (
+                  <span className="text-xs text-muted-foreground mr-1">
+                    {current_bid ? 'Bid:' : 'Start:'}
+                  </span>
+                )}
+                <span className={`text-xl font-bold ${listing_type === 'auction' ? 'text-amber-400' : 'text-white'}`}>
+                  {displayPrice}
                 </span>
-              )}
-              <span className={`text-xl font-bold ${listing_type === 'auction' ? 'text-amber-400' : 'text-white'}`}>
-                {displayPrice}
-              </span>
-              <span className="text-sm text-accent font-mono">XRP</span>
-              {listing_type === 'auction' && current_bid && (
-                <TrendingUp className="w-3 h-3 text-green-400 ml-1" />
+                <span className="text-sm text-accent font-mono">XRP</span>
+                {listing_type === 'auction' && current_bid && (
+                  <TrendingUp className="w-3 h-3 text-green-400 ml-1" />
+                )}
+              </div>
+              {showCurrencyPrice && (
+                <span className="text-xs text-muted-foreground">
+                  ≈ {currencyDisplay}{price_in_currency?.toFixed(2)}
+                </span>
               )}
             </div>
 

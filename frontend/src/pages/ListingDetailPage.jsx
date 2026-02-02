@@ -49,20 +49,108 @@ const ListingDetailPage = () => {
   const [shippingAddress, setShippingAddress] = useState('');
   const [isPurchasing, setIsPurchasing] = useState(false);
   const [useRealEscrow, setUseRealEscrow] = useState(true);
+  
+  // Auction state
+  const [bids, setBids] = useState([]);
+  const [bidAmount, setBidAmount] = useState('');
+  const [isPlacingBid, setIsPlacingBid] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(null);
+  const [showBidModal, setShowBidModal] = useState(false);
 
-  useEffect(() => {
-    fetchListing();
-  }, [id]);
-
-  const fetchListing = async () => {
+  const fetchListing = useCallback(async () => {
     try {
       const data = await api.getListing(id);
       setListing(data);
+      
+      // Fetch bids if auction
+      if (data.listing_type === 'auction') {
+        const bidsData = await api.getListingBids(id);
+        setBids(bidsData);
+      }
     } catch (err) {
       toast.error('Listing not found');
       navigate('/marketplace');
     } finally {
       setLoading(false);
+    }
+  }, [id, navigate]);
+
+  useEffect(() => {
+    fetchListing();
+  }, [fetchListing]);
+
+  // Countdown timer for auctions
+  useEffect(() => {
+    if (!listing || listing.listing_type !== 'auction' || !listing.auction_end_time) return;
+    
+    const calculateTimeLeft = () => {
+      const endTime = new Date(listing.auction_end_time).getTime();
+      const now = Date.now();
+      const diff = endTime - now;
+      
+      if (diff <= 0) {
+        return { ended: true };
+      }
+      
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+      
+      return { days, hours, minutes, seconds, ended: false };
+    };
+    
+    setTimeLeft(calculateTimeLeft());
+    const timer = setInterval(() => {
+      setTimeLeft(calculateTimeLeft());
+    }, 1000);
+    
+    return () => clearInterval(timer);
+  }, [listing]);
+
+  const getMinBidAmount = () => {
+    if (!listing) return 0;
+    if (listing.current_bid) {
+      return listing.current_bid + (listing.bid_increment || 1);
+    }
+    return listing.starting_price || listing.price_xrp;
+  };
+
+  const handlePlaceBid = async () => {
+    const amount = parseFloat(bidAmount);
+    const minBid = getMinBidAmount();
+    
+    if (isNaN(amount) || amount < minBid) {
+      toast.error(`Bid must be at least ${minBid} XRP`);
+      return;
+    }
+    
+    setIsPlacingBid(true);
+    try {
+      await api.placeBid(listing.id, amount);
+      toast.success('Bid placed successfully!');
+      setBidAmount('');
+      setShowBidModal(false);
+      // Refresh listing and bids
+      await fetchListing();
+    } catch (err) {
+      toast.error(err.message || 'Failed to place bid');
+    } finally {
+      setIsPlacingBid(false);
+    }
+  };
+
+  const handleEndAuction = async () => {
+    try {
+      const result = await api.endAuction(listing.id);
+      if (result.winner) {
+        toast.success(`Auction ended! Winner: ${result.winner.address.slice(0, 8)}... with ${result.winner.winning_bid} XRP`);
+      } else {
+        toast.info(result.message || 'Auction ended with no winner');
+      }
+      await fetchListing();
+    } catch (err) {
+      toast.error(err.message || 'Failed to end auction');
     }
   };
 

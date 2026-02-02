@@ -50,39 +50,113 @@ SUPPORTED_CURRENCIES = {
         "decimals": 6,
         "icon": "💎",
         "is_native": True,
-        "exchange_rate_to_xrp": 1.0
+        "coingecko_id": "ripple"
     },
     "USD": {
         "code": "USD",
-        "name": "US Dollar (Bitstamp)",
+        "name": "US Dollar",
         "symbol": "$",
         "issuer": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",  # Bitstamp USD
         "decimals": 2,
         "icon": "💵",
         "is_native": False,
-        "exchange_rate_to_xrp": 2.5  # Example: 1 USD = 2.5 XRP
+        "coingecko_id": "usd"
     },
     "EUR": {
         "code": "EUR",
-        "name": "Euro (Bitstamp)",
+        "name": "Euro",
         "symbol": "€",
         "issuer": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",  # Bitstamp EUR
         "decimals": 2,
         "icon": "💶",
         "is_native": False,
-        "exchange_rate_to_xrp": 2.7  # Example: 1 EUR = 2.7 XRP
+        "coingecko_id": "eur"
     },
     "BTC": {
         "code": "BTC",
-        "name": "Bitcoin (Bitstamp)",
+        "name": "Bitcoin",
         "symbol": "₿",
         "issuer": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",  # Bitstamp BTC
         "decimals": 8,
         "icon": "🪙",
         "is_native": False,
-        "exchange_rate_to_xrp": 150000.0  # Example: 1 BTC = 150000 XRP
+        "coingecko_id": "bitcoin"
     }
 }
+
+# Live Exchange Rate Cache
+exchange_rate_cache: Dict[str, dict] = {
+    "rates": {},
+    "last_updated": None,
+    "cache_duration_seconds": 300  # 5 minutes cache
+}
+
+async def fetch_live_exchange_rates():
+    """Fetch live exchange rates from CoinGecko API"""
+    try:
+        async with httpx.AsyncClient() as client:
+            # Get XRP price in USD, EUR, and BTC
+            response = await client.get(
+                "https://api.coingecko.com/api/v3/simple/price",
+                params={
+                    "ids": "ripple,bitcoin",
+                    "vs_currencies": "usd,eur"
+                },
+                timeout=10.0
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                xrp_usd = data.get("ripple", {}).get("usd", 0.5)
+                xrp_eur = data.get("ripple", {}).get("eur", 0.45)
+                btc_usd = data.get("bitcoin", {}).get("usd", 50000)
+                
+                # Calculate exchange rates to XRP
+                # 1 USD = how many XRP?
+                usd_to_xrp = 1 / xrp_usd if xrp_usd > 0 else 2.0
+                eur_to_xrp = 1 / xrp_eur if xrp_eur > 0 else 2.2
+                btc_to_xrp = (btc_usd / xrp_usd) if xrp_usd > 0 else 100000
+                
+                exchange_rate_cache["rates"] = {
+                    "XRP": 1.0,
+                    "USD": round(usd_to_xrp, 6),
+                    "EUR": round(eur_to_xrp, 6),
+                    "BTC": round(btc_to_xrp, 6),
+                    "xrp_usd": xrp_usd,
+                    "xrp_eur": xrp_eur,
+                    "btc_usd": btc_usd
+                }
+                exchange_rate_cache["last_updated"] = datetime.now(timezone.utc)
+                logger.info(f"Exchange rates updated: 1 USD = {usd_to_xrp:.4f} XRP, 1 EUR = {eur_to_xrp:.4f} XRP")
+                return exchange_rate_cache["rates"]
+    except Exception as e:
+        logger.error(f"Failed to fetch exchange rates: {e}")
+    
+    # Return fallback rates if fetch fails
+    return {
+        "XRP": 1.0,
+        "USD": 2.0,  # Fallback: 1 USD = 2 XRP
+        "EUR": 2.2,  # Fallback: 1 EUR = 2.2 XRP
+        "BTC": 100000.0,  # Fallback: 1 BTC = 100000 XRP
+        "xrp_usd": 0.5,
+        "xrp_eur": 0.45,
+        "btc_usd": 50000
+    }
+
+async def get_exchange_rates():
+    """Get exchange rates with caching"""
+    now = datetime.now(timezone.utc)
+    cache_duration = timedelta(seconds=exchange_rate_cache["cache_duration_seconds"])
+    
+    if (exchange_rate_cache["last_updated"] is None or 
+        now - exchange_rate_cache["last_updated"] > cache_duration):
+        return await fetch_live_exchange_rates()
+    
+    return exchange_rate_cache["rates"]
+
+def get_exchange_rate_to_xrp(currency_code: str, rates: dict) -> float:
+    """Get the exchange rate for a currency to XRP"""
+    return rates.get(currency_code.upper(), 1.0)
 
 # JWT Configuration
 JWT_SECRET = os.environ.get('JWT_SECRET', 'xrpl-marketplace-secret-key-2024')

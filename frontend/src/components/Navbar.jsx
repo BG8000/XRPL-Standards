@@ -22,6 +22,7 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import WalletModal from './WalletModal';
+import NotificationBell from './NotificationBell';
 
 const Navbar = () => {
   const { isConnected, walletAddress, user, balance, logout } = useWallet();

@@ -10,7 +10,7 @@ import os
 from PIL import Image
 
 class XRPLMarketplaceAPITester:
-    def __init__(self, base_url="https://escrow-goods.preview.emergentagent.com"):
+    def __init__(self, base_url="https://decentralized-store.preview.emergentagent.com"):
         self.base_url = base_url
         self.token = None
         self.user_id = None

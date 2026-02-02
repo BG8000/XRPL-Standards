@@ -752,6 +752,16 @@ async def end_auction(listing_id: str, user: dict = Depends(get_current_user)):
             }}
         )
         
+        # Send auction won notification to winner (with email)
+        if winner:
+            await send_auction_won_notification(
+                user_id=winner["id"],
+                listing_title=listing["title"],
+                winning_bid=listing["current_bid"],
+                listing_id=listing_id,
+                username=winner.get("username")
+            )
+        
         return {
             "success": True,
             "message": "Auction ended successfully",

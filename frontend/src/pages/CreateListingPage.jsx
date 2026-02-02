@@ -485,9 +485,31 @@ const CreateListingPage = () => {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
+                    {/* Currency Selection for Auction */}
+                    <div className="space-y-2">
+                      <Label>Currency</Label>
+                      <Select value={selectedCurrency} onValueChange={setSelectedCurrency}>
+                        <SelectTrigger data-testid="auction-currency-select">
+                          <Coins className="w-4 h-4 mr-2 text-muted-foreground" />
+                          <SelectValue placeholder="Select currency" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {currencies.map((curr) => (
+                            <SelectItem key={curr.code} value={curr.code}>
+                              <span className="flex items-center gap-2">
+                                <span>{curr.icon}</span>
+                                <span>{curr.name}</span>
+                                <span className="text-muted-foreground">({curr.symbol})</span>
+                              </span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <Label htmlFor="startingPrice">Starting Price (XRP) *</Label>
+                        <Label htmlFor="startingPrice">Starting Price ({getCurrentCurrency().symbol}) *</Label>
                         <div className="relative">
                           <Input
                             id="startingPrice"
@@ -500,7 +522,9 @@ const CreateListingPage = () => {
                             className={errors.startingPrice ? 'border-destructive pr-16' : 'pr-16'}
                             data-testid="auction-starting-price-input"
                           />
-                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-accent font-mono text-sm">XRP</span>
+                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-accent font-mono text-sm">
+                            {getCurrentCurrency().symbol}
+                          </span>
                         </div>
                         {errors.startingPrice && <p className="text-sm text-destructive">{errors.startingPrice}</p>}
                       </div>
@@ -519,16 +543,37 @@ const CreateListingPage = () => {
                             className={errors.reservePrice ? 'border-destructive pr-16' : 'pr-16'}
                             data-testid="auction-reserve-price-input"
                           />
-                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-accent font-mono text-sm">XRP</span>
+                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-accent font-mono text-sm">
+                            {getCurrentCurrency().symbol}
+                          </span>
                         </div>
                         {errors.reservePrice && <p className="text-sm text-destructive">{errors.reservePrice}</p>}
                         <p className="text-xs text-muted-foreground">Minimum price to sell</p>
                       </div>
                     </div>
                     
+                    {/* XRP Conversion for Auction */}
+                    {selectedCurrency !== 'XRP' && (startingPrice || convertedXrpPrice) && (
+                      <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm text-muted-foreground flex items-center gap-2">
+                            {isConverting ? (
+                              <RefreshCw className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <Coins className="w-4 h-4 text-primary" />
+                            )}
+                            Starting Price in XRP
+                          </span>
+                          <span className="font-bold text-primary">
+                            {isConverting ? '...' : `≈ ${convertedXrpPrice?.toFixed(4) || '0'} XRP`}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                    
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <Label htmlFor="bidIncrement">Bid Increment (XRP) *</Label>
+                        <Label htmlFor="bidIncrement">Bid Increment ({getCurrentCurrency().symbol}) *</Label>
                         <div className="relative">
                           <Input
                             id="bidIncrement"
@@ -541,7 +586,9 @@ const CreateListingPage = () => {
                             className={errors.bidIncrement ? 'border-destructive pr-16' : 'pr-16'}
                             data-testid="auction-bid-increment-input"
                           />
-                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-accent font-mono text-sm">XRP</span>
+                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-accent font-mono text-sm">
+                            {getCurrentCurrency().symbol}
+                          </span>
                         </div>
                         {errors.bidIncrement && <p className="text-sm text-destructive">{errors.bidIncrement}</p>}
                       </div>

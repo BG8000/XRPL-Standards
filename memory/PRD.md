@@ -68,6 +68,13 @@ Build a decentralized marketplace with:
 - **Auction Cards** - Display auction badges, countdown, bid count
 - **End Auction** - Seller can end auction after timer expires
 
+### Phase 3.5 - Bid Notifications - Feb 2, 2026
+- **Outbid Notifications** - Users receive instant alerts when outbid
+- **Notification Bell** - Real-time badge counter in navbar
+- **Notification Dropdown** - View, mark read, delete notifications
+- **Polling System** - Auto-checks for new notifications every 30 seconds
+- **Notification Types** - Supports outbid, auction_won, auction_ended, order_update
+
 ### Backend (FastAPI + MongoDB + XRPL)
 - xrpl_service.py - Real XRPL testnet integration
 - Wallet generation with faucet funding

@@ -62,11 +62,18 @@ const ListingDetailPage = () => {
   // Bond state
   const [isPayingBond, setIsPayingBond] = useState(false);
   const [showBondModal, setShowBondModal] = useState(false);
+  
+  // Platform config (fees)
+  const [platformConfig, setPlatformConfig] = useState({ platform_fee_percent: 2.5 });
 
   const fetchListing = useCallback(async () => {
     try {
-      const data = await api.getListing(id);
+      const [data, config] = await Promise.all([
+        api.getListing(id),
+        api.getPlatformConfig().catch(() => ({ platform_fee_percent: 2.5 }))
+      ]);
       setListing(data);
+      setPlatformConfig(config);
       
       // Fetch bids if auction
       if (data.listing_type === 'auction') {

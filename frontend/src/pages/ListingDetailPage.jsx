@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import { Input } from '../components/ui/input';
@@ -34,12 +34,14 @@ import {
   Clock,
   TrendingUp,
   History,
-  AlertCircle
+  AlertCircle,
+  Unlock
 } from 'lucide-react';
 
 const ListingDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { isConnected, user, getSeed, refreshBalance } = useWallet();
   
   const [listing, setListing] = useState(null);

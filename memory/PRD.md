@@ -187,9 +187,10 @@ To test:
 | Auction Auto-End | ✅ Complete | Feb 2, 2026 |
 | XUMM Wallet Integration | ✅ Complete | Feb 2, 2026 |
 | Platform Fee Collection | ✅ Complete | Feb 2, 2026 |
+| Seller Dashboard | ✅ Complete | Feb 2, 2026 |
 
 ## Next Tasks
-1. Obtain XUMM API keys from user to enable mobile wallet signing
-2. Implement seller bond requirement before listing
-3. Add shipping carrier API integration
-4. Enhance dispute system with juror arbitration
+1. Enhance dispute system with decentralized juror arbitration
+2. Add shipping carrier API integration
+3. Implement on-chain reputation badges
+4. Add paid/featured listings support

@@ -620,6 +620,131 @@ async def get_my_listings(user: dict = Depends(get_current_user)):
     listings = await db.listings.find({"seller_id": user["id"]}, {"_id": 0}).to_list(100)
     return [ListingResponse(**l) for l in listings]
 
+# ===================== SELLER BOND ROUTES =====================
+
+@api_router.get("/config/bond")
+async def get_bond_config():
+    """Get the current seller bond configuration"""
+    return {
+        "bond_amount_xrp": SELLER_BOND_AMOUNT_XRP,
+        "platform_fee_percent": PLATFORM_FEE_PERCENT
+    }
+
+@api_router.post("/listings/{listing_id}/pay-bond")
+async def pay_listing_bond(
+    listing_id: str,
+    tx_hash: Optional[str] = None,
+    user: dict = Depends(get_current_user)
+):
+    """
+    Pay the seller bond to activate a listing.
+    In testnet mode, we simulate the bond payment.
+    In production, this would verify an actual XRPL transaction.
+    """
+    listing = await db.listings.find_one({"id": listing_id}, {"_id": 0})
+    
+    if not listing:
+        raise HTTPException(status_code=404, detail="Listing not found")
+    
+    if listing["seller_id"] != user["id"]:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    if listing["status"] != "pending_bond":
+        raise HTTPException(status_code=400, detail="Listing is not pending bond payment")
+    
+    # For testnet, we simulate the bond payment
+    # In production, we would verify the tx_hash on XRPL
+    simulated_tx_hash = tx_hash or f"BOND_{listing_id}_{datetime.now(timezone.utc).timestamp()}"
+    
+    # Update listing to active with locked bond
+    update_data = {
+        "status": "active",
+        "bond_status": "locked",
+        "bond_tx_hash": simulated_tx_hash,
+        "bond_locked_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    # If it's an auction, set the end time from now
+    if listing.get("listing_type") == "auction":
+        auction_duration = listing.get("auction_duration_hours", 24)
+        auction_end = datetime.now(timezone.utc) + timedelta(hours=auction_duration)
+        update_data["auction_end_time"] = auction_end.isoformat()
+    
+    await db.listings.update_one({"id": listing_id}, {"$set": update_data})
+    
+    result = await db.listings.find_one({"id": listing_id}, {"_id": 0})
+    return {
+        "success": True,
+        "message": f"Bond of {listing['bond_amount']} XRP locked. Listing is now active!",
+        "listing": ListingResponse(**result)
+    }
+
+@api_router.post("/listings/{listing_id}/release-bond")
+async def release_listing_bond(
+    listing_id: str,
+    user: dict = Depends(get_current_user)
+):
+    """
+    Release the seller bond back to the seller.
+    This is called when a listing is successfully sold or cancelled without issues.
+    """
+    listing = await db.listings.find_one({"id": listing_id}, {"_id": 0})
+    
+    if not listing:
+        raise HTTPException(status_code=404, detail="Listing not found")
+    
+    if listing["seller_id"] != user["id"] and user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    if listing.get("bond_status") != "locked":
+        raise HTTPException(status_code=400, detail="No locked bond to release")
+    
+    # Check if listing can have bond released
+    valid_release_statuses = ["sold", "completed", "cancelled", "auction_ended", "auction_ended_no_sale"]
+    if listing["status"] not in valid_release_statuses and user["role"] != "admin":
+        raise HTTPException(
+            status_code=400, 
+            detail="Bond can only be released after listing is sold, completed, or cancelled"
+        )
+    
+    # Release the bond (in production, this would create an XRPL transaction)
+    await db.listings.update_one(
+        {"id": listing_id},
+        {"$set": {
+            "bond_status": "released",
+            "bond_released_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    return {
+        "success": True,
+        "message": f"Bond of {listing['bond_amount']} XRP has been released back to seller",
+        "bond_amount": listing["bond_amount"]
+    }
+
+@api_router.get("/my/bonds")
+async def get_my_bonds(user: dict = Depends(get_current_user)):
+    """Get summary of user's bonds"""
+    listings = await db.listings.find(
+        {"seller_id": user["id"], "bond_amount": {"$exists": True}},
+        {"_id": 0}
+    ).to_list(100)
+    
+    total_locked = sum(l.get("bond_amount", 0) for l in listings if l.get("bond_status") == "locked")
+    total_released = sum(l.get("bond_amount", 0) for l in listings if l.get("bond_status") == "released")
+    pending_count = len([l for l in listings if l.get("bond_status") == "pending"])
+    locked_count = len([l for l in listings if l.get("bond_status") == "locked"])
+    
+    return {
+        "total_locked_xrp": total_locked,
+        "total_released_xrp": total_released,
+        "pending_bonds": pending_count,
+        "locked_bonds": locked_count,
+        "bond_amount_per_listing": SELLER_BOND_AMOUNT_XRP
+    }
+
 # ===================== AUCTION/BID ROUTES =====================
 
 @api_router.post("/bids", response_model=BidResponse)

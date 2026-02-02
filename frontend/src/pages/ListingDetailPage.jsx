@@ -503,33 +503,215 @@ const ListingDetailPage = () => {
                 {isOwner ? (
                   <div className="p-4 rounded-lg bg-white/5 border border-white/10 text-center">
                     <p className="text-muted-foreground">This is your listing</p>
-                    <Link to="/my-listings">
-                      <Button variant="outline" className="mt-3">
-                        Manage Listings
-                      </Button>
-                    </Link>
+                    <div className="flex gap-2 justify-center mt-3">
+                      <Link to="/my-listings">
+                        <Button variant="outline">
+                          Manage Listings
+                        </Button>
+                      </Link>
+                      {listing.listing_type === 'auction' && listing.status === 'active' && timeLeft?.ended && (
+                        <Button onClick={handleEndAuction} className="bg-amber-500 hover:bg-amber-600">
+                          <Gavel className="w-4 h-4 mr-2" />
+                          End Auction
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 ) : isConnected ? (
-                  <Button
-                    size="lg"
-                    className="w-full gap-2 bg-primary hover:bg-primary/90 glow-primary"
-                    onClick={() => setShowPurchaseModal(true)}
-                    data-testid="buy-now-btn"
-                  >
-                    <ShoppingCart className="w-5 h-5" />
-                    Buy Now for {listing.price_xrp} XRP
-                  </Button>
+                  listing.listing_type === 'auction' ? (
+                    // Auction buttons
+                    <div className="space-y-3">
+                      {!timeLeft?.ended && listing.status === 'active' && (
+                        <Button
+                          size="lg"
+                          className="w-full gap-2 bg-amber-500 hover:bg-amber-600"
+                          onClick={() => setShowBidModal(true)}
+                          data-testid="place-bid-btn"
+                        >
+                          <Gavel className="w-5 h-5" />
+                          Place Bid (Min: {getMinBidAmount()} XRP)
+                        </Button>
+                      )}
+                      {timeLeft?.ended && listing.highest_bidder_id === user?.id && (
+                        <Button
+                          size="lg"
+                          className="w-full gap-2 bg-green-500 hover:bg-green-600"
+                          onClick={() => setShowPurchaseModal(true)}
+                          data-testid="claim-auction-btn"
+                        >
+                          <ShoppingCart className="w-5 h-5" />
+                          Complete Purchase ({listing.current_bid} XRP)
+                        </Button>
+                      )}
+                      {user?.id && listing.highest_bidder_id === user?.id && !timeLeft?.ended && (
+                        <div className="p-3 rounded-lg bg-green-500/10 border border-green-500/20 text-center">
+                          <p className="text-sm text-green-400 font-medium">You are the highest bidder!</p>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    // Fixed price button
+                    <Button
+                      size="lg"
+                      className="w-full gap-2 bg-primary hover:bg-primary/90 glow-primary"
+                      onClick={() => setShowPurchaseModal(true)}
+                      data-testid="buy-now-btn"
+                    >
+                      <ShoppingCart className="w-5 h-5" />
+                      Buy Now for {listing.price_xrp} XRP
+                    </Button>
+                  )
                 ) : (
                   <div className="p-4 rounded-lg bg-white/5 border border-white/10 text-center">
-                    <p className="text-muted-foreground mb-3">Connect your wallet to purchase</p>
+                    <p className="text-muted-foreground mb-3">Connect your wallet to {listing.listing_type === 'auction' ? 'place a bid' : 'purchase'}</p>
                     <p className="text-sm text-primary">Click "Connect Wallet" in the navigation</p>
                   </div>
                 )}
               </div>
+              
+              {/* Bid History for Auctions */}
+              {listing.listing_type === 'auction' && bids.length > 0 && (
+                <div className="mt-6">
+                  <h3 className="text-lg font-medium mb-3 flex items-center gap-2">
+                    <History className="w-5 h-5" />
+                    Bid History
+                  </h3>
+                  <div className="space-y-2 max-h-60 overflow-y-auto" data-testid="bid-history">
+                    {bids.map((bid, index) => (
+                      <div 
+                        key={bid.id} 
+                        className={`flex items-center justify-between p-3 rounded-lg ${
+                          index === 0 ? 'bg-amber-500/10 border border-amber-500/20' : 'bg-white/5'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                            index === 0 ? 'bg-amber-500/20' : 'bg-white/10'
+                          }`}>
+                            <User className={`w-4 h-4 ${index === 0 ? 'text-amber-400' : 'text-muted-foreground'}`} />
+                          </div>
+                          <div>
+                            <p className="text-sm font-medium">
+                              {bid.bidder_username || bid.bidder_address?.slice(0, 8) + '...'}
+                              {bid.bidder_id === user?.id && (
+                                <span className="text-xs text-primary ml-2">(You)</span>
+                              )}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {new Date(bid.created_at).toLocaleString()}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <span className={`font-bold ${index === 0 ? 'text-amber-400' : ''}`}>
+                            {bid.amount} XRP
+                          </span>
+                          {index === 0 && (
+                            <p className="text-xs text-amber-400">Winning</p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </motion.div>
         </div>
       </div>
+
+      {/* Bid Modal */}
+      <Dialog open={showBidModal} onOpenChange={setShowBidModal}>
+        <DialogContent className="sm:max-w-md bg-card border-border">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Gavel className="w-5 h-5 text-amber-400" />
+              Place Your Bid
+            </DialogTitle>
+            <DialogDescription>
+              Enter your bid amount. You cannot retract a bid once placed.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 pt-4">
+            {/* Item Summary */}
+            <div className="p-4 rounded-lg bg-white/5 border border-white/10">
+              <div className="flex gap-4">
+                <img
+                  src={images[0]}
+                  alt={listing.title}
+                  className="w-16 h-16 rounded-lg object-cover"
+                  onError={(e) => { e.target.src = defaultImage; }}
+                />
+                <div className="flex-1">
+                  <p className="font-medium line-clamp-1">{listing.title}</p>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Current: <span className="text-amber-400 font-bold">
+                      {listing.current_bid || listing.starting_price} XRP
+                    </span>
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Bid Input */}
+            <div className="space-y-2">
+              <Label htmlFor="bidAmount">Your Bid (Minimum: {getMinBidAmount()} XRP)</Label>
+              <div className="relative">
+                <Input
+                  id="bidAmount"
+                  type="number"
+                  step="0.01"
+                  min={getMinBidAmount()}
+                  placeholder={getMinBidAmount().toString()}
+                  value={bidAmount}
+                  onChange={(e) => setBidAmount(e.target.value)}
+                  className="pr-16"
+                  data-testid="bid-amount-input"
+                />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-accent font-mono">XRP</span>
+              </div>
+            </div>
+
+            {/* Warning */}
+            <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+                <div className="text-sm">
+                  <p className="font-medium text-amber-400">Bid Commitment</p>
+                  <p className="text-muted-foreground mt-1">
+                    By placing a bid, you commit to purchasing this item if you win. 
+                    Ensure you have sufficient XRP balance.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex gap-3 pt-2">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => setShowBidModal(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                className="flex-1 bg-amber-500 hover:bg-amber-600"
+                onClick={handlePlaceBid}
+                disabled={isPlacingBid || !bidAmount || parseFloat(bidAmount) < getMinBidAmount()}
+                data-testid="confirm-bid-btn"
+              >
+                {isPlacingBid ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  `Place Bid`
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Purchase Modal */}
       <Dialog open={showPurchaseModal} onOpenChange={setShowPurchaseModal}>

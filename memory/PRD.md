@@ -75,6 +75,14 @@ Build a decentralized marketplace with:
 - **Polling System** - Auto-checks for new notifications every 30 seconds
 - **Notification Types** - Supports outbid, auction_won, auction_ended, order_update
 
+### Phase 4 - Email Notifications - Feb 2, 2026
+- **Resend Integration** - Transactional email service for notifications
+- **Email Templates** - Beautiful HTML emails matching app theme
+- **Outbid Emails** - Alert users when they've been outbid with direct link
+- **Auction Won Emails** - Congratulate winners with purchase link
+- **Order Update Emails** - Notify users of order status changes
+- **Profile Email Setting** - Users can add/update email in profile page
+
 ### Backend (FastAPI + MongoDB + XRPL)
 - xrpl_service.py - Real XRPL testnet integration
 - Wallet generation with faucet funding

@@ -43,44 +43,52 @@ PLATFORM_WALLET_ADDRESS = os.environ.get('PLATFORM_WALLET_ADDRESS', 'rPLatformFe
 # XRP is the native currency, others are XRPL issued tokens
 SUPPORTED_CURRENCIES = {
     "XRP": {
-        "code": "XRP",
-        "name": "XRP",
-        "symbol": "XRP",
-        "issuer": None,  # Native currency
-        "decimals": 6,
-        "icon": "💎",
-        "is_native": True,
-        "coingecko_id": "ripple"
+        "code": "XRP", "name": "XRP", "symbol": "XRP",
+        "issuer": None, "decimals": 6, "icon": "💎", "is_native": True, "coingecko_id": "ripple"
     },
     "USD": {
-        "code": "USD",
-        "name": "US Dollar",
-        "symbol": "$",
-        "issuer": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",  # Bitstamp USD
-        "decimals": 2,
-        "icon": "💵",
-        "is_native": False,
-        "coingecko_id": "usd"
+        "code": "USD", "name": "US Dollar", "symbol": "$",
+        "issuer": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B", "decimals": 2, "icon": "🇺🇸", "is_native": False, "coingecko_id": "usd"
     },
     "EUR": {
-        "code": "EUR",
-        "name": "Euro",
-        "symbol": "€",
-        "issuer": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",  # Bitstamp EUR
-        "decimals": 2,
-        "icon": "💶",
-        "is_native": False,
-        "coingecko_id": "eur"
+        "code": "EUR", "name": "Euro", "symbol": "€",
+        "issuer": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B", "decimals": 2, "icon": "🇪🇺", "is_native": False, "coingecko_id": "eur"
+    },
+    "GBP": {
+        "code": "GBP", "name": "British Pound", "symbol": "£",
+        "issuer": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B", "decimals": 2, "icon": "🇬🇧", "is_native": False, "coingecko_id": "gbp"
+    },
+    "JPY": {
+        "code": "JPY", "name": "Japanese Yen", "symbol": "¥",
+        "issuer": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B", "decimals": 0, "icon": "🇯🇵", "is_native": False, "coingecko_id": "jpy"
+    },
+    "CNY": {
+        "code": "CNY", "name": "Chinese Yuan", "symbol": "¥",
+        "issuer": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B", "decimals": 2, "icon": "🇨🇳", "is_native": False, "coingecko_id": "cny"
+    },
+    "CAD": {
+        "code": "CAD", "name": "Canadian Dollar", "symbol": "C$",
+        "issuer": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B", "decimals": 2, "icon": "🇨🇦", "is_native": False, "coingecko_id": "cad"
+    },
+    "CHF": {
+        "code": "CHF", "name": "Swiss Franc", "symbol": "Fr",
+        "issuer": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B", "decimals": 2, "icon": "🇨🇭", "is_native": False, "coingecko_id": "chf"
+    },
+    "AUD": {
+        "code": "AUD", "name": "Australian Dollar", "symbol": "A$",
+        "issuer": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B", "decimals": 2, "icon": "🇦🇺", "is_native": False, "coingecko_id": "aud"
+    },
+    "MXN": {
+        "code": "MXN", "name": "Mexican Peso", "symbol": "MX$",
+        "issuer": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B", "decimals": 2, "icon": "🇲🇽", "is_native": False, "coingecko_id": "mxn"
+    },
+    "BRL": {
+        "code": "BRL", "name": "Brazilian Real", "symbol": "R$",
+        "issuer": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B", "decimals": 2, "icon": "🇧🇷", "is_native": False, "coingecko_id": "brl"
     },
     "BTC": {
-        "code": "BTC",
-        "name": "Bitcoin",
-        "symbol": "₿",
-        "issuer": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",  # Bitstamp BTC
-        "decimals": 8,
-        "icon": "🪙",
-        "is_native": False,
-        "coingecko_id": "bitcoin"
+        "code": "BTC", "name": "Bitcoin", "symbol": "₿",
+        "issuer": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B", "decimals": 8, "icon": "🪙", "is_native": False, "coingecko_id": "bitcoin"
     }
 }
 

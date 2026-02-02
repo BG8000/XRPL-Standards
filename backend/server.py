@@ -1809,6 +1809,122 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# ===================== BACKGROUND TASKS =====================
+
+import asyncio
+
+async def process_expired_auctions():
+    """Background task to automatically end expired auctions"""
+    while True:
+        try:
+            now = datetime.now(timezone.utc).isoformat()
+            
+            # Find all active auctions that have passed their end time
+            expired_auctions = await db.listings.find({
+                "listing_type": "auction",
+                "status": "active",
+                "auction_end_time": {"$lt": now}
+            }, {"_id": 0}).to_list(100)
+            
+            for auction in expired_auctions:
+                try:
+                    listing_id = auction["id"]
+                    
+                    # Check reserve price
+                    reserve_met = True
+                    if auction.get("reserve_price"):
+                        current_bid = auction.get("current_bid", 0)
+                        if current_bid < auction["reserve_price"]:
+                            reserve_met = False
+                    
+                    if auction.get("highest_bidder_id") and reserve_met:
+                        # Auction has a winner
+                        winner = await db.users.find_one(
+                            {"id": auction["highest_bidder_id"]}, 
+                            {"_id": 0}
+                        )
+                        seller = await db.users.find_one(
+                            {"id": auction["seller_id"]}, 
+                            {"_id": 0}
+                        )
+                        
+                        # Update listing status
+                        await db.listings.update_one(
+                            {"id": listing_id},
+                            {"$set": {
+                                "status": "auction_ended",
+                                "updated_at": datetime.now(timezone.utc).isoformat()
+                            }}
+                        )
+                        
+                        # Send auction won notification to winner
+                        if winner:
+                            await send_auction_won_notification(
+                                user_id=winner["id"],
+                                listing_title=auction["title"],
+                                winning_bid=auction["current_bid"],
+                                listing_id=listing_id,
+                                username=winner.get("username")
+                            )
+                        
+                        # Notify seller that auction ended with winner
+                        if seller and EMAIL_ENABLED:
+                            try:
+                                from email_service import get_auction_ended_email, send_email
+                                subject, html_content = get_auction_ended_email(
+                                    username=seller.get("username"),
+                                    listing_title=auction["title"],
+                                    had_bids=True,
+                                    winning_bid=auction["current_bid"],
+                                    listing_url=f"{FRONTEND_URL}/listing/{listing_id}"
+                                )
+                                if seller.get("email"):
+                                    await send_email(seller["email"], subject, html_content)
+                            except Exception as e:
+                                logger.error(f"Failed to send seller notification: {e}")
+                        
+                        logger.info(f"Auto-ended auction {listing_id} with winner {auction.get('highest_bidder_address')}")
+                    else:
+                        # No bids or reserve not met
+                        await db.listings.update_one(
+                            {"id": listing_id},
+                            {"$set": {
+                                "status": "auction_ended_no_sale",
+                                "updated_at": datetime.now(timezone.utc).isoformat()
+                            }}
+                        )
+                        
+                        # Notify seller
+                        seller = await db.users.find_one(
+                            {"id": auction["seller_id"]}, 
+                            {"_id": 0}
+                        )
+                        if seller:
+                            await create_notification(
+                                user_id=seller["id"],
+                                notification_type="auction_ended",
+                                title="Auction Ended",
+                                message=f"Your auction for '{auction['title']}' ended without a winner",
+                                link=f"/listing/{listing_id}"
+                            )
+                        
+                        logger.info(f"Auto-ended auction {listing_id} with no winner")
+                        
+                except Exception as e:
+                    logger.error(f"Error processing expired auction {auction.get('id')}: {e}")
+                    
+        except Exception as e:
+            logger.error(f"Error in auction expiry task: {e}")
+        
+        # Check every 30 seconds
+        await asyncio.sleep(30)
+
+@app.on_event("startup")
+async def startup_event():
+    """Start background tasks on application startup"""
+    asyncio.create_task(process_expired_auctions())
+    logger.info("Started auction expiry background task")
+
 @app.on_event("shutdown")
 async def shutdown_db_client():
     client.close()

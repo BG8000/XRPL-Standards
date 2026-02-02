@@ -1222,6 +1222,136 @@ async def release_escrow(order_id: str, user: dict = Depends(get_current_user)):
     updated = await db.orders.find_one({"id": order_id}, {"_id": 0})
     return {"message": "Escrow released", "order": OrderResponse(**updated)}
 
+# ===================== SELLER DASHBOARD =====================
+
+@api_router.get("/seller/dashboard")
+async def get_seller_dashboard(user: dict = Depends(get_current_user)):
+    """Get comprehensive seller dashboard with stats, earnings, and recent orders"""
+    seller_id = user["id"]
+    
+    # Get all seller's orders
+    orders = await db.orders.find(
+        {"seller_id": seller_id},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(1000)
+    
+    # Get seller's listings
+    listings = await db.listings.find(
+        {"seller_id": seller_id},
+        {"_id": 0}
+    ).to_list(100)
+    
+    # Calculate stats
+    total_orders = len(orders)
+    completed_orders = [o for o in orders if o.get("order_status") == "completed"]
+    pending_orders = [o for o in orders if o.get("order_status") in ["pending_payment", "paid", "shipped"]]
+    
+    total_revenue = sum(o.get("price_xrp", 0) for o in completed_orders)
+    total_fees_paid = sum(o.get("platform_fee_xrp", 0) or 0 for o in completed_orders)
+    net_earnings = sum(o.get("seller_receives_xrp", 0) or o.get("price_xrp", 0) for o in completed_orders)
+    
+    # Active vs pending listings
+    active_listings = len([l for l in listings if l.get("status") == "active"])
+    pending_bond_listings = len([l for l in listings if l.get("status") == "pending_bond"])
+    sold_listings = len([l for l in listings if l.get("status") == "sold"])
+    
+    # Bond summary
+    total_bonds_locked = sum(l.get("bond_amount", 0) for l in listings if l.get("bond_status") == "locked")
+    
+    # Recent orders (last 10)
+    recent_orders = orders[:10]
+    
+    # Monthly breakdown (last 6 months)
+    monthly_stats = {}
+    for order in completed_orders:
+        created = order.get("created_at", "")[:7]  # YYYY-MM
+        if created not in monthly_stats:
+            monthly_stats[created] = {"revenue": 0, "fees": 0, "orders": 0}
+        monthly_stats[created]["revenue"] += order.get("price_xrp", 0)
+        monthly_stats[created]["fees"] += order.get("platform_fee_xrp", 0) or 0
+        monthly_stats[created]["orders"] += 1
+    
+    # Sort monthly stats by date
+    sorted_months = sorted(monthly_stats.items(), reverse=True)[:6]
+    
+    return {
+        "summary": {
+            "total_orders": total_orders,
+            "completed_orders": len(completed_orders),
+            "pending_orders": len(pending_orders),
+            "total_revenue_xrp": round(total_revenue, 4),
+            "total_fees_paid_xrp": round(total_fees_paid, 4),
+            "net_earnings_xrp": round(net_earnings, 4),
+            "platform_fee_percent": PLATFORM_FEE_PERCENT
+        },
+        "listings": {
+            "total": len(listings),
+            "active": active_listings,
+            "pending_bond": pending_bond_listings,
+            "sold": sold_listings,
+            "bonds_locked_xrp": total_bonds_locked
+        },
+        "recent_orders": [
+            {
+                "id": o.get("id"),
+                "listing_title": o.get("listing_title"),
+                "price_xrp": o.get("price_xrp"),
+                "platform_fee_xrp": o.get("platform_fee_xrp"),
+                "seller_receives_xrp": o.get("seller_receives_xrp"),
+                "status": o.get("order_status"),
+                "created_at": o.get("created_at")
+            }
+            for o in recent_orders
+        ],
+        "monthly_breakdown": [
+            {
+                "month": month,
+                "revenue_xrp": round(stats["revenue"], 4),
+                "fees_xrp": round(stats["fees"], 4),
+                "net_xrp": round(stats["revenue"] - stats["fees"], 4),
+                "orders": stats["orders"]
+            }
+            for month, stats in sorted_months
+        ]
+    }
+
+@api_router.get("/buyer/dashboard")
+async def get_buyer_dashboard(user: dict = Depends(get_current_user)):
+    """Get buyer dashboard with purchase history and stats"""
+    buyer_id = user["id"]
+    
+    # Get all buyer's orders
+    orders = await db.orders.find(
+        {"buyer_id": buyer_id},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
+    
+    # Calculate stats
+    total_orders = len(orders)
+    completed_orders = len([o for o in orders if o.get("order_status") == "completed"])
+    pending_orders = len([o for o in orders if o.get("order_status") in ["pending_payment", "paid", "shipped"]])
+    total_spent = sum(o.get("price_xrp", 0) for o in orders)
+    
+    return {
+        "summary": {
+            "total_orders": total_orders,
+            "completed_orders": completed_orders,
+            "pending_orders": pending_orders,
+            "total_spent_xrp": round(total_spent, 4)
+        },
+        "recent_orders": [
+            {
+                "id": o.get("id"),
+                "listing_title": o.get("listing_title"),
+                "listing_image": o.get("listing_image"),
+                "price_xrp": o.get("price_xrp"),
+                "status": o.get("order_status"),
+                "created_at": o.get("created_at")
+            }
+            for o in orders[:10]
+        ]
+    }
+
 # ===================== DISPUTE ROUTES =====================
 
 @api_router.post("/disputes", response_model=DisputeResponse)

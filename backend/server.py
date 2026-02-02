@@ -1842,9 +1842,46 @@ async def get_order_tracking(order_id: str, user: dict = Depends(get_current_use
 
 # ===================== DISPUTE ROUTES =====================
 
+async def select_random_jurors(exclude_user_ids: List[str], count: int = JURY_SIZE) -> List[dict]:
+    """Select random active jurors excluding specified users"""
+    eligible_jurors = await db.jurors.find(
+        {
+            "stake_status": "active",
+            "user_id": {"$nin": exclude_user_ids}
+        },
+        {"_id": 0}
+    ).to_list(100)
+    
+    if len(eligible_jurors) < count:
+        return []  # Not enough jurors, fall back to admin
+    
+    import random
+    # Weight by reputation score
+    weights = [j.get("reputation_score", 100) for j in eligible_jurors]
+    selected = random.choices(eligible_jurors, weights=weights, k=min(count, len(eligible_jurors)))
+    
+    # Ensure unique jurors
+    unique_jurors = []
+    seen_ids = set()
+    for j in selected:
+        if j["user_id"] not in seen_ids:
+            unique_jurors.append(j)
+            seen_ids.add(j["user_id"])
+    
+    # If we don't have enough unique jurors, add more
+    while len(unique_jurors) < count and len(unique_jurors) < len(eligible_jurors):
+        for j in eligible_jurors:
+            if j["user_id"] not in seen_ids:
+                unique_jurors.append(j)
+                seen_ids.add(j["user_id"])
+                if len(unique_jurors) >= count:
+                    break
+    
+    return unique_jurors[:count]
+
 @api_router.post("/disputes", response_model=DisputeResponse)
 async def create_dispute(dispute: DisputeCreate, user: dict = Depends(get_current_user)):
-    """Open a dispute for an order"""
+    """Open a dispute for an order - automatically assigns jury if available"""
     order = await db.orders.find_one({"id": dispute.order_id}, {"_id": 0})
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
@@ -1860,6 +1897,13 @@ async def create_dispute(dispute: DisputeCreate, user: dict = Depends(get_curren
     if existing:
         raise HTTPException(status_code=400, detail="Dispute already exists for this order")
     
+    # Try to select jurors (exclude buyer and seller)
+    exclude_ids = [order["buyer_id"], order["seller_id"]]
+    jurors = await select_random_jurors(exclude_ids, JURY_SIZE)
+    
+    use_jury = len(jurors) >= JURY_SIZE
+    voting_deadline = (datetime.now(timezone.utc) + timedelta(hours=VOTING_PERIOD_HOURS)).isoformat() if use_jury else None
+    
     new_dispute = {
         "id": str(uuid.uuid4()),
         "order_id": order["id"],
@@ -1867,9 +1911,14 @@ async def create_dispute(dispute: DisputeCreate, user: dict = Depends(get_curren
         "seller_id": order["seller_id"],
         "reason": dispute.reason,
         "evidence": dispute.evidence,
-        "status": "open",
+        "status": "jury_voting" if use_jury else "open",
+        "resolution_type": "jury" if use_jury else "admin",
+        "juror_ids": [j["user_id"] for j in jurors] if use_jury else None,
+        "jury_votes": [],
+        "voting_deadline": voting_deadline,
         "admin_decision": None,
         "admin_notes": None,
+        "jury_decision": None,
         "resolved_at": None,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
@@ -1882,6 +1931,27 @@ async def create_dispute(dispute: DisputeCreate, user: dict = Depends(get_curren
         {"$set": {"order_status": "disputed", "updated_at": datetime.now(timezone.utc).isoformat()}}
     )
     
+    # Notify jurors if jury selected
+    if use_jury:
+        for juror in jurors:
+            notification = {
+                "id": str(uuid.uuid4()),
+                "user_id": juror["user_id"],
+                "type": "jury_duty",
+                "title": "Jury Duty Assignment",
+                "message": f"You have been selected to arbitrate a dispute. Please review and vote within {VOTING_PERIOD_HOURS} hours.",
+                "link": f"/disputes/{new_dispute['id']}",
+                "read": False,
+                "created_at": datetime.now(timezone.utc).isoformat()
+            }
+            await db.notifications.insert_one(notification)
+            
+            # Update juror's case count
+            await db.jurors.update_one(
+                {"user_id": juror["user_id"]},
+                {"$inc": {"total_cases": 1}}
+            )
+    
     result = await db.disputes.find_one({"id": new_dispute["id"]}, {"_id": 0})
     return DisputeResponse(**result)
 
@@ -1892,7 +1962,9 @@ async def get_dispute(dispute_id: str, user: dict = Depends(get_current_user)):
     if not dispute:
         raise HTTPException(status_code=404, detail="Dispute not found")
     
-    if dispute["buyer_id"] != user["id"] and dispute["seller_id"] != user["id"] and user["role"] != "admin":
+    # Allow access to buyer, seller, assigned jurors, or admin
+    is_juror = dispute.get("juror_ids") and user["id"] in dispute["juror_ids"]
+    if dispute["buyer_id"] != user["id"] and dispute["seller_id"] != user["id"] and not is_juror and user["role"] != "admin":
         raise HTTPException(status_code=403, detail="Not authorized")
     
     return DisputeResponse(**dispute)
@@ -1905,6 +1977,263 @@ async def get_my_disputes(user: dict = Depends(get_current_user)):
         {"_id": 0}
     ).to_list(100)
     return [DisputeResponse(**d) for d in disputes]
+
+# ===================== JUROR ROUTES =====================
+
+@api_router.get("/jurors/config")
+async def get_juror_config():
+    """Get juror system configuration"""
+    return {
+        "min_stake_xrp": JUROR_MIN_STAKE_XRP,
+        "reward_per_case_xrp": JUROR_REWARD_XRP,
+        "penalty_for_missed_xrp": JUROR_PENALTY_XRP,
+        "jury_size": JURY_SIZE,
+        "voting_period_hours": VOTING_PERIOD_HOURS
+    }
+
+@api_router.get("/jurors/stats")
+async def get_juror_stats():
+    """Get global juror statistics"""
+    total_jurors = await db.jurors.count_documents({"stake_status": "active"})
+    total_staked = await db.jurors.aggregate([
+        {"$match": {"stake_status": "active"}},
+        {"$group": {"_id": None, "total": {"$sum": "$stake_amount_xrp"}}}
+    ]).to_list(1)
+    total_cases = await db.disputes.count_documents({"resolution_type": "jury"})
+    resolved_by_jury = await db.disputes.count_documents({"resolution_type": "jury", "status": "resolved"})
+    
+    return {
+        "total_active_jurors": total_jurors,
+        "total_staked_xrp": total_staked[0]["total"] if total_staked else 0,
+        "total_jury_cases": total_cases,
+        "resolved_by_jury": resolved_by_jury,
+        "pending_cases": total_cases - resolved_by_jury
+    }
+
+@api_router.post("/jurors/stake")
+async def stake_to_become_juror(stake: JurorStake, user: dict = Depends(get_current_user)):
+    """Stake XRP to become a juror"""
+    if stake.amount_xrp < JUROR_MIN_STAKE_XRP:
+        raise HTTPException(status_code=400, detail=f"Minimum stake is {JUROR_MIN_STAKE_XRP} XRP")
+    
+    # Check if already a juror
+    existing = await db.jurors.find_one({"user_id": user["id"]}, {"_id": 0})
+    if existing and existing.get("stake_status") == "active":
+        raise HTTPException(status_code=400, detail="Already an active juror")
+    
+    # In production, this would create an actual XRPL escrow transaction
+    # For now, we simulate the staking
+    juror_data = {
+        "id": str(uuid.uuid4()),
+        "user_id": user["id"],
+        "wallet_address": user["wallet_address"],
+        "username": user.get("username"),
+        "stake_amount_xrp": stake.amount_xrp,
+        "stake_status": "active",
+        "stake_tx_hash": f"STAKE_{uuid.uuid4().hex[:16].upper()}",
+        "total_cases": 0,
+        "cases_voted": 0,
+        "cases_missed": 0,
+        "reputation_score": 100.0,
+        "earnings_xrp": 0.0,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    if existing:
+        # Reactivate juror
+        await db.jurors.update_one(
+            {"user_id": user["id"]},
+            {"$set": {
+                "stake_amount_xrp": stake.amount_xrp,
+                "stake_status": "active",
+                "stake_tx_hash": juror_data["stake_tx_hash"],
+                "updated_at": datetime.now(timezone.utc).isoformat()
+            }}
+        )
+    else:
+        await db.jurors.insert_one(juror_data)
+    
+    result = await db.jurors.find_one({"user_id": user["id"]}, {"_id": 0})
+    return {"message": "Successfully staked to become a juror", "juror": result}
+
+@api_router.post("/jurors/withdraw")
+async def withdraw_juror_stake(user: dict = Depends(get_current_user)):
+    """Withdraw stake and stop being a juror"""
+    juror = await db.jurors.find_one({"user_id": user["id"]}, {"_id": 0})
+    if not juror:
+        raise HTTPException(status_code=404, detail="Not a juror")
+    
+    if juror.get("stake_status") != "active":
+        raise HTTPException(status_code=400, detail="Stake already withdrawn")
+    
+    # Check for pending cases
+    pending_disputes = await db.disputes.find({
+        "juror_ids": user["id"],
+        "status": "jury_voting"
+    }).to_list(10)
+    
+    # Check if user has voted on all pending
+    for dispute in pending_disputes:
+        votes = dispute.get("jury_votes", [])
+        has_voted = any(v.get("juror_id") == user["id"] for v in votes)
+        if not has_voted:
+            raise HTTPException(
+                status_code=400, 
+                detail="Cannot withdraw while you have pending cases to vote on"
+            )
+    
+    await db.jurors.update_one(
+        {"user_id": user["id"]},
+        {"$set": {
+            "stake_status": "withdrawn",
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    return {"message": "Stake withdrawn successfully", "amount_xrp": juror["stake_amount_xrp"]}
+
+@api_router.get("/jurors/me")
+async def get_my_juror_status(user: dict = Depends(get_current_user)):
+    """Get current user's juror status"""
+    juror = await db.jurors.find_one({"user_id": user["id"]}, {"_id": 0})
+    if not juror:
+        return {"is_juror": False}
+    
+    # Get pending cases
+    pending_cases = await db.disputes.find({
+        "juror_ids": user["id"],
+        "status": "jury_voting"
+    }, {"_id": 0}).to_list(20)
+    
+    return {
+        "is_juror": juror.get("stake_status") == "active",
+        "juror": juror,
+        "pending_cases": len(pending_cases),
+        "cases_to_vote": [
+            {
+                "dispute_id": d["id"],
+                "order_id": d["order_id"],
+                "reason": d["reason"],
+                "voting_deadline": d.get("voting_deadline"),
+                "has_voted": any(v.get("juror_id") == user["id"] for v in d.get("jury_votes", []))
+            }
+            for d in pending_cases
+        ]
+    }
+
+@api_router.post("/disputes/{dispute_id}/vote")
+async def submit_jury_vote(dispute_id: str, vote: JurorVote, user: dict = Depends(get_current_user)):
+    """Submit a vote on a dispute (jurors only)"""
+    dispute = await db.disputes.find_one({"id": dispute_id}, {"_id": 0})
+    if not dispute:
+        raise HTTPException(status_code=404, detail="Dispute not found")
+    
+    if dispute.get("status") != "jury_voting":
+        raise HTTPException(status_code=400, detail="This dispute is not in voting phase")
+    
+    if not dispute.get("juror_ids") or user["id"] not in dispute["juror_ids"]:
+        raise HTTPException(status_code=403, detail="You are not assigned to this case")
+    
+    # Check if already voted
+    existing_votes = dispute.get("jury_votes", [])
+    if any(v.get("juror_id") == user["id"] for v in existing_votes):
+        raise HTTPException(status_code=400, detail="You have already voted")
+    
+    if vote.decision not in ["buyer", "seller"]:
+        raise HTTPException(status_code=400, detail="Decision must be 'buyer' or 'seller'")
+    
+    # Check voting deadline
+    deadline = dispute.get("voting_deadline")
+    if deadline and datetime.fromisoformat(deadline.replace('Z', '+00:00')) < datetime.now(timezone.utc):
+        raise HTTPException(status_code=400, detail="Voting period has ended")
+    
+    # Add vote
+    new_vote = {
+        "juror_id": user["id"],
+        "decision": vote.decision,
+        "reasoning": vote.reasoning,
+        "voted_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    existing_votes.append(new_vote)
+    
+    # Update juror stats
+    await db.jurors.update_one(
+        {"user_id": user["id"]},
+        {
+            "$inc": {"cases_voted": 1, "earnings_xrp": JUROR_REWARD_XRP}
+        }
+    )
+    
+    # Check if all jurors have voted
+    update_data = {"jury_votes": existing_votes}
+    
+    if len(existing_votes) >= len(dispute["juror_ids"]):
+        # Tally votes
+        buyer_votes = sum(1 for v in existing_votes if v["decision"] == "buyer")
+        seller_votes = sum(1 for v in existing_votes if v["decision"] == "seller")
+        
+        jury_decision = "buyer" if buyer_votes > seller_votes else "seller"
+        
+        update_data["status"] = "resolved"
+        update_data["jury_decision"] = jury_decision
+        update_data["resolved_at"] = datetime.now(timezone.utc).isoformat()
+        
+        # Update order based on decision
+        order = await db.orders.find_one({"id": dispute["order_id"]}, {"_id": 0})
+        if order:
+            new_order_status = "refunded" if jury_decision == "buyer" else "completed"
+            await db.orders.update_one(
+                {"id": dispute["order_id"]},
+                {"$set": {
+                    "order_status": new_order_status,
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                }}
+            )
+        
+        # Notify parties
+        winner_id = dispute["buyer_id"] if jury_decision == "buyer" else dispute["seller_id"]
+        loser_id = dispute["seller_id"] if jury_decision == "buyer" else dispute["buyer_id"]
+        
+        for uid, is_winner in [(winner_id, True), (loser_id, False)]:
+            notification = {
+                "id": str(uuid.uuid4()),
+                "user_id": uid,
+                "type": "dispute_resolved",
+                "title": "Dispute Resolved" + (" in Your Favor!" if is_winner else ""),
+                "message": f"The jury has ruled in favor of the {'buyer' if jury_decision == 'buyer' else 'seller'}. Votes: {buyer_votes}-{seller_votes}",
+                "link": f"/order/{dispute['order_id']}",
+                "read": False,
+                "created_at": datetime.now(timezone.utc).isoformat()
+            }
+            await db.notifications.insert_one(notification)
+    
+    await db.disputes.update_one({"id": dispute_id}, {"$set": update_data})
+    
+    result = await db.disputes.find_one({"id": dispute_id}, {"_id": 0})
+    return {"message": "Vote submitted successfully", "dispute": result}
+
+@api_router.get("/jurors/leaderboard")
+async def get_juror_leaderboard():
+    """Get top jurors by reputation and cases"""
+    jurors = await db.jurors.find(
+        {"stake_status": "active"},
+        {"_id": 0}
+    ).sort("reputation_score", -1).limit(20).to_list(20)
+    
+    return {
+        "leaderboard": [
+            {
+                "username": j.get("username") or f"Juror {j['wallet_address'][:8]}",
+                "wallet_address": j["wallet_address"],
+                "reputation_score": j.get("reputation_score", 100),
+                "cases_voted": j.get("cases_voted", 0),
+                "total_cases": j.get("total_cases", 0),
+                "earnings_xrp": j.get("earnings_xrp", 0)
+            }
+            for j in jurors
+        ]
+    }
 
 # ===================== ADMIN ROUTES =====================
 

@@ -864,6 +864,88 @@ const ListingDetailPage = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Bond Payment Modal */}
+      <Dialog open={showBondModal} onOpenChange={setShowBondModal}>
+        <DialogContent className="sm:max-w-md bg-card border-border">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Shield className="w-5 h-5 text-amber-400" />
+              Pay Seller Bond
+            </DialogTitle>
+            <DialogDescription>
+              Activate your listing by paying the refundable seller bond.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 pt-4">
+            {/* Bond Details */}
+            <div className="p-4 rounded-lg bg-amber-500/10 border border-amber-500/20">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-muted-foreground">Bond Amount</span>
+                <span className="text-2xl font-bold text-amber-400">
+                  {listing?.bond_amount} XRP
+                </span>
+              </div>
+              <div className="space-y-2 text-sm">
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <Lock className="w-4 h-4" />
+                  <span>Locked until listing is sold or cancelled</span>
+                </div>
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <Unlock className="w-4 h-4" />
+                  <span>Fully refundable after successful transaction</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Listing Preview */}
+            <div className="p-3 rounded-lg bg-white/5">
+              <p className="text-sm text-muted-foreground mb-1">Listing</p>
+              <p className="font-medium">{listing?.title}</p>
+              <p className="text-sm text-primary mt-1">
+                {listing?.listing_type === 'auction' ? 'Auction' : 'Fixed'}: {listing?.price_xrp} XRP
+              </p>
+            </div>
+
+            {/* Info Notice */}
+            <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
+              <p className="text-xs text-muted-foreground">
+                <strong className="text-primary">Why is this required?</strong>
+                <br />
+                The seller bond protects buyers by ensuring sellers are committed to their listings. 
+                It deters fraudulent listings and no-shows.
+              </p>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex gap-3 pt-2">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => setShowBondModal(false)}
+              >
+                Later
+              </Button>
+              <Button
+                className="flex-1 bg-amber-500 hover:bg-amber-600"
+                onClick={handlePayBond}
+                disabled={isPayingBond}
+                data-testid="confirm-bond-btn"
+              >
+                {isPayingBond ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <>
+                    <Unlock className="w-4 h-4 mr-2" />
+                    Pay Bond & Activate
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

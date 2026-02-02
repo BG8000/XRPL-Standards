@@ -253,6 +253,21 @@ async def require_admin(user: dict = Depends(get_current_user)):
         raise HTTPException(status_code=403, detail="Admin access required")
     return user
 
+# ===================== EMAIL SERVICE IMPORT =====================
+
+try:
+    from email_service import (
+        send_email,
+        get_outbid_email,
+        get_auction_won_email,
+        get_auction_ended_email,
+        get_order_update_email
+    )
+    EMAIL_ENABLED = True
+except ImportError:
+    EMAIL_ENABLED = False
+    logging.warning("Email service not available")
+
 # ===================== NOTIFICATION HELPERS =====================
 
 async def create_notification(
@@ -260,9 +275,10 @@ async def create_notification(
     notification_type: str,
     title: str,
     message: str,
-    link: Optional[str] = None
+    link: Optional[str] = None,
+    email_data: Optional[dict] = None
 ):
-    """Create a notification for a user"""
+    """Create a notification for a user and optionally send email"""
     notification = {
         "id": str(uuid.uuid4()),
         "user_id": user_id,
@@ -274,7 +290,117 @@ async def create_notification(
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.notifications.insert_one(notification)
+    
+    # Send email notification if enabled and user has email
+    if EMAIL_ENABLED and email_data:
+        user = await db.users.find_one({"id": user_id}, {"_id": 0})
+        if user and user.get("email"):
+            try:
+                await send_email(
+                    to_email=user["email"],
+                    subject=email_data.get("subject", title),
+                    html_content=email_data.get("html_content", message)
+                )
+            except Exception as e:
+                logging.error(f"Failed to send email notification: {e}")
+    
     return notification
+
+async def send_outbid_notification(
+    user_id: str,
+    listing_title: str,
+    new_bid_amount: float,
+    listing_id: str,
+    username: Optional[str] = None
+):
+    """Send outbid notification with email"""
+    link = f"/listing/{listing_id}"
+    
+    # Prepare email if service is available
+    email_data = None
+    if EMAIL_ENABLED:
+        subject, html_content = get_outbid_email(
+            username=username or "Bidder",
+            listing_title=listing_title,
+            new_bid_amount=new_bid_amount,
+            listing_url=f"{FRONTEND_URL}{link}"
+        )
+        email_data = {"subject": subject, "html_content": html_content}
+    
+    await create_notification(
+        user_id=user_id,
+        notification_type="outbid",
+        title="You've been outbid!",
+        message=f"Someone placed a higher bid of {new_bid_amount} XRP on '{listing_title}'",
+        link=link,
+        email_data=email_data
+    )
+
+async def send_auction_won_notification(
+    user_id: str,
+    listing_title: str,
+    winning_bid: float,
+    listing_id: str,
+    username: Optional[str] = None
+):
+    """Send auction won notification with email"""
+    link = f"/listing/{listing_id}"
+    
+    email_data = None
+    if EMAIL_ENABLED:
+        subject, html_content = get_auction_won_email(
+            username=username or "Winner",
+            listing_title=listing_title,
+            winning_bid=winning_bid,
+            listing_url=f"{FRONTEND_URL}{link}"
+        )
+        email_data = {"subject": subject, "html_content": html_content}
+    
+    await create_notification(
+        user_id=user_id,
+        notification_type="auction_won",
+        title="You won the auction!",
+        message=f"Congratulations! You won '{listing_title}' with a bid of {winning_bid} XRP",
+        link=link,
+        email_data=email_data
+    )
+
+async def send_order_update_notification(
+    user_id: str,
+    order_status: str,
+    listing_title: str,
+    order_id: str,
+    username: Optional[str] = None
+):
+    """Send order update notification with email"""
+    link = f"/order/{order_id}"
+    
+    status_messages = {
+        "paid": "Payment confirmed",
+        "shipped": "Your order has been shipped",
+        "delivered": "Your order has been delivered",
+        "completed": "Order completed successfully",
+        "disputed": "A dispute has been opened"
+    }
+    
+    email_data = None
+    if EMAIL_ENABLED:
+        subject, html_content = get_order_update_email(
+            username=username or "Customer",
+            order_status=order_status,
+            listing_title=listing_title,
+            order_url=f"{FRONTEND_URL}{link}"
+        )
+        email_data = {"subject": subject, "html_content": html_content}
+    
+    await create_notification(
+        user_id=user_id,
+        notification_type="order_update",
+        title=status_messages.get(order_status, "Order update"),
+        message=f"Your order for '{listing_title}' status: {order_status}",
+        link=link,
+        email_data=email_data
+    )
 
 # ===================== AUTH ROUTES =====================
 

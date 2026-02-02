@@ -55,6 +55,7 @@ const MarketplacePage = () => {
       if (searchQuery) params.search = searchQuery;
       if (minPrice) params.min_price = minPrice;
       if (maxPrice) params.max_price = maxPrice;
+      if (listingType && listingType !== 'all') params.listing_type = listingType;
       params.sort_by = sortBy;
 
       const data = await api.getListings(params);

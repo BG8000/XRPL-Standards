@@ -125,6 +125,21 @@ const Navbar = () => {
                       </div>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem 
+                        onClick={() => navigate('/buyer-dashboard')}
+                        data-testid="menu-buyer-dashboard"
+                      >
+                        <ShoppingBag className="w-4 h-4 mr-2" />
+                        Buyer Dashboard
+                      </DropdownMenuItem>
+                      <DropdownMenuItem 
+                        onClick={() => navigate('/seller-dashboard')}
+                        data-testid="menu-seller-dashboard"
+                      >
+                        <Package className="w-4 h-4 mr-2" />
+                        Seller Dashboard
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem 
                         onClick={() => navigate('/my-orders')}
                         data-testid="menu-my-orders"
                       >

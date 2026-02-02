@@ -5,6 +5,9 @@ import sys
 import json
 from datetime import datetime
 import uuid
+import io
+import os
+from PIL import Image
 
 class XRPLMarketplaceAPITester:
     def __init__(self, base_url="https://escrow-goods.preview.emergentagent.com"):

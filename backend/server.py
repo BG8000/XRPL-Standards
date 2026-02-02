@@ -37,6 +37,51 @@ SELLER_BOND_AMOUNT_XRP = float(os.environ.get('SELLER_BOND_AMOUNT_XRP', '10'))  
 PLATFORM_FEE_PERCENT = float(os.environ.get('PLATFORM_FEE_PERCENT', '2.5'))  # 2.5% platform fee
 PLATFORM_WALLET_ADDRESS = os.environ.get('PLATFORM_WALLET_ADDRESS', 'rPLatformFeeWa11etXRPLMarketplace')  # Platform fee wallet
 
+# Supported Currencies Configuration
+# XRP is the native currency, others are XRPL issued tokens
+SUPPORTED_CURRENCIES = {
+    "XRP": {
+        "code": "XRP",
+        "name": "XRP",
+        "symbol": "XRP",
+        "issuer": None,  # Native currency
+        "decimals": 6,
+        "icon": "💎",
+        "is_native": True,
+        "exchange_rate_to_xrp": 1.0
+    },
+    "USD": {
+        "code": "USD",
+        "name": "US Dollar (Bitstamp)",
+        "symbol": "$",
+        "issuer": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",  # Bitstamp USD
+        "decimals": 2,
+        "icon": "💵",
+        "is_native": False,
+        "exchange_rate_to_xrp": 2.5  # Example: 1 USD = 2.5 XRP
+    },
+    "EUR": {
+        "code": "EUR",
+        "name": "Euro (Bitstamp)",
+        "symbol": "€",
+        "issuer": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",  # Bitstamp EUR
+        "decimals": 2,
+        "icon": "💶",
+        "is_native": False,
+        "exchange_rate_to_xrp": 2.7  # Example: 1 EUR = 2.7 XRP
+    },
+    "BTC": {
+        "code": "BTC",
+        "name": "Bitcoin (Bitstamp)",
+        "symbol": "₿",
+        "issuer": "rvYAfWj5gh67oV6fW32ZzP3Aw4Eubs59B",  # Bitstamp BTC
+        "decimals": 8,
+        "icon": "🪙",
+        "is_native": False,
+        "exchange_rate_to_xrp": 150000.0  # Example: 1 BTC = 150000 XRP
+    }
+}
+
 # JWT Configuration
 JWT_SECRET = os.environ.get('JWT_SECRET', 'xrpl-marketplace-secret-key-2024')
 JWT_ALGORITHM = "HS256"

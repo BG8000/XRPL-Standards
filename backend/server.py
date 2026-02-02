@@ -35,6 +35,7 @@ FRONTEND_URL = os.environ.get('FRONTEND_URL', 'https://decentralized-store.previ
 # Platform Configuration
 SELLER_BOND_AMOUNT_XRP = float(os.environ.get('SELLER_BOND_AMOUNT_XRP', '10'))  # Default 10 XRP bond
 PLATFORM_FEE_PERCENT = float(os.environ.get('PLATFORM_FEE_PERCENT', '2.5'))  # 2.5% platform fee
+PLATFORM_WALLET_ADDRESS = os.environ.get('PLATFORM_WALLET_ADDRESS', 'rPLatformFeeWa11etXRPLMarketplace')  # Platform fee wallet
 
 # JWT Configuration
 JWT_SECRET = os.environ.get('JWT_SECRET', 'xrpl-marketplace-secret-key-2024')

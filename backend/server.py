@@ -1368,6 +1368,40 @@ async def get_admin_stats(user: dict = Depends(require_admin)):
         "open_disputes": total_disputes
     }
 
+@api_router.get("/admin/fees")
+async def get_platform_fees(user: dict = Depends(require_admin)):
+    """Get platform fee statistics (admin only)"""
+    # Get all completed orders with fees
+    pipeline = [
+        {"$match": {"order_status": {"$in": ["completed", "paid", "shipped", "delivered"]}}},
+        {"$group": {
+            "_id": None,
+            "total_fees_collected": {"$sum": "$platform_fee_xrp"},
+            "total_sales_volume": {"$sum": "$price_xrp"},
+            "total_orders": {"$sum": 1}
+        }}
+    ]
+    
+    result = await db.orders.aggregate(pipeline).to_list(1)
+    
+    if result:
+        stats = result[0]
+        return {
+            "total_fees_collected_xrp": round(stats.get("total_fees_collected", 0) or 0, 6),
+            "total_sales_volume_xrp": round(stats.get("total_sales_volume", 0) or 0, 6),
+            "total_orders_with_fees": stats.get("total_orders", 0),
+            "platform_fee_percent": PLATFORM_FEE_PERCENT,
+            "platform_wallet": PLATFORM_WALLET_ADDRESS
+        }
+    
+    return {
+        "total_fees_collected_xrp": 0,
+        "total_sales_volume_xrp": 0,
+        "total_orders_with_fees": 0,
+        "platform_fee_percent": PLATFORM_FEE_PERCENT,
+        "platform_wallet": PLATFORM_WALLET_ADDRESS
+    }
+
 @api_router.post("/admin/make-admin/{user_id}")
 async def make_user_admin(user_id: str, admin: dict = Depends(require_admin)):
     """Make a user an admin"""

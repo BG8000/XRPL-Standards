@@ -293,6 +293,9 @@ class OrderResponse(BaseModel):
     escrow_tx_hash: Optional[str] = None
     order_status: str
     tracking_number: Optional[str] = None
+    shipping_carrier: Optional[str] = None
+    tracking_url: Optional[str] = None
+    shipping_status: Optional[str] = None
     created_at: str
     updated_at: Optional[str] = None
     # Fee breakdown
@@ -300,9 +303,14 @@ class OrderResponse(BaseModel):
     platform_fee_percent: Optional[float] = None
     seller_receives_xrp: Optional[float] = None
 
+class ShippingUpdate(BaseModel):
+    tracking_number: str
+    carrier: str = "other"
+
 class OrderStatusUpdate(BaseModel):
     status: str
     tracking_number: Optional[str] = None
+    shipping_carrier: Optional[str] = None
 
 class DisputeCreate(BaseModel):
     order_id: str

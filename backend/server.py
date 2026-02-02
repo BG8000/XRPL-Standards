@@ -75,6 +75,12 @@ class ListingCreate(BaseModel):
     images: List[str] = []
     shipping_info: Optional[str] = None
     condition: str = "new"
+    # Auction fields
+    listing_type: str = "fixed_price"  # "fixed_price" or "auction"
+    starting_price: Optional[float] = None
+    reserve_price: Optional[float] = None
+    bid_increment: Optional[float] = 1.0
+    auction_duration_hours: Optional[int] = 24
 
 class ListingResponse(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -92,6 +98,31 @@ class ListingResponse(BaseModel):
     status: str
     created_at: str
     updated_at: Optional[str] = None
+    # Auction fields
+    listing_type: str = "fixed_price"
+    starting_price: Optional[float] = None
+    current_bid: Optional[float] = None
+    highest_bidder_id: Optional[str] = None
+    highest_bidder_address: Optional[str] = None
+    reserve_price: Optional[float] = None
+    bid_increment: Optional[float] = None
+    auction_end_time: Optional[str] = None
+    total_bids: int = 0
+
+class BidCreate(BaseModel):
+    listing_id: str
+    amount: float
+
+class BidResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str
+    listing_id: str
+    bidder_id: str
+    bidder_address: str
+    bidder_username: Optional[str]
+    amount: float
+    created_at: str
+    is_winning: bool = False
 
 class OrderCreate(BaseModel):
     listing_id: str

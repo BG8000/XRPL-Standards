@@ -54,7 +54,7 @@ const ListingCard = ({ listing, index = 0 }) => {
     }, 60000);
     
     return () => clearInterval(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [listing_type, auction_end_time]);
 
   const formatTimeAgo = (dateString) => {

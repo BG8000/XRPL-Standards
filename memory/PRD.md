@@ -108,6 +108,23 @@ Build a decentralized marketplace with:
 - **Empty States** - Informative messages when no data exists
 - **Dashboard API** - `/api/seller/dashboard` returns all seller statistics
 
+### Phase 8 - Seller Revenue Charts - Feb 2, 2026
+- **Revenue Trends Chart** - AreaChart showing revenue and net earnings over time
+- **Monthly Breakdown Chart** - BarChart showing revenue, fees, and orders by month
+- **Recharts Integration** - Using Recharts v3.7.0 for beautiful visualizations
+- **Gradient Fills** - Area charts with gradient fills for visual appeal
+- **Custom Tooltips** - Detailed hover information for chart data points
+- **Responsive Design** - Charts adapt to container size
+
+### Phase 9 - Multi-Currency Support - Feb 2, 2026
+- **4 Supported Currencies** - XRP (native), USD, EUR, BTC as XRPL issued tokens
+- **Currency Selection** - Sellers can price listings in any supported currency
+- **Automatic XRP Conversion** - Non-XRP prices auto-converted for settlement
+- **Currency APIs** - `/api/currencies`, `/api/currencies/convert/{from}/{to}`
+- **XRP Equivalent Display** - Shows converted XRP price when using other currencies
+- **Listing Currency Display** - Cards and detail pages show original currency price
+- **Note:** Exchange rates are currently STATIC (not live market data)
+
 ### Backend (FastAPI + MongoDB + XRPL)
 - xrpl_service.py - Real XRPL testnet integration
 - Wallet generation with faucet funding
@@ -115,6 +132,7 @@ Build a decentralized marketplace with:
 - Escrow create/finish/cancel transactions
 - Transaction history retrieval
 - Auction/Bid endpoints with validation
+- Multi-currency pricing support
 
 ### Frontend (React + TailwindCSS + shadcn/ui)
 - WalletModal with real XRPL wallet generation
@@ -123,9 +141,11 @@ Build a decentralized marketplace with:
 - Escrow status with on-chain verification
 - Auction creation form with settings
 - Bidding UI with countdown and history
+- Revenue charts with Recharts
+- Currency selector in create listing
 
 ## Tech Stack
-- **Frontend**: React 19, TailwindCSS, shadcn/ui, Framer Motion
+- **Frontend**: React 19, TailwindCSS, shadcn/ui, Framer Motion, Recharts
 - **Backend**: FastAPI, Motor (async MongoDB), PyJWT, xrpl-py
 - **Database**: MongoDB
 - **Blockchain**: XRPL Testnet (REAL integration)
@@ -137,6 +157,7 @@ Build a decentralized marketplace with:
 - ✅ Escrow Creation (real transactions)
 - ✅ Explorer Links (testnet.xrpl.org)
 - ✅ XUMM Wallet Integration (FULLY WORKING)
+- ✅ Multi-Currency Support (USD, EUR, BTC via issued tokens)
 
 ## XUMM Setup Instructions
 XUMM wallet integration is now **FULLY CONFIGURED** with API keys.

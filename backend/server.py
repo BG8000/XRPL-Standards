@@ -115,6 +115,10 @@ class ListingResponse(BaseModel):
     bid_increment: Optional[float] = None
     auction_end_time: Optional[str] = None
     total_bids: int = 0
+    # Bond fields
+    bond_amount: Optional[float] = None
+    bond_status: str = "none"  # none, pending, locked, released, forfeited
+    bond_tx_hash: Optional[str] = None
 
 class BidCreate(BaseModel):
     listing_id: str

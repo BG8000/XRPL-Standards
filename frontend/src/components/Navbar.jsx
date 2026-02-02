@@ -87,6 +87,9 @@ const Navbar = () => {
             <div className="flex items-center gap-3">
               {isConnected ? (
                 <>
+                  {/* Notification Bell */}
+                  <NotificationBell />
+
                   {/* Balance Display */}
                   <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10">
                     <span className="text-sm text-muted-foreground">Balance:</span>

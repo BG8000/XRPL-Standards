@@ -26,28 +26,30 @@ import {
   RefreshCw
 } from 'lucide-react';
 
-// Shipping status colors
-const statusColors = {
-  pre_transit: 'bg-gray-500/20 text-gray-400',
-  in_transit: 'bg-blue-500/20 text-blue-400',
-  out_for_delivery: 'bg-amber-500/20 text-amber-400',
-  delivered: 'bg-green-500/20 text-green-400',
-  returned: 'bg-red-500/20 text-red-400',
-  failure: 'bg-red-500/20 text-red-400',
-  unknown: 'bg-gray-500/20 text-gray-400'
+const getStatusColor = (status) => {
+  const colors = {
+    pre_transit: 'bg-gray-500/20 text-gray-400',
+    in_transit: 'bg-blue-500/20 text-blue-400',
+    out_for_delivery: 'bg-amber-500/20 text-amber-400',
+    delivered: 'bg-green-500/20 text-green-400',
+    returned: 'bg-red-500/20 text-red-400',
+    failure: 'bg-red-500/20 text-red-400',
+    unknown: 'bg-gray-500/20 text-gray-400'
+  };
+  return colors[status] || colors.unknown;
 };
 
-const statusIcons = {
-  pre_transit: <Package className="w-4 h-4" />,
-  in_transit: <Truck className="w-4 h-4" />,
-  out_for_delivery: <Truck className="w-4 h-4" />,
-  delivered: <CheckCircle className="w-4 h-4" />,
-  returned: <AlertCircle className="w-4 h-4" />,
-  failure: <AlertCircle className="w-4 h-4" />,
-  unknown: <Package className="w-4 h-4" />
+const StatusIcon = ({ status }) => {
+  switch(status) {
+    case 'delivered': return <CheckCircle className="w-4 h-4" />;
+    case 'in_transit':
+    case 'out_for_delivery': return <Truck className="w-4 h-4" />;
+    case 'returned':
+    case 'failure': return <AlertCircle className="w-4 h-4" />;
+    default: return <Package className="w-4 h-4" />;
+  }
 };
 
-// Add Shipping Form Component
 export const AddShippingForm = ({ orderId, onSuccess }) => {
   const [carriers, setCarriers] = useState([]);
   const [trackingNumber, setTrackingNumber] = useState('');
@@ -84,7 +86,7 @@ export const AddShippingForm = ({ orderId, onSuccess }) => {
     try {
       await api.updateOrderShipping(orderId, trackingNumber, selectedCarrier);
       toast.success('Shipping information added successfully');
-      onSuccess?.();
+      if (onSuccess) onSuccess();
     } catch (err) {
       toast.error(err.message || 'Failed to add shipping info');
     } finally {
@@ -135,16 +137,15 @@ export const AddShippingForm = ({ orderId, onSuccess }) => {
         data-testid="submit-shipping-btn"
       >
         {isSubmitting ? (
-          <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Adding...</>
+          <span className="flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Adding...</span>
         ) : (
-          <><Truck className="w-4 h-4 mr-2" /> Add Tracking & Mark as Shipped</>
+          <span className="flex items-center gap-2"><Truck className="w-4 h-4" /> Add Tracking & Mark as Shipped</span>
         )}
       </Button>
     </form>
   );
 };
 
-// Tracking Status Display Component
 export const TrackingStatus = ({ orderId, initialData }) => {
   const [tracking, setTracking] = useState(initialData || null);
   const [loading, setLoading] = useState(!initialData);
@@ -166,7 +167,7 @@ export const TrackingStatus = ({ orderId, initialData }) => {
     if (!initialData) {
       fetchTracking();
     }
-  }, [orderId]);
+  }, [orderId, initialData]);
 
   const handleRefresh = () => {
     setRefreshing(true);
@@ -181,7 +182,7 @@ export const TrackingStatus = ({ orderId, initialData }) => {
     );
   }
 
-  if (!tracking?.has_tracking) {
+  if (!tracking || !tracking.has_tracking) {
     return (
       <div className="text-center py-6">
         <Package className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
@@ -195,12 +196,11 @@ export const TrackingStatus = ({ orderId, initialData }) => {
 
   return (
     <div className="space-y-4">
-      {/* Status Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Badge className={`${statusColors[status]} border-0 px-3 py-1`}>
-            {statusIcons[status]}
-            <span className="ml-2">{statusDetails.label || status}</span>
+          <Badge className={`${getStatusColor(status)} border-0 px-3 py-1 flex items-center gap-2`}>
+            <StatusIcon status={status} />
+            <span>{statusDetails.label || status}</span>
           </Badge>
           {tracking.carrier_name && (
             <span className="text-sm text-muted-foreground">via {tracking.carrier_name}</span>
@@ -211,7 +211,6 @@ export const TrackingStatus = ({ orderId, initialData }) => {
         </Button>
       </div>
 
-      {/* Tracking Number */}
       <div className="p-3 rounded-lg bg-white/5 border border-white/10">
         <div className="flex items-center justify-between">
           <div>
@@ -232,7 +231,6 @@ export const TrackingStatus = ({ orderId, initialData }) => {
         </div>
       </div>
 
-      {/* Estimated Delivery */}
       {tracking.estimated_delivery && !tracking.is_delivered && (
         <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20">
           <div className="flex items-center gap-2">
@@ -244,7 +242,6 @@ export const TrackingStatus = ({ orderId, initialData }) => {
         </div>
       )}
 
-      {/* Tracking Events Timeline */}
       {tracking.events && tracking.events.length > 0 && (
         <div className="space-y-1">
           <p className="text-sm font-medium text-muted-foreground mb-3">Tracking History</p>
@@ -280,7 +277,6 @@ export const TrackingStatus = ({ orderId, initialData }) => {
         </div>
       )}
 
-      {/* Last Updated */}
       <p className="text-xs text-muted-foreground text-right">
         Last updated: {new Date(tracking.last_updated).toLocaleString()}
       </p>
@@ -288,9 +284,8 @@ export const TrackingStatus = ({ orderId, initialData }) => {
   );
 };
 
-// Main Shipping Card Component
 const ShippingTracker = ({ order, isSeller, onUpdate }) => {
-  const hasTracking = order?.tracking_number;
+  const hasTracking = order && order.tracking_number;
 
   return (
     <Card className="bg-card border-border">
@@ -303,7 +298,7 @@ const ShippingTracker = ({ order, isSeller, onUpdate }) => {
       <CardContent>
         {hasTracking ? (
           <TrackingStatus orderId={order.id} />
-        ) : isSeller && order?.order_status === 'paid' ? (
+        ) : isSeller && order && order.order_status === 'paid' ? (
           <AddShippingForm orderId={order.id} onSuccess={onUpdate} />
         ) : (
           <div className="text-center py-6">

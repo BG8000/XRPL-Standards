@@ -38,7 +38,10 @@ const ListingCard = ({ listing, index = 0 }) => {
     current_bid,
     starting_price,
     total_bids,
-    auction_end_time
+    auction_end_time,
+    currency,
+    price_in_currency,
+    currency_symbol
   } = listing;
 
   // Use lazy initialization for timeLeft state
@@ -73,6 +76,10 @@ const ListingCard = ({ listing, index = 0 }) => {
   const displayPrice = listing_type === 'auction' 
     ? (current_bid || starting_price || price_xrp)
     : price_xrp;
+
+  // Show currency-specific price if available and not XRP
+  const showCurrencyPrice = currency && currency !== 'XRP' && price_in_currency;
+  const currencyDisplay = currency_symbol || currency || 'XRP';
 
   const defaultImage = 'https://images.unsplash.com/photo-1707849401033-3fe7fdd26e75?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Njl8MHwxfHNlYXJjaHwxfHx2aW50YWdlJTIwY2FtZXJhJTIwcHJvZHVjdHxlbnwwfHx8fDE3Njk5OTc2NDR8MA&ixlib=rb-4.1.0&q=85';
 

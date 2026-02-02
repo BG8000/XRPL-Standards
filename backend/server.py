@@ -1046,6 +1046,11 @@ async def create_order(order: OrderCreate, user: dict = Depends(get_current_user
     if listing["seller_id"] == user["id"]:
         raise HTTPException(status_code=400, detail="Cannot buy your own listing")
     
+    # Calculate platform fee
+    price_xrp = listing["price_xrp"]
+    platform_fee_xrp = round(price_xrp * (PLATFORM_FEE_PERCENT / 100), 6)
+    seller_receives_xrp = round(price_xrp - platform_fee_xrp, 6)
+    
     new_order = {
         "id": str(uuid.uuid4()),
         "listing_id": listing["id"],
@@ -1055,13 +1060,18 @@ async def create_order(order: OrderCreate, user: dict = Depends(get_current_user
         "buyer_address": user["wallet_address"],
         "seller_id": listing["seller_id"],
         "seller_address": listing["seller_address"],
-        "price_xrp": listing["price_xrp"],
+        "price_xrp": price_xrp,
         "shipping_address": order.shipping_address,
         "escrow_status": "pending",
         "escrow_sequence": None,
         "escrow_tx_hash": None,
         "order_status": "pending_payment",
         "tracking_number": None,
+        # Fee breakdown
+        "platform_fee_xrp": platform_fee_xrp,
+        "platform_fee_percent": PLATFORM_FEE_PERCENT,
+        "seller_receives_xrp": seller_receives_xrp,
+        "platform_wallet": PLATFORM_WALLET_ADDRESS,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     

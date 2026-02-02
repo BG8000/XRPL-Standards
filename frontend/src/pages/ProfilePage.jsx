@@ -228,6 +228,64 @@ const ProfilePage = () => {
               </Card>
             </motion.div>
 
+            {/* Email Notifications Card */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.15 }}
+            >
+              <Card className="bg-card border-border">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-lg">
+                    <Bell className="w-5 h-5 text-primary" />
+                    Email Notifications
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Get notified when you're outbid, win an auction, or receive order updates.
+                  </p>
+                  <div className="flex gap-2">
+                    <div className="flex-1">
+                      <Label htmlFor="email" className="sr-only">Email</Label>
+                      <div className="relative">
+                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                        <Input
+                          id="email"
+                          type="email"
+                          placeholder="your@email.com"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className="pl-10"
+                          data-testid="email-input"
+                        />
+                      </div>
+                    </div>
+                    <Button
+                      onClick={handleSaveEmail}
+                      disabled={savingEmail || !email}
+                      className="bg-primary hover:bg-primary/90"
+                      data-testid="save-email-btn"
+                    >
+                      {savingEmail ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : emailSaved ? (
+                        <Check className="w-4 h-4" />
+                      ) : (
+                        'Save'
+                      )}
+                    </Button>
+                  </div>
+                  {user?.email && (
+                    <p className="text-xs text-green-400 mt-2 flex items-center gap-1">
+                      <Check className="w-3 h-3" />
+                      Notifications enabled for {user.email}
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            </motion.div>
+
             {/* Stats */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}

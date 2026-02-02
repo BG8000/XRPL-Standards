@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from '../components/ui/dialog';
 import { OrderStatusBadge, EscrowStatusBadge, OrderStatusTimeline } from '../components/EscrowStatus';
+import ShippingTracker from '../components/ShippingTracker';
 import { api } from '../lib/api';
 import { useWallet } from '../context/WalletContext';
 import { toast } from 'sonner';

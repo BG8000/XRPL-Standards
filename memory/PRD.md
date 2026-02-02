@@ -92,6 +92,13 @@ Build a decentralized marketplace with:
 - **Auction Auto-End** - Background task checks every 30 seconds for expired auctions
 - **Automatic Notifications** - Winners and sellers notified when auction ends
 
+### Phase 6 - Platform Fee Collection - Feb 2, 2026
+- **2.5% Platform Fee** - Automatically calculated on all sales
+- **Fee Breakdown Display** - Shows Item Price, Platform Fee, Seller Receives in purchase modal
+- **Order Fee Tracking** - Fees stored in order documents for transparency
+- **Admin Fee Stats** - `/admin/fees` endpoint shows total fees collected
+- **Platform Config API** - Public endpoint shows fee percentage and platform wallet
+
 ### Backend (FastAPI + MongoDB + XRPL)
 - xrpl_service.py - Real XRPL testnet integration
 - Wallet generation with faucet funding

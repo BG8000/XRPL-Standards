@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useWallet } from '../context/WalletContext';
 import { Button } from './ui/button';
 import {
@@ -23,8 +24,10 @@ import {
 } from 'lucide-react';
 import WalletModal from './WalletModal';
 import NotificationBell from './NotificationBell';
+import LanguageSelector from './LanguageSelector';
 
 const Navbar = () => {
+  const { t } = useTranslation();
   const { isConnected, walletAddress, user, balance, logout } = useWallet();
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);

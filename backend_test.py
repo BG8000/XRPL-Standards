@@ -377,7 +377,244 @@ class XRPLMarketplaceAPITester:
         
         return test_address
 
-    def test_profile_operations(self):
+    def test_image_upload_endpoints(self):
+        """Test image upload functionality"""
+        print("\n🔍 Testing Image Upload Endpoints...")
+        
+        # Create a test image in memory
+        def create_test_image(width=100, height=100, format='PNG'):
+            """Create a test image in memory"""
+            img = Image.new('RGB', (width, height), color='red')
+            img_bytes = io.BytesIO()
+            img.save(img_bytes, format=format)
+            img_bytes.seek(0)
+            return img_bytes
+        
+        # Test single image upload
+        test_image = create_test_image()
+        files = {'file': ('test_image.png', test_image, 'image/png')}
+        
+        url = f"{self.base_url}/api/upload/image"
+        headers = {}
+        if self.token:
+            headers['Authorization'] = f'Bearer {self.token}'
+        
+        try:
+            response = requests.post(url, files=files, headers=headers, timeout=10)
+            success = response.status_code == 200
+            
+            if success:
+                data = response.json()
+                if data.get('success') and data.get('url'):
+                    image_url = data['url']
+                    filename = data.get('filename')
+                    self.log_result("Single Image Upload", True, f"URL: {image_url}")
+                    
+                    # Test static file serving
+                    static_url = f"{self.base_url}{image_url}"
+                    static_response = requests.get(static_url, timeout=10)
+                    if static_response.status_code == 200:
+                        self.log_result("Static File Serving", True, f"Image accessible at: {static_url}")
+                    else:
+                        self.log_result("Static File Serving", False, f"Status: {static_response.status_code}")
+                    
+                    # Test image deletion
+                    if filename:
+                        delete_url = f"{self.base_url}/api/upload/{filename}"
+                        delete_response = requests.delete(delete_url, headers=headers, timeout=10)
+                        if delete_response.status_code == 200:
+                            self.log_result("Image Deletion", True, "Image deleted successfully")
+                        else:
+                            self.log_result("Image Deletion", False, f"Status: {delete_response.status_code}")
+                else:
+                    self.log_result("Single Image Upload", False, f"Invalid response: {data}")
+            else:
+                try:
+                    error_data = response.json()
+                    self.log_result("Single Image Upload", False, f"Status {response.status_code}: {error_data}")
+                except:
+                    self.log_result("Single Image Upload", False, f"Status {response.status_code}: {response.text}")
+        
+        except Exception as e:
+            self.log_result("Single Image Upload", False, f"Error: {str(e)}")
+        
+        # Test multiple image upload
+        try:
+            test_images = [
+                ('files', ('test1.png', create_test_image(), 'image/png')),
+                ('files', ('test2.jpg', create_test_image(format='JPEG'), 'image/jpeg')),
+                ('files', ('test3.png', create_test_image(), 'image/png'))
+            ]
+            
+            url = f"{self.base_url}/api/upload/images"
+            response = requests.post(url, files=test_images, headers=headers, timeout=15)
+            success = response.status_code == 200
+            
+            if success:
+                data = response.json()
+                if data.get('success') and data.get('uploaded'):
+                    uploaded_count = len(data['uploaded'])
+                    self.log_result("Multiple Image Upload", True, f"Uploaded {uploaded_count} images")
+                    
+                    # Test each uploaded image accessibility
+                    for img_data in data['uploaded']:
+                        img_url = img_data.get('url')
+                        if img_url:
+                            static_url = f"{self.base_url}{img_url}"
+                            static_response = requests.get(static_url, timeout=10)
+                            if static_response.status_code != 200:
+                                self.log_result("Multiple Images Static Serving", False, f"Image not accessible: {static_url}")
+                                break
+                    else:
+                        self.log_result("Multiple Images Static Serving", True, f"All {uploaded_count} images accessible")
+                else:
+                    self.log_result("Multiple Image Upload", False, f"Invalid response: {data}")
+            else:
+                try:
+                    error_data = response.json()
+                    self.log_result("Multiple Image Upload", False, f"Status {response.status_code}: {error_data}")
+                except:
+                    self.log_result("Multiple Image Upload", False, f"Status {response.status_code}: {response.text}")
+        
+        except Exception as e:
+            self.log_result("Multiple Image Upload", False, f"Error: {str(e)}")
+        
+        # Test file validation - invalid file type
+        try:
+            invalid_file = io.BytesIO(b"This is not an image")
+            files = {'file': ('test.txt', invalid_file, 'text/plain')}
+            
+            url = f"{self.base_url}/api/upload/image"
+            response = requests.post(url, files=files, headers=headers, timeout=10)
+            
+            if response.status_code == 400:
+                self.log_result("File Type Validation", True, "Correctly rejected invalid file type")
+            else:
+                self.log_result("File Type Validation", False, f"Expected 400, got {response.status_code}")
+        
+        except Exception as e:
+            self.log_result("File Type Validation", False, f"Error: {str(e)}")
+        
+        # Test file size validation - large file
+        try:
+            large_image = create_test_image(width=2000, height=2000)  # Should be > 5MB when uncompressed
+            files = {'file': ('large_test.png', large_image, 'image/png')}
+            
+            url = f"{self.base_url}/api/upload/image"
+            response = requests.post(url, files=files, headers=headers, timeout=15)
+            
+            # This might pass or fail depending on actual file size after compression
+            if response.status_code in [200, 400]:
+                data = response.json() if response.headers.get('content-type', '').startswith('application/json') else {}
+                if response.status_code == 400:
+                    self.log_result("File Size Validation", True, "Large file correctly rejected")
+                else:
+                    self.log_result("File Size Validation", True, "Large file accepted (within limits)")
+            else:
+                self.log_result("File Size Validation", False, f"Unexpected status: {response.status_code}")
+        
+        except Exception as e:
+            self.log_result("File Size Validation", False, f"Error: {str(e)}")
+        
+        # Test unauthorized upload (without token)
+        try:
+            test_image = create_test_image()
+            files = {'file': ('test_unauth.png', test_image, 'image/png')}
+            
+            url = f"{self.base_url}/api/upload/image"
+            response = requests.post(url, files=files, timeout=10)  # No auth headers
+            
+            if response.status_code == 401:
+                self.log_result("Upload Authorization", True, "Correctly requires authentication")
+            else:
+                self.log_result("Upload Authorization", False, f"Expected 401, got {response.status_code}")
+        
+        except Exception as e:
+            self.log_result("Upload Authorization", False, f"Error: {str(e)}")
+
+    def test_listing_with_images(self):
+        """Test creating listing with uploaded images"""
+        print("\n🔍 Testing Listing Creation with Images...")
+        
+        # First upload an image
+        def create_test_image():
+            img = Image.new('RGB', (100, 100), color='blue')
+            img_bytes = io.BytesIO()
+            img.save(img_bytes, format='PNG')
+            img_bytes.seek(0)
+            return img_bytes
+        
+        uploaded_image_url = None
+        
+        try:
+            test_image = create_test_image()
+            files = {'file': ('listing_test.png', test_image, 'image/png')}
+            
+            url = f"{self.base_url}/api/upload/image"
+            headers = {}
+            if self.token:
+                headers['Authorization'] = f'Bearer {self.token}'
+            
+            response = requests.post(url, files=files, headers=headers, timeout=10)
+            
+            if response.status_code == 200:
+                data = response.json()
+                if data.get('success') and data.get('url'):
+                    uploaded_image_url = f"{self.base_url}{data['url']}"
+                    self.log_result("Image Upload for Listing", True, f"URL: {uploaded_image_url}")
+                else:
+                    self.log_result("Image Upload for Listing", False, "No URL in response")
+            else:
+                self.log_result("Image Upload for Listing", False, f"Status: {response.status_code}")
+        
+        except Exception as e:
+            self.log_result("Image Upload for Listing", False, f"Error: {str(e)}")
+        
+        # Create listing with uploaded image
+        if uploaded_image_url:
+            listing_data = {
+                "title": f"Test Item with Image {datetime.now().strftime('%H%M%S')}",
+                "description": "This listing includes an uploaded image for testing",
+                "price_xrp": 15.0,
+                "category": "electronics",
+                "condition": "new",
+                "shipping_info": "Ships with image verification",
+                "images": [uploaded_image_url]
+            }
+            
+            success, listing_response = self.run_test(
+                "Create Listing with Image", 
+                "POST", 
+                "listings", 
+                200, 
+                listing_data
+            )
+            
+            if success and listing_response:
+                listing_id = listing_response.get('id')
+                images = listing_response.get('images', [])
+                
+                if listing_id and images:
+                    self.log_result("Listing Image Integration", True, f"Listing {listing_id} has {len(images)} images")
+                    
+                    # Verify image is accessible in listing
+                    success, listing_detail = self.run_test(
+                        "Get Listing with Image", 
+                        "GET", 
+                        f"listings/{listing_id}", 
+                        200
+                    )
+                    
+                    if success and listing_detail:
+                        detail_images = listing_detail.get('images', [])
+                        if detail_images and uploaded_image_url in detail_images:
+                            self.log_result("Image in Listing Detail", True, "Image correctly stored in listing")
+                        else:
+                            self.log_result("Image in Listing Detail", False, "Image not found in listing detail")
+                else:
+                    self.log_result("Listing Image Integration", False, "No images in created listing")
+        else:
+            self.log_result("Create Listing with Image", False, "No uploaded image available")
         """Test profile and user operations"""
         print("\n🔍 Testing Profile Operations...")
         

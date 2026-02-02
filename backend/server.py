@@ -1577,25 +1577,85 @@ async def get_buyer_dashboard(user: dict = Depends(get_current_user)):
     total_orders = len(orders)
     completed_orders = len([o for o in orders if o.get("order_status") == "completed"])
     pending_orders = len([o for o in orders if o.get("order_status") in ["pending_payment", "paid", "shipped"]])
+    disputed_orders = len([o for o in orders if o.get("order_status") == "disputed"])
     total_spent = sum(o.get("price_xrp", 0) for o in orders)
+    total_fees_paid = sum(o.get("platform_fee", 0) for o in orders)
+    
+    # Get active bids
+    active_bids = await db.bids.find(
+        {"bidder_id": buyer_id},
+        {"_id": 0}
+    ).sort("timestamp", -1).to_list(50)
+    
+    # Group active bids by listing
+    bid_listing_ids = list(set(b.get("listing_id") for b in active_bids))
+    active_auction_listings = await db.listings.find(
+        {"id": {"$in": bid_listing_ids}, "status": "active", "listing_type": "auction"},
+        {"_id": 0}
+    ).to_list(50)
+    
+    winning_bids = []
+    outbid_count = 0
+    for listing in active_auction_listings:
+        if listing.get("highest_bidder_id") == buyer_id:
+            winning_bids.append({
+                "listing_id": listing.get("id"),
+                "listing_title": listing.get("title"),
+                "listing_image": listing.get("images", [None])[0],
+                "current_bid": listing.get("current_bid"),
+                "auction_end_time": listing.get("auction_end_time")
+            })
+        else:
+            # Check if user has bid on this but is not winning
+            user_bids = [b for b in active_bids if b.get("listing_id") == listing.get("id")]
+            if user_bids:
+                outbid_count += 1
+    
+    # Monthly spending breakdown
+    monthly_spending = {}
+    for order in orders:
+        created_at = order.get("created_at", "")
+        if created_at:
+            month = created_at[:7]  # YYYY-MM
+            if month not in monthly_spending:
+                monthly_spending[month] = {"spent": 0, "orders": 0}
+            monthly_spending[month]["spent"] += order.get("price_xrp", 0)
+            monthly_spending[month]["orders"] += 1
+    
+    sorted_months = sorted(monthly_spending.items(), reverse=True)[:6]
     
     return {
         "summary": {
             "total_orders": total_orders,
             "completed_orders": completed_orders,
             "pending_orders": pending_orders,
-            "total_spent_xrp": round(total_spent, 4)
+            "disputed_orders": disputed_orders,
+            "total_spent_xrp": round(total_spent, 4),
+            "total_fees_paid_xrp": round(total_fees_paid, 4),
+            "active_bids": len(winning_bids),
+            "outbid_count": outbid_count
         },
+        "winning_bids": winning_bids,
         "recent_orders": [
             {
                 "id": o.get("id"),
                 "listing_title": o.get("listing_title"),
                 "listing_image": o.get("listing_image"),
                 "price_xrp": o.get("price_xrp"),
+                "currency": o.get("currency", "XRP"),
                 "status": o.get("order_status"),
+                "seller_address": o.get("seller_address"),
                 "created_at": o.get("created_at")
             }
             for o in orders[:10]
+        ],
+        "monthly_breakdown": [
+            {
+                "month": month,
+                "spent_xrp": round(stats["spent"], 4),
+                "orders": stats["orders"]
+            }
+            for month, stats in sorted_months
         ]
     }
 

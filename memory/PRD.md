@@ -147,8 +147,19 @@ Build a decentralized marketplace with:
 - **Recent Orders** - Quick view of latest purchases with status
 - **Dashboard API** - `/api/buyer/dashboard` returns all buyer statistics
 
+### Phase 13 - Shipping Carrier Integration - Feb 2, 2026
+- **9 Supported Carriers** - USPS, UPS, FedEx, DHL, Amazon, Royal Mail, Canada Post, Australia Post, Other
+- **Tracking URLs** - Auto-generated tracking links for each carrier
+- **Shipping APIs** - `/api/shipping/carriers`, `/api/shipping/track/{carrier}/{tracking}`, `/api/orders/{id}/shipping`
+- **Add Tracking Form** - Sellers can add tracking number and carrier when marking shipped
+- **Tracking Timeline** - Visual timeline showing package journey from pickup to delivery
+- **Status Badges** - Pre-Transit, In Transit, Out for Delivery, Delivered
+- **Buyer Notifications** - Automatic notification when seller adds tracking
+- **ShippingTracker Component** - Full-featured React component for tracking display
+
 ### Backend (FastAPI + MongoDB + XRPL)
 - xrpl_service.py - Real XRPL testnet integration
+- shipping_service.py - Multi-carrier shipping integration
 - Wallet generation with faucet funding
 - Balance queries from ledger
 - Escrow create/finish/cancel transactions
@@ -157,6 +168,7 @@ Build a decentralized marketplace with:
 - Multi-currency pricing support (12 currencies)
 - Live exchange rates via CoinGecko
 - Buyer dashboard with bid tracking
+- Shipping tracking with 9 carriers
 
 ### Frontend (React + TailwindCSS + shadcn/ui)
 - WalletModal with real XRPL wallet generation
@@ -169,6 +181,7 @@ Build a decentralized marketplace with:
 - Currency selector in create listing (12 currencies)
 - Buyer Dashboard with spending analytics
 - Language selector with 10 languages
+- ShippingTracker with timeline visualization
 
 ## Tech Stack
 - **Frontend**: React 19, TailwindCSS, shadcn/ui, Framer Motion, Recharts, react-i18next

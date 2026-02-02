@@ -354,6 +354,7 @@ async def get_listings(
     search: Optional[str] = None,
     min_price: Optional[float] = None,
     max_price: Optional[float] = None,
+    listing_type: Optional[str] = None,
     sort_by: Optional[str] = "newest",
     limit: int = 50,
     skip: int = 0
@@ -363,6 +364,8 @@ async def get_listings(
     
     if category:
         query["category"] = category
+    if listing_type and listing_type != "all":
+        query["listing_type"] = listing_type
     if search:
         query["$or"] = [
             {"title": {"$regex": search, "$options": "i"}},
@@ -376,7 +379,7 @@ async def get_listings(
         else:
             query["price_xrp"] = {"$lte": max_price}
     
-    sort_field = "-created_at" if sort_by == "newest" else "price_xrp" if sort_by == "price_low" else "-price_xrp"
+    sort_field = "-created_at" if sort_by == "newest" else "price_xrp" if sort_by == "price_low" else "-price_xrp" if sort_by == "price_high" else "-total_bids" if sort_by == "most_bids" else "-created_at"
     sort_order = -1 if sort_field.startswith("-") else 1
     sort_key = sort_field.lstrip("-")
     

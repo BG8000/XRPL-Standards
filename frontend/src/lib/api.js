@@ -364,6 +364,54 @@ export const api = {
       throw new Error(error.detail || 'Failed to end auction');
     }
     return res.json();
+  },
+
+  // Notifications
+  async getNotifications(unreadOnly = false, limit = 20) {
+    const params = new URLSearchParams();
+    if (unreadOnly) params.set('unread_only', 'true');
+    params.set('limit', limit.toString());
+    
+    const res = await fetch(`${API}/notifications?${params}`, {
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) throw new Error('Failed to fetch notifications');
+    return res.json();
+  },
+
+  async getUnreadCount() {
+    const res = await fetch(`${API}/notifications/unread-count`, {
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) throw new Error('Failed to fetch unread count');
+    return res.json();
+  },
+
+  async markNotificationRead(notificationId) {
+    const res = await fetch(`${API}/notifications/${notificationId}/read`, {
+      method: 'PUT',
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) throw new Error('Failed to mark notification as read');
+    return res.json();
+  },
+
+  async markAllNotificationsRead() {
+    const res = await fetch(`${API}/notifications/read-all`, {
+      method: 'PUT',
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) throw new Error('Failed to mark all as read');
+    return res.json();
+  },
+
+  async deleteNotification(notificationId) {
+    const res = await fetch(`${API}/notifications/${notificationId}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) throw new Error('Failed to delete notification');
+    return res.json();
   }
 };
 

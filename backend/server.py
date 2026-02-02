@@ -735,6 +735,169 @@ async def get_categories():
     ]
     return categories
 
+# ===================== XRPL ROUTES =====================
+
+from xrpl_service import xrpl_service
+
+class XRPLWalletCreate(BaseModel):
+    """Request to generate a new funded testnet wallet"""
+    pass
+
+class XRPLEscrowCreate(BaseModel):
+    order_id: str
+    buyer_seed: str
+
+class XRPLEscrowRelease(BaseModel):
+    order_id: str
+    finisher_seed: str
+
+@api_router.post("/xrpl/wallet/generate")
+async def generate_xrpl_wallet():
+    """Generate a new funded XRPL testnet wallet"""
+    result = await xrpl_service.generate_funded_wallet()
+    if not result.get("success"):
+        raise HTTPException(status_code=500, detail=result.get("error", "Failed to generate wallet"))
+    return result
+
+@api_router.get("/xrpl/wallet/{address}/balance")
+async def get_xrpl_balance(address: str):
+    """Get the XRP balance for a wallet address"""
+    result = await xrpl_service.get_account_balance(address)
+    if not result.get("success"):
+        raise HTTPException(status_code=404, detail=result.get("error", "Account not found"))
+    return result
+
+@api_router.get("/xrpl/wallet/{address}/info")
+async def get_xrpl_account_info(address: str):
+    """Get detailed account info from the ledger"""
+    result = await xrpl_service.get_account_info(address)
+    if not result.get("success"):
+        raise HTTPException(status_code=404, detail=result.get("error", "Account not found"))
+    return result
+
+@api_router.get("/xrpl/wallet/{address}/transactions")
+async def get_xrpl_transactions(address: str, limit: int = 20):
+    """Get transaction history for a wallet"""
+    result = await xrpl_service.get_transaction_history(address, limit)
+    if not result.get("success"):
+        raise HTTPException(status_code=404, detail=result.get("error", "Failed to fetch transactions"))
+    return result
+
+@api_router.get("/xrpl/wallet/{address}/escrows")
+async def get_xrpl_escrows(address: str):
+    """Get pending escrows for a wallet"""
+    result = await xrpl_service.get_account_escrows(address)
+    if not result.get("success"):
+        raise HTTPException(status_code=404, detail=result.get("error", "Failed to fetch escrows"))
+    return result
+
+@api_router.post("/xrpl/escrow/create")
+async def create_xrpl_escrow(data: XRPLEscrowCreate, user: dict = Depends(get_current_user)):
+    """Create a real XRPL escrow for an order"""
+    order = await db.orders.find_one({"id": data.order_id}, {"_id": 0})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    if order["buyer_id"] != user["id"]:
+        raise HTTPException(status_code=403, detail="Only buyer can create escrow")
+    
+    if order["order_status"] != "pending_payment":
+        raise HTTPException(status_code=400, detail="Order is not pending payment")
+    
+    # Create real escrow on XRPL testnet
+    result = await xrpl_service.create_escrow(
+        sender_seed=data.buyer_seed,
+        recipient_address=order["seller_address"],
+        amount_xrp=order["price_xrp"],
+        release_after_seconds=120,  # 2 minutes for demo
+        cancel_after_seconds=86400  # 24 hours
+    )
+    
+    if not result.get("success"):
+        raise HTTPException(status_code=400, detail=result.get("error", "Failed to create escrow"))
+    
+    # Update order with escrow details
+    await db.orders.update_one(
+        {"id": data.order_id},
+        {"$set": {
+            "escrow_status": "locked",
+            "escrow_sequence": result["sequence"],
+            "escrow_tx_hash": result["tx_hash"],
+            "escrow_finish_after": result["finish_after"],
+            "escrow_cancel_after": result["cancel_after"],
+            "order_status": "paid",
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    updated_order = await db.orders.find_one({"id": data.order_id}, {"_id": 0})
+    return {
+        "message": "Escrow created on XRPL testnet",
+        "escrow": result,
+        "order": OrderResponse(**updated_order)
+    }
+
+@api_router.post("/xrpl/escrow/release")
+async def release_xrpl_escrow(data: XRPLEscrowRelease, user: dict = Depends(get_current_user)):
+    """Release XRPL escrow funds to seller"""
+    order = await db.orders.find_one({"id": data.order_id}, {"_id": 0})
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    
+    if order["buyer_id"] != user["id"] and user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Only buyer or admin can release escrow")
+    
+    if order["escrow_status"] != "locked":
+        raise HTTPException(status_code=400, detail="Escrow is not locked")
+    
+    if not order.get("escrow_sequence"):
+        raise HTTPException(status_code=400, detail="No escrow sequence found - use mock release instead")
+    
+    # Release escrow on XRPL
+    result = await xrpl_service.finish_escrow(
+        finisher_seed=data.finisher_seed,
+        escrow_owner=order["buyer_address"],
+        escrow_sequence=order["escrow_sequence"]
+    )
+    
+    if not result.get("success"):
+        # If release fails due to time, provide helpful message
+        error = result.get("error", "Failed to release escrow")
+        if "time" in error.lower() or "permission" in error.lower():
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Escrow release time not reached yet. Try again after the finish_after time. Error: {error}"
+            )
+        raise HTTPException(status_code=400, detail=error)
+    
+    # Update order
+    await db.orders.update_one(
+        {"id": data.order_id},
+        {"$set": {
+            "escrow_status": "released",
+            "escrow_release_tx_hash": result["tx_hash"],
+            "order_status": "completed",
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    # Update reputation
+    await db.users.update_one(
+        {"id": order["seller_id"]},
+        {"$inc": {"total_transactions": 1, "reputation_score": 0.1}}
+    )
+    await db.users.update_one(
+        {"id": order["buyer_id"]},
+        {"$inc": {"total_transactions": 1, "reputation_score": 0.1}}
+    )
+    
+    updated_order = await db.orders.find_one({"id": data.order_id}, {"_id": 0})
+    return {
+        "message": "Escrow released on XRPL testnet",
+        "release": result,
+        "order": OrderResponse(**updated_order)
+    }
+
 # ===================== HEALTH CHECK =====================
 
 @api_router.get("/")

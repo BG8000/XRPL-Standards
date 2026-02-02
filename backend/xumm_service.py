@@ -60,14 +60,18 @@ class XummService:
                 
                 if response.status_code == 200:
                     data = response.json()
+                    refs = data.get("refs", {}) or {}
+                    next_urls = data.get("next", {}) or {}
+                    pushed = data.get("pushed", {}) or {}
+                    
                     return {
                         "success": True,
                         "payload_uuid": data.get("uuid"),
-                        "qr_png": data.get("refs", {}).get("qr_png"),
-                        "qr_matrix": data.get("refs", {}).get("qr_matrix"),
-                        "deeplink": data.get("next", {}).get("always"),
-                        "websocket_url": data.get("refs", {}).get("websocket_status"),
-                        "expires_at": data.get("pushed", {}).get("expires_at")
+                        "qr_png": refs.get("qr_png"),
+                        "qr_matrix": refs.get("qr_matrix"),
+                        "deeplink": next_urls.get("always") if isinstance(next_urls, dict) else None,
+                        "websocket_url": refs.get("websocket_status"),
+                        "expires_at": pushed.get("expires_at") if isinstance(pushed, dict) else None
                     }
                 else:
                     logger.error(f"XUMM API error: {response.status_code} - {response.text}")

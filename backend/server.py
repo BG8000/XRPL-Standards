@@ -517,6 +517,9 @@ async def place_bid(bid: BidCreate, user: dict = Depends(get_current_user)):
             detail=f"Bid must be at least {min_bid} XRP"
         )
     
+    # Store previous highest bidder for notification
+    previous_bidder_id = listing.get("highest_bidder_id")
+    
     # Create bid record
     new_bid = {
         "id": str(uuid.uuid4()),
@@ -549,6 +552,16 @@ async def place_bid(bid: BidCreate, user: dict = Depends(get_current_user)):
         },
         "$inc": {"total_bids": 1}}
     )
+    
+    # Send outbid notification to previous highest bidder
+    if previous_bidder_id and previous_bidder_id != user["id"]:
+        await create_notification(
+            user_id=previous_bidder_id,
+            notification_type="outbid",
+            title="You've been outbid!",
+            message=f"Someone placed a higher bid of {bid.amount} XRP on '{listing['title']}'",
+            link=f"/listing/{listing['id']}"
+        )
     
     result = await db.bids.find_one({"id": new_bid["id"]}, {"_id": 0})
     return BidResponse(**result)

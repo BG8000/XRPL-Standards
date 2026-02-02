@@ -498,6 +498,40 @@ const CreateListingPage = () => {
               </Card>
             </motion.div>
 
+            {/* Seller Bond Notice */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.45 }}
+            >
+              <Card className="bg-amber-500/10 border-amber-500/20">
+                <CardContent className="pt-6">
+                  <div className="flex items-start gap-4">
+                    <div className="w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center flex-shrink-0">
+                      <Shield className="w-5 h-5 text-amber-400" />
+                    </div>
+                    <div className="flex-1">
+                      <h3 className="font-semibold text-amber-400 mb-1">Seller Bond Required</h3>
+                      <p className="text-sm text-muted-foreground mb-3">
+                        A refundable bond of <span className="text-amber-400 font-bold">{bondConfig.bond_amount_xrp} XRP</span> is 
+                        required to activate your listing. This protects buyers and ensures seller commitment.
+                      </p>
+                      <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
+                        <div className="flex items-center gap-1">
+                          <Lock className="w-3 h-3" />
+                          <span>Locked until sale or cancellation</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <DollarSign className="w-3 h-3" />
+                          <span>Fully refundable</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </motion.div>
+
             {/* Submit Buttons */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}

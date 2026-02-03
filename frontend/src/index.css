@@ -41,17 +41,15 @@
         @apply border-border;
     }
     
-    html {
-        @apply dark;
-    }
-    
     body {
-        @apply bg-background text-foreground font-manrope antialiased;
+        @apply bg-background text-foreground antialiased;
         background-color: #050505;
+        font-family: 'Manrope', sans-serif;
     }
     
     h1, h2, h3, h4, h5, h6 {
-        @apply font-chivo tracking-tight;
+        font-family: 'Chivo', sans-serif;
+        letter-spacing: -0.02em;
     }
     
     code, pre, .font-mono {

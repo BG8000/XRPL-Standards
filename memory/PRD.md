@@ -1,0 +1,85 @@
+# NEXUS - AI Agent Marketplace PRD
+
+## Original Problem Statement
+Build a marketplace where businesses can offer APIs, data services, and AI-powered tools that autonomous AI agents can discover and pay to use on demand.
+
+## User Choices
+- **Payment System**: Simulated/mock x402 payment layer (demo)
+- **Authentication**: Emergent-managed Google OAuth
+- **AI Integration**: GPT-5.2 (Emergent LLM Key available)
+- **Transaction Fee**: 10% marketplace fee
+- **Design**: Minimal/expressive dark theme
+
+## User Personas
+1. **Service Providers** - Businesses registering APIs to earn per-request revenue
+2. **Platform Admin** - Monitor transactions, fees, and system activity
+3. **AI Agents** - Primary users discovering and paying for tools programmatically
+
+## Core Requirements (Static)
+- Provider dashboard for service registration and analytics
+- MCP-compatible tool registry for agent discovery
+- x402-style payment verification layer
+- Automatic 90/10 revenue split (provider/marketplace)
+- Admin dashboard for platform metrics
+- Machine-readable API for autonomous agent access
+
+## Architecture
+- **Frontend**: React 19 + Tailwind CSS + Shadcn UI
+- **Backend**: FastAPI + Motor (async MongoDB)
+- **Database**: MongoDB
+- **Auth**: Emergent Google OAuth
+
+## What's Been Implemented (Feb 3, 2026)
+- [x] Landing page with hero, features, stats, and CTA sections
+- [x] Emergent Google OAuth integration (login/logout/session)
+- [x] Provider Dashboard with analytics (services, requests, revenue)
+- [x] Service registration form (name, description, endpoint, schema, pricing)
+- [x] My Services page (list, edit, delete, toggle status)
+- [x] Admin Dashboard (total stats, transactions, fees)
+- [x] MCP Tool Registry (public page for agent discovery)
+- [x] Agent API endpoints (register, balance, discover, generate-proof)
+- [x] MCP Gateway (payment verification, tool execution)
+- [x] Transaction logging with fee split
+- [x] Dark theme "Obsidian Neon" design
+
+## API Endpoints
+### Public
+- `GET /api/mcp/tools` - List all MCP tools
+- `GET /api/agent/discover` - Agent tool discovery
+- `POST /api/agent/register` - Register new agent (100 starting credits)
+- `GET /api/agent/balance/{agent_id}` - Check agent balance
+- `POST /api/agent/generate-proof` - Generate payment proof
+- `POST /api/mcp/execute` - Execute tool with payment
+
+### Protected (Requires Auth)
+- `POST /api/services/` - Create service
+- `GET /api/services/my` - Get provider's services
+- `PUT /api/services/{id}` - Update service
+- `DELETE /api/services/{id}` - Delete service
+- `GET /api/admin/stats` - Platform statistics
+- `GET /api/admin/transactions` - Transaction history
+
+## Prioritized Backlog
+
+### P0 - Completed
+- [x] Core marketplace functionality
+- [x] Provider registration and service management
+- [x] Agent discovery and payment flow
+
+### P1 - Next Phase
+- [ ] Real payment integration (Stripe/crypto)
+- [ ] GPT-5.2 for smart description parsing
+- [ ] Rate limiting and API key management
+- [ ] Webhook notifications for providers
+
+### P2 - Future
+- [ ] Service analytics charts
+- [ ] Provider payout management
+- [ ] Agent reputation system
+- [ ] Service versioning
+- [ ] Usage-based pricing tiers
+
+## Notes
+- Payment system is **MOCKED** for demonstration
+- Emergent LLM Key available for GPT-5.2 integration
+- All MongoDB queries exclude `_id` field

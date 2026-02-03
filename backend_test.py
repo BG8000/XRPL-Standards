@@ -97,8 +97,12 @@ class AIMarketplaceAPITester:
             db = client["test_database"]
             
             # Create test user
-            self.user_id = f"test_user_{int(datetime.now().timestamp())}"
-            test_email = f"test.user.{int(datetime.now().timestamp())}@example.com"
+            timestamp = int(datetime.now().timestamp() * 1000)  # Use milliseconds for uniqueness
+            self.user_id = f"test_user_{timestamp}"
+            test_email = f"test.user.{timestamp}@example.com"
+            
+            now = datetime.now()
+            expires_at = now.replace(year=2027)  # Set expiry to 2027 to ensure it's in the future
             
             user_doc = {
                 "user_id": self.user_id,
@@ -106,24 +110,25 @@ class AIMarketplaceAPITester:
                 "name": "Test User",
                 "picture": "https://via.placeholder.com/150",
                 "role": "provider",
-                "created_at": datetime.now().isoformat()
+                "created_at": now.isoformat()
             }
             
             db.users.insert_one(user_doc)
             
-            # Create session
-            self.session_token = f"test_session_{uuid.uuid4().hex}"
+            # Create session with proper ISO format
+            self.session_token = f"test_session_{timestamp}"
             session_doc = {
                 "user_id": self.user_id,
                 "session_token": self.session_token,
-                "expires_at": datetime.now().replace(year=2025).isoformat(),
-                "created_at": datetime.now().isoformat()
+                "expires_at": expires_at.isoformat(),
+                "created_at": now.isoformat()
             }
             
             db.user_sessions.insert_one(session_doc)
             
             print(f"   Created test user: {self.user_id}")
             print(f"   Session token: {self.session_token[:20]}...")
+            print(f"   Expires at: {expires_at.isoformat()}")
             return True
             
         except Exception as e:

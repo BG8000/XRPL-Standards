@@ -336,7 +336,8 @@ async def create_service(service: ServiceCreate, request: Request):
     await db.services.insert_one(service_doc)
     
     # Return without _id
-    del service_doc["_id"] if "_id" in service_doc else None
+    if "_id" in service_doc:
+        del service_doc["_id"]
     return service_doc
 
 @services_router.get("/", response_model=List[dict])

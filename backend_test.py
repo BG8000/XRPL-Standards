@@ -1,0 +1,291 @@
+#!/usr/bin/env python3
+
+import requests
+import sys
+import json
+from datetime import datetime
+import uuid
+
+class AIMarketplaceAPITester:
+    def __init__(self, base_url="https://aitools-hub-47.preview.emergentagent.com"):
+        self.base_url = base_url
+        self.api_url = f"{base_url}/api"
+        self.session_token = None
+        self.user_id = None
+        self.tests_run = 0
+        self.tests_passed = 0
+        self.test_results = []
+
+    def log_test(self, name, success, details=""):
+        """Log test result"""
+        self.tests_run += 1
+        if success:
+            self.tests_passed += 1
+            print(f"✅ {name}")
+        else:
+            print(f"❌ {name} - {details}")
+        
+        self.test_results.append({
+            "test": name,
+            "success": success,
+            "details": details
+        })
+
+    def run_test(self, name, method, endpoint, expected_status, data=None, headers=None):
+        """Run a single API test"""
+        url = f"{self.api_url}/{endpoint}"
+        test_headers = {'Content-Type': 'application/json'}
+        
+        if headers:
+            test_headers.update(headers)
+            
+        if self.session_token:
+            test_headers['Authorization'] = f'Bearer {self.session_token}'
+
+        print(f"\n🔍 Testing {name}...")
+        print(f"   URL: {url}")
+        
+        try:
+            if method == 'GET':
+                response = requests.get(url, headers=test_headers, timeout=10)
+            elif method == 'POST':
+                response = requests.post(url, json=data, headers=test_headers, timeout=10)
+            elif method == 'PUT':
+                response = requests.put(url, json=data, headers=test_headers, timeout=10)
+            elif method == 'DELETE':
+                response = requests.delete(url, headers=test_headers, timeout=10)
+
+            success = response.status_code == expected_status
+            
+            if success:
+                print(f"   Status: {response.status_code} ✅")
+                try:
+                    response_data = response.json()
+                    print(f"   Response: {json.dumps(response_data, indent=2)[:200]}...")
+                    self.log_test(name, True)
+                    return True, response_data
+                except:
+                    self.log_test(name, True, "No JSON response")
+                    return True, {}
+            else:
+                error_msg = f"Expected {expected_status}, got {response.status_code}"
+                try:
+                    error_data = response.json()
+                    error_msg += f" - {error_data}"
+                except:
+                    error_msg += f" - {response.text[:100]}"
+                
+                print(f"   Status: {response.status_code} ❌")
+                print(f"   Error: {error_msg}")
+                self.log_test(name, False, error_msg)
+                return False, {}
+
+        except Exception as e:
+            error_msg = f"Request failed: {str(e)}"
+            print(f"   Exception: {error_msg}")
+            self.log_test(name, False, error_msg)
+            return False, {}
+
+    def setup_test_auth(self):
+        """Create test user and session for authenticated endpoints"""
+        print("\n🔧 Setting up test authentication...")
+        
+        # Create test user directly in MongoDB (simulating auth flow)
+        import pymongo
+        try:
+            client = pymongo.MongoClient("mongodb://localhost:27017")
+            db = client["test_database"]
+            
+            # Create test user
+            self.user_id = f"test_user_{int(datetime.now().timestamp())}"
+            test_email = f"test.user.{int(datetime.now().timestamp())}@example.com"
+            
+            user_doc = {
+                "user_id": self.user_id,
+                "email": test_email,
+                "name": "Test User",
+                "picture": "https://via.placeholder.com/150",
+                "role": "provider",
+                "created_at": datetime.now().isoformat()
+            }
+            
+            db.users.insert_one(user_doc)
+            
+            # Create session
+            self.session_token = f"test_session_{uuid.uuid4().hex}"
+            session_doc = {
+                "user_id": self.user_id,
+                "session_token": self.session_token,
+                "expires_at": datetime.now().replace(year=2025).isoformat(),
+                "created_at": datetime.now().isoformat()
+            }
+            
+            db.user_sessions.insert_one(session_doc)
+            
+            print(f"   Created test user: {self.user_id}")
+            print(f"   Session token: {self.session_token[:20]}...")
+            return True
+            
+        except Exception as e:
+            print(f"   Failed to setup auth: {e}")
+            return False
+
+    def test_api_root(self):
+        """Test API root endpoint"""
+        return self.run_test("API Root", "GET", "", 200)
+
+    def test_mcp_tools(self):
+        """Test MCP tools listing"""
+        return self.run_test("MCP Tools List", "GET", "mcp/tools", 200)
+
+    def test_agent_registration(self):
+        """Test agent registration"""
+        agent_data = {
+            "agent_id": f"test_agent_{int(datetime.now().timestamp())}"
+        }
+        success, response = self.run_test("Agent Registration", "POST", "agent/register", 200, agent_data)
+        if success and "agent_id" in response:
+            self.test_agent_id = response["agent_id"]
+            return True, response
+        return False, {}
+
+    def test_agent_balance(self, agent_id):
+        """Test agent balance retrieval"""
+        return self.run_test("Agent Balance", "GET", f"agent/balance/{agent_id}", 200)
+
+    def test_agent_discovery(self):
+        """Test agent discovery endpoint"""
+        return self.run_test("Agent Discovery", "GET", "agent/discover", 200)
+
+    def test_categories(self):
+        """Test categories endpoint"""
+        return self.run_test("Categories", "GET", "categories", 200)
+
+    def test_services_list(self):
+        """Test services listing (public)"""
+        return self.run_test("Services List", "GET", "services/", 200)
+
+    def test_service_creation(self):
+        """Test service creation (requires auth)"""
+        if not self.session_token:
+            self.log_test("Service Creation", False, "No auth token available")
+            return False, {}
+            
+        service_data = {
+            "name": f"Test Service {int(datetime.now().timestamp())}",
+            "description": "A test service for API testing",
+            "endpoint_url": "https://api.example.com/test",
+            "input_schema": {
+                "query": {"type": "string", "description": "Search query"}
+            },
+            "output_schema": {
+                "type": "object",
+                "properties": {
+                    "result": {"type": "string"}
+                }
+            },
+            "price_per_request": 1.0,
+            "category": "general",
+            "tags": ["test", "api"]
+        }
+        
+        success, response = self.run_test("Service Creation", "POST", "services/", 200, service_data)
+        if success and "service_id" in response:
+            self.test_service_id = response["service_id"]
+            return True, response
+        return False, {}
+
+    def test_admin_stats(self):
+        """Test admin stats (requires auth)"""
+        if not self.session_token:
+            self.log_test("Admin Stats", False, "No auth token available")
+            return False, {}
+            
+        return self.run_test("Admin Stats", "GET", "admin/stats", 200)
+
+    def test_auth_me(self):
+        """Test auth/me endpoint"""
+        if not self.session_token:
+            self.log_test("Auth Me", False, "No auth token available")
+            return False, {}
+            
+        return self.run_test("Auth Me", "GET", "auth/me", 200)
+
+    def test_mcp_execute(self):
+        """Test MCP tool execution"""
+        # First generate a payment proof
+        proof_data = {
+            "agent_id": getattr(self, 'test_agent_id', 'test_agent_123'),
+            "amount": 1.0
+        }
+        
+        success, proof_response = self.run_test("Generate Payment Proof", "POST", "agent/generate-proof", 200, proof_data)
+        
+        if not success:
+            return False, {}
+            
+        # Now try to execute a tool (this will likely fail since no services exist, but tests the endpoint)
+        execute_data = {
+            "tool_name": "test_tool",
+            "parameters": {"query": "test"},
+            "payment_proof": proof_response.get("payment_proof", "{}"),
+            "agent_id": getattr(self, 'test_agent_id', 'test_agent_123')
+        }
+        
+        # This might return 200 with success=false or 400, both are acceptable for testing
+        success, response = self.run_test("MCP Tool Execute", "POST", "mcp/execute", 200, execute_data)
+        return success, response
+
+    def run_all_tests(self):
+        """Run all API tests"""
+        print("🚀 Starting AI Marketplace API Tests")
+        print(f"   Base URL: {self.base_url}")
+        print("=" * 60)
+
+        # Test basic endpoints (no auth required)
+        print("\n📋 Testing Public Endpoints...")
+        self.test_api_root()
+        self.test_mcp_tools()
+        self.test_categories()
+        self.test_services_list()
+        self.test_agent_discovery()
+
+        # Test agent endpoints
+        print("\n🤖 Testing Agent Endpoints...")
+        agent_success, agent_response = self.test_agent_registration()
+        if agent_success and "agent_id" in agent_response:
+            self.test_agent_balance(agent_response["agent_id"])
+
+        # Setup authentication for protected endpoints
+        print("\n🔐 Testing Protected Endpoints...")
+        auth_setup = self.setup_test_auth()
+        
+        if auth_setup:
+            self.test_auth_me()
+            self.test_service_creation()
+            self.test_admin_stats()
+        else:
+            print("   Skipping protected endpoint tests (auth setup failed)")
+
+        # Test MCP execution
+        print("\n⚡ Testing MCP Execution...")
+        self.test_mcp_execute()
+
+        # Print summary
+        print("\n" + "=" * 60)
+        print(f"📊 Test Summary: {self.tests_passed}/{self.tests_run} tests passed")
+        
+        if self.tests_passed == self.tests_run:
+            print("🎉 All tests passed!")
+            return 0
+        else:
+            print("⚠️  Some tests failed. Check details above.")
+            return 1
+
+def main():
+    """Main test runner"""
+    tester = AIMarketplaceAPITester()
+    return tester.run_all_tests()
+
+if __name__ == "__main__":
+    sys.exit(main())

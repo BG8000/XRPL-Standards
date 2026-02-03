@@ -1,52 +1,165 @@
-import { useEffect } from "react";
-import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
+import { useEffect, useRef } from "react";
+import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-router-dom";
+import { Toaster } from "./components/ui/sonner";
 
+// Pages
+import LandingPage from "./pages/LandingPage";
+import Dashboard from "./pages/Dashboard";
+import MyServices from "./pages/MyServices";
+import RegisterService from "./pages/RegisterService";
+import AdminDashboard from "./pages/AdminDashboard";
+import ToolRegistry from "./pages/ToolRegistry";
+
+// REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
+// Auth Callback Component
+const AuthCallback = () => {
+  const navigate = useNavigate();
+  const hasProcessed = useRef(false);
 
   useEffect(() => {
-    helloWorldApi();
-  }, []);
+    if (hasProcessed.current) return;
+    hasProcessed.current = true;
+
+    const processAuth = async () => {
+      const hash = window.location.hash;
+      const sessionIdMatch = hash.match(/session_id=([^&]+)/);
+      
+      if (!sessionIdMatch) {
+        navigate("/", { replace: true });
+        return;
+      }
+
+      const sessionId = sessionIdMatch[1];
+
+      try {
+        const response = await fetch(`${API}/auth/session`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ session_id: sessionId }),
+        });
+
+        if (!response.ok) {
+          throw new Error("Auth failed");
+        }
+
+        const data = await response.json();
+        navigate("/dashboard", { replace: true, state: { user: data.user } });
+      } catch (error) {
+        console.error("Auth error:", error);
+        navigate("/", { replace: true });
+      }
+    };
+
+    processAuth();
+  }, [navigate]);
 
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
+    <div className="min-h-screen bg-void flex items-center justify-center">
+      <div className="text-center">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+        <p className="text-muted-foreground">Authenticating...</p>
+      </div>
     </div>
+  );
+};
+
+// Protected Route Component
+const ProtectedRoute = ({ children }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    // Skip if user passed from AuthCallback
+    if (location.state?.user) return;
+
+    const checkAuth = async () => {
+      try {
+        const response = await fetch(`${API}/auth/me`, {
+          credentials: "include",
+        });
+
+        if (!response.ok) {
+          navigate("/", { replace: true });
+        }
+      } catch {
+        navigate("/", { replace: true });
+      }
+    };
+
+    checkAuth();
+  }, [navigate, location.state]);
+
+  return children;
+};
+
+// App Router Component
+const AppRouter = () => {
+  const location = useLocation();
+
+  // Check for session_id in URL fragment synchronously
+  if (location.hash?.includes("session_id=")) {
+    return <AuthCallback />;
+  }
+
+  return (
+    <Routes>
+      <Route path="/" element={<LandingPage />} />
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute>
+            <Dashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/services"
+        element={
+          <ProtectedRoute>
+            <MyServices />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/services/new"
+        element={
+          <ProtectedRoute>
+            <RegisterService />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/services/edit/:serviceId"
+        element={
+          <ProtectedRoute>
+            <RegisterService />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute>
+            <AdminDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route path="/registry" element={<ToolRegistry />} />
+    </Routes>
   );
 };
 
 function App() {
   return (
-    <div className="App">
+    <div className="min-h-screen bg-void">
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
+        <AppRouter />
       </BrowserRouter>
+      <Toaster position="bottom-right" />
     </div>
   );
 }

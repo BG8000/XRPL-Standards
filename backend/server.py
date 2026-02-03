@@ -1,15 +1,17 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, Request, Response, Depends
+from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
-from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
 import uuid
-from datetime import datetime, timezone
-
+import httpx
+from pathlib import Path
+from pydantic import BaseModel, Field
+from typing import List, Optional, Any, Dict
+from datetime import datetime, timezone, timedelta
+import json
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -19,63 +21,20 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
-app = FastAPI()
+# Constants
+MARKETPLACE_FEE_PERCENT = 10  # 10% marketplace fee
+EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY', '')
 
-# Create a router with the /api prefix
+# Create the main app
+app = FastAPI(title="AI Agent Marketplace", version="1.0.0")
+
+# Create routers
 api_router = APIRouter(prefix="/api")
-
-
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-
-class StatusCheckCreate(BaseModel):
-    client_name: str
-
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
-
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
-
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
-
-# Include the router in the main app
-app.include_router(api_router)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+auth_router = APIRouter(prefix="/auth", tags=["Authentication"])
+services_router = APIRouter(prefix="/services", tags=["Services"])
+mcp_router = APIRouter(prefix="/mcp", tags=["MCP Gateway"])
+admin_router = APIRouter(prefix="/admin", tags=["Admin"])
+agent_router = APIRouter(prefix="/agent", tags=["Agent API"])
 
 # Configure logging
 logging.basicConfig(
@@ -83,6 +42,763 @@ logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
+
+# ============ PYDANTIC MODELS ============
+
+class User(BaseModel):
+    user_id: str
+    email: str
+    name: str
+    picture: Optional[str] = None
+    role: str = "provider"  # provider, admin
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class UserSession(BaseModel):
+    user_id: str
+    session_token: str
+    expires_at: datetime
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class ServiceCreate(BaseModel):
+    name: str
+    description: str
+    endpoint_url: str
+    input_schema: Dict[str, Any]
+    output_schema: Dict[str, Any]
+    price_per_request: float  # in credits/cents
+    category: str = "general"
+    tags: List[str] = []
+
+class Service(BaseModel):
+    service_id: str
+    provider_id: str
+    provider_name: str
+    name: str
+    description: str
+    endpoint_url: str
+    input_schema: Dict[str, Any]
+    output_schema: Dict[str, Any]
+    price_per_request: float
+    category: str
+    tags: List[str]
+    status: str = "active"  # active, inactive, pending
+    total_requests: int = 0
+    total_revenue: float = 0.0
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class Transaction(BaseModel):
+    transaction_id: str
+    service_id: str
+    service_name: str
+    provider_id: str
+    agent_id: str
+    amount: float
+    marketplace_fee: float
+    provider_amount: float
+    payment_proof: str
+    status: str = "completed"
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class PaymentProof(BaseModel):
+    proof_id: str
+    agent_id: str
+    amount: float
+    timestamp: datetime
+    signature: str
+    valid: bool = True
+
+class MCPToolRequest(BaseModel):
+    tool_name: str
+    parameters: Dict[str, Any]
+    payment_proof: str
+    agent_id: str
+
+class MCPToolResponse(BaseModel):
+    success: bool
+    result: Optional[Any] = None
+    error: Optional[str] = None
+    transaction_id: Optional[str] = None
+
+class AgentBalance(BaseModel):
+    agent_id: str
+    balance: float = 100.0  # Start with 100 credits for demo
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+# ============ HELPER FUNCTIONS ============
+
+async def get_current_user(request: Request) -> Optional[User]:
+    """Get current user from session token (cookie or Authorization header)"""
+    session_token = request.cookies.get("session_token")
+    if not session_token:
+        auth_header = request.headers.get("Authorization")
+        if auth_header and auth_header.startswith("Bearer "):
+            session_token = auth_header.split(" ")[1]
+    
+    if not session_token:
+        return None
+    
+    session = await db.user_sessions.find_one(
+        {"session_token": session_token},
+        {"_id": 0}
+    )
+    
+    if not session:
+        return None
+    
+    # Check expiry with timezone awareness
+    expires_at = session["expires_at"]
+    if isinstance(expires_at, str):
+        expires_at = datetime.fromisoformat(expires_at)
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at < datetime.now(timezone.utc):
+        return None
+    
+    user = await db.users.find_one(
+        {"user_id": session["user_id"]},
+        {"_id": 0}
+    )
+    
+    if user:
+        return User(**user)
+    return None
+
+async def require_auth(request: Request) -> User:
+    """Require authentication"""
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    return user
+
+async def require_admin(request: Request) -> User:
+    """Require admin role"""
+    user = await require_auth(request)
+    if user.role != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return user
+
+def generate_payment_proof(agent_id: str, amount: float) -> str:
+    """Generate a mock x402 payment proof"""
+    proof_data = {
+        "proof_id": f"proof_{uuid.uuid4().hex[:16]}",
+        "agent_id": agent_id,
+        "amount": amount,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "signature": f"sig_{uuid.uuid4().hex[:32]}"
+    }
+    return json.dumps(proof_data)
+
+def verify_payment_proof(proof_str: str, expected_amount: float) -> tuple[bool, Optional[PaymentProof]]:
+    """Verify a mock x402 payment proof"""
+    try:
+        proof_data = json.loads(proof_str)
+        proof = PaymentProof(
+            proof_id=proof_data["proof_id"],
+            agent_id=proof_data["agent_id"],
+            amount=proof_data["amount"],
+            timestamp=datetime.fromisoformat(proof_data["timestamp"]),
+            signature=proof_data["signature"]
+        )
+        # Mock verification - in real implementation, verify signature
+        if proof.amount >= expected_amount:
+            return True, proof
+        return False, None
+    except Exception as e:
+        logger.error(f"Payment proof verification failed: {e}")
+        return False, None
+
+# ============ AUTH ROUTES ============
+
+@auth_router.post("/session")
+async def create_session(request: Request, response: Response):
+    """Exchange session_id for session_token and set cookie"""
+    body = await request.json()
+    session_id = body.get("session_id")
+    
+    if not session_id:
+        raise HTTPException(status_code=400, detail="session_id required")
+    
+    # Exchange session_id with Emergent Auth
+    async with httpx.AsyncClient() as client_http:
+        try:
+            auth_response = await client_http.get(
+                "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
+                headers={"X-Session-ID": session_id}
+            )
+            if auth_response.status_code != 200:
+                raise HTTPException(status_code=401, detail="Invalid session")
+            
+            user_data = auth_response.json()
+        except httpx.RequestError as e:
+            logger.error(f"Auth request failed: {e}")
+            raise HTTPException(status_code=500, detail="Authentication service unavailable")
+    
+    # Create or update user
+    user_id = f"user_{uuid.uuid4().hex[:12]}"
+    existing_user = await db.users.find_one({"email": user_data["email"]}, {"_id": 0})
+    
+    if existing_user:
+        user_id = existing_user["user_id"]
+        await db.users.update_one(
+            {"user_id": user_id},
+            {"$set": {
+                "name": user_data.get("name", existing_user.get("name")),
+                "picture": user_data.get("picture", existing_user.get("picture"))
+            }}
+        )
+    else:
+        new_user = {
+            "user_id": user_id,
+            "email": user_data["email"],
+            "name": user_data.get("name", "User"),
+            "picture": user_data.get("picture"),
+            "role": "provider",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.users.insert_one(new_user)
+    
+    # Create session
+    session_token = user_data.get("session_token", f"sess_{uuid.uuid4().hex}")
+    expires_at = datetime.now(timezone.utc) + timedelta(days=7)
+    
+    # Delete old sessions for this user
+    await db.user_sessions.delete_many({"user_id": user_id})
+    
+    # Create new session
+    session_doc = {
+        "user_id": user_id,
+        "session_token": session_token,
+        "expires_at": expires_at.isoformat(),
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.user_sessions.insert_one(session_doc)
+    
+    # Set cookie
+    response.set_cookie(
+        key="session_token",
+        value=session_token,
+        httponly=True,
+        secure=True,
+        samesite="none",
+        path="/",
+        max_age=7 * 24 * 60 * 60
+    )
+    
+    # Get user for response
+    user = await db.users.find_one({"user_id": user_id}, {"_id": 0})
+    
+    return {"user": user, "session_token": session_token}
+
+@auth_router.get("/me")
+async def get_me(request: Request):
+    """Get current user info"""
+    user = await get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    return user.model_dump()
+
+@auth_router.post("/logout")
+async def logout(request: Request, response: Response):
+    """Logout user"""
+    session_token = request.cookies.get("session_token")
+    if session_token:
+        await db.user_sessions.delete_many({"session_token": session_token})
+    
+    response.delete_cookie(key="session_token", path="/")
+    return {"message": "Logged out successfully"}
+
+# ============ SERVICES ROUTES ============
+
+@services_router.post("/", response_model=dict)
+async def create_service(service: ServiceCreate, request: Request):
+    """Create a new service"""
+    user = await require_auth(request)
+    
+    service_id = f"svc_{uuid.uuid4().hex[:12]}"
+    service_doc = {
+        "service_id": service_id,
+        "provider_id": user.user_id,
+        "provider_name": user.name,
+        "name": service.name,
+        "description": service.description,
+        "endpoint_url": service.endpoint_url,
+        "input_schema": service.input_schema,
+        "output_schema": service.output_schema,
+        "price_per_request": service.price_per_request,
+        "category": service.category,
+        "tags": service.tags,
+        "status": "active",
+        "total_requests": 0,
+        "total_revenue": 0.0,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.services.insert_one(service_doc)
+    
+    # Return without _id
+    del service_doc["_id"] if "_id" in service_doc else None
+    return service_doc
+
+@services_router.get("/", response_model=List[dict])
+async def list_services(request: Request, category: Optional[str] = None, search: Optional[str] = None):
+    """List all active services"""
+    query = {"status": "active"}
+    if category:
+        query["category"] = category
+    if search:
+        query["$or"] = [
+            {"name": {"$regex": search, "$options": "i"}},
+            {"description": {"$regex": search, "$options": "i"}},
+            {"tags": {"$in": [search]}}
+        ]
+    
+    services = await db.services.find(query, {"_id": 0}).to_list(1000)
+    return services
+
+@services_router.get("/my", response_model=List[dict])
+async def get_my_services(request: Request):
+    """Get current user's services"""
+    user = await require_auth(request)
+    services = await db.services.find(
+        {"provider_id": user.user_id},
+        {"_id": 0}
+    ).to_list(1000)
+    return services
+
+@services_router.get("/{service_id}", response_model=dict)
+async def get_service(service_id: str):
+    """Get a specific service"""
+    service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    return service
+
+@services_router.put("/{service_id}", response_model=dict)
+async def update_service(service_id: str, update: ServiceCreate, request: Request):
+    """Update a service"""
+    user = await require_auth(request)
+    
+    service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    if service["provider_id"] != user.user_id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    update_doc = update.model_dump()
+    await db.services.update_one(
+        {"service_id": service_id},
+        {"$set": update_doc}
+    )
+    
+    updated = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    return updated
+
+@services_router.delete("/{service_id}")
+async def delete_service(service_id: str, request: Request):
+    """Delete a service"""
+    user = await require_auth(request)
+    
+    service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    if service["provider_id"] != user.user_id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    await db.services.delete_one({"service_id": service_id})
+    return {"message": "Service deleted"}
+
+@services_router.patch("/{service_id}/status")
+async def toggle_service_status(service_id: str, request: Request):
+    """Toggle service active/inactive status"""
+    user = await require_auth(request)
+    
+    service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    if service["provider_id"] != user.user_id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    new_status = "inactive" if service["status"] == "active" else "active"
+    await db.services.update_one(
+        {"service_id": service_id},
+        {"$set": {"status": new_status}}
+    )
+    
+    return {"status": new_status}
+
+# ============ MCP GATEWAY ROUTES ============
+
+@mcp_router.get("/tools")
+async def list_mcp_tools():
+    """List all available tools in MCP format"""
+    services = await db.services.find({"status": "active"}, {"_id": 0}).to_list(1000)
+    
+    tools = []
+    for svc in services:
+        tool = {
+            "name": svc["name"].lower().replace(" ", "_"),
+            "service_id": svc["service_id"],
+            "description": svc["description"],
+            "inputSchema": {
+                "type": "object",
+                "properties": svc["input_schema"],
+                "required": list(svc["input_schema"].keys())
+            },
+            "outputSchema": svc["output_schema"],
+            "pricing": {
+                "price_per_request": svc["price_per_request"],
+                "currency": "credits"
+            },
+            "provider": svc["provider_name"],
+            "category": svc["category"],
+            "tags": svc["tags"]
+        }
+        tools.append(tool)
+    
+    return {
+        "tools": tools,
+        "protocol": "MCP",
+        "version": "1.0",
+        "payment_required": True,
+        "payment_method": "x402"
+    }
+
+@mcp_router.post("/execute")
+async def execute_tool(tool_request: MCPToolRequest):
+    """Execute a tool with payment verification"""
+    # Find service by name
+    service = await db.services.find_one({
+        "$or": [
+            {"name": {"$regex": f"^{tool_request.tool_name}$", "$options": "i"}},
+            {"service_id": tool_request.tool_name}
+        ],
+        "status": "active"
+    }, {"_id": 0})
+    
+    if not service:
+        return MCPToolResponse(success=False, error="Tool not found")
+    
+    # Verify payment proof
+    is_valid, proof = verify_payment_proof(
+        tool_request.payment_proof,
+        service["price_per_request"]
+    )
+    
+    if not is_valid:
+        return MCPToolResponse(
+            success=False,
+            error=f"Invalid payment proof. Required: {service['price_per_request']} credits"
+        )
+    
+    # Check agent balance
+    agent_balance = await db.agent_balances.find_one(
+        {"agent_id": tool_request.agent_id},
+        {"_id": 0}
+    )
+    
+    if not agent_balance:
+        # Create new agent balance
+        agent_balance = {
+            "agent_id": tool_request.agent_id,
+            "balance": 100.0,  # Starting credits
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.agent_balances.insert_one(agent_balance)
+    
+    if agent_balance["balance"] < service["price_per_request"]:
+        return MCPToolResponse(
+            success=False,
+            error=f"Insufficient balance. Required: {service['price_per_request']}, Available: {agent_balance['balance']}"
+        )
+    
+    # Deduct balance
+    new_balance = agent_balance["balance"] - service["price_per_request"]
+    await db.agent_balances.update_one(
+        {"agent_id": tool_request.agent_id},
+        {"$set": {"balance": new_balance}}
+    )
+    
+    # Calculate fee split
+    total_amount = service["price_per_request"]
+    marketplace_fee = total_amount * (MARKETPLACE_FEE_PERCENT / 100)
+    provider_amount = total_amount - marketplace_fee
+    
+    # Create transaction
+    transaction_id = f"txn_{uuid.uuid4().hex[:16]}"
+    transaction = {
+        "transaction_id": transaction_id,
+        "service_id": service["service_id"],
+        "service_name": service["name"],
+        "provider_id": service["provider_id"],
+        "agent_id": tool_request.agent_id,
+        "amount": total_amount,
+        "marketplace_fee": marketplace_fee,
+        "provider_amount": provider_amount,
+        "payment_proof": tool_request.payment_proof,
+        "status": "completed",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.transactions.insert_one(transaction)
+    
+    # Update service stats
+    await db.services.update_one(
+        {"service_id": service["service_id"]},
+        {
+            "$inc": {
+                "total_requests": 1,
+                "total_revenue": provider_amount
+            }
+        }
+    )
+    
+    # Mock API call (in production, forward to actual endpoint)
+    # For demo, we simulate a successful response
+    mock_result = {
+        "status": "success",
+        "data": f"Simulated response from {service['name']}",
+        "input_received": tool_request.parameters,
+        "processed_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    return MCPToolResponse(
+        success=True,
+        result=mock_result,
+        transaction_id=transaction_id
+    )
+
+# ============ AGENT API ROUTES ============
+
+@agent_router.get("/discover")
+async def discover_tools(category: Optional[str] = None, search: Optional[str] = None):
+    """Programmatic API for agents to discover tools"""
+    query = {"status": "active"}
+    if category:
+        query["category"] = category
+    if search:
+        query["$or"] = [
+            {"name": {"$regex": search, "$options": "i"}},
+            {"description": {"$regex": search, "$options": "i"}},
+            {"tags": {"$in": [search]}}
+        ]
+    
+    services = await db.services.find(query, {"_id": 0}).to_list(1000)
+    
+    return {
+        "available_tools": len(services),
+        "tools": [
+            {
+                "service_id": s["service_id"],
+                "name": s["name"],
+                "description": s["description"],
+                "price": s["price_per_request"],
+                "input_schema": s["input_schema"],
+                "output_schema": s["output_schema"],
+                "category": s["category"]
+            }
+            for s in services
+        ]
+    }
+
+@agent_router.post("/register")
+async def register_agent(request: Request):
+    """Register a new agent and get starting credits"""
+    body = await request.json()
+    agent_id = body.get("agent_id", f"agent_{uuid.uuid4().hex[:12]}")
+    
+    existing = await db.agent_balances.find_one({"agent_id": agent_id}, {"_id": 0})
+    if existing:
+        return {"agent_id": agent_id, "balance": existing["balance"], "message": "Agent already registered"}
+    
+    agent_doc = {
+        "agent_id": agent_id,
+        "balance": 100.0,  # Starting credits
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.agent_balances.insert_one(agent_doc)
+    
+    return {"agent_id": agent_id, "balance": 100.0, "message": "Agent registered with 100 starting credits"}
+
+@agent_router.get("/balance/{agent_id}")
+async def get_agent_balance(agent_id: str):
+    """Get agent balance"""
+    agent = await db.agent_balances.find_one({"agent_id": agent_id}, {"_id": 0})
+    if not agent:
+        raise HTTPException(status_code=404, detail="Agent not found")
+    return {"agent_id": agent_id, "balance": agent["balance"]}
+
+@agent_router.post("/topup")
+async def topup_agent(request: Request):
+    """Top up agent credits (mock payment)"""
+    body = await request.json()
+    agent_id = body.get("agent_id")
+    amount = body.get("amount", 100.0)
+    
+    if not agent_id:
+        raise HTTPException(status_code=400, detail="agent_id required")
+    
+    result = await db.agent_balances.update_one(
+        {"agent_id": agent_id},
+        {"$inc": {"balance": amount}}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Agent not found")
+    
+    agent = await db.agent_balances.find_one({"agent_id": agent_id}, {"_id": 0})
+    return {"agent_id": agent_id, "new_balance": agent["balance"], "added": amount}
+
+@agent_router.post("/generate-proof")
+async def generate_proof(request: Request):
+    """Generate a payment proof for a tool call"""
+    body = await request.json()
+    agent_id = body.get("agent_id")
+    amount = body.get("amount")
+    
+    if not agent_id or amount is None:
+        raise HTTPException(status_code=400, detail="agent_id and amount required")
+    
+    proof = generate_payment_proof(agent_id, amount)
+    return {"payment_proof": proof}
+
+# ============ ADMIN ROUTES ============
+
+@admin_router.get("/stats")
+async def get_admin_stats(request: Request):
+    """Get platform statistics"""
+    user = await require_auth(request)
+    
+    # Allow any authenticated user to view stats for demo
+    # In production, use require_admin
+    
+    total_services = await db.services.count_documents({})
+    active_services = await db.services.count_documents({"status": "active"})
+    total_transactions = await db.transactions.count_documents({})
+    total_users = await db.users.count_documents({})
+    total_agents = await db.agent_balances.count_documents({})
+    
+    # Calculate totals from transactions
+    pipeline = [
+        {"$group": {
+            "_id": None,
+            "total_volume": {"$sum": "$amount"},
+            "total_fees": {"$sum": "$marketplace_fee"},
+            "total_provider_payouts": {"$sum": "$provider_amount"}
+        }}
+    ]
+    
+    agg_result = await db.transactions.aggregate(pipeline).to_list(1)
+    totals = agg_result[0] if agg_result else {
+        "total_volume": 0,
+        "total_fees": 0,
+        "total_provider_payouts": 0
+    }
+    
+    return {
+        "services": {
+            "total": total_services,
+            "active": active_services
+        },
+        "transactions": {
+            "count": total_transactions,
+            "volume": totals.get("total_volume", 0),
+            "marketplace_fees": totals.get("total_fees", 0),
+            "provider_payouts": totals.get("total_provider_payouts", 0)
+        },
+        "users": {
+            "providers": total_users,
+            "agents": total_agents
+        },
+        "fee_percent": MARKETPLACE_FEE_PERCENT
+    }
+
+@admin_router.get("/transactions")
+async def list_transactions(request: Request, limit: int = 50, skip: int = 0):
+    """List recent transactions"""
+    user = await require_auth(request)
+    
+    transactions = await db.transactions.find(
+        {},
+        {"_id": 0}
+    ).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
+    
+    total = await db.transactions.count_documents({})
+    
+    return {
+        "transactions": transactions,
+        "total": total,
+        "limit": limit,
+        "skip": skip
+    }
+
+@admin_router.get("/provider-stats")
+async def get_provider_stats(request: Request):
+    """Get stats for current provider"""
+    user = await require_auth(request)
+    
+    # Get provider's services
+    services = await db.services.find(
+        {"provider_id": user.user_id},
+        {"_id": 0}
+    ).to_list(1000)
+    
+    service_ids = [s["service_id"] for s in services]
+    
+    # Get transactions for provider's services
+    transactions = await db.transactions.find(
+        {"service_id": {"$in": service_ids}},
+        {"_id": 0}
+    ).sort("created_at", -1).limit(100).to_list(100)
+    
+    # Calculate totals
+    total_requests = sum(s.get("total_requests", 0) for s in services)
+    total_revenue = sum(s.get("total_revenue", 0) for s in services)
+    
+    return {
+        "services_count": len(services),
+        "total_requests": total_requests,
+        "total_revenue": total_revenue,
+        "recent_transactions": transactions[:20]
+    }
+
+# ============ UTILITY ROUTES ============
+
+@api_router.get("/")
+async def root():
+    """API root"""
+    return {
+        "message": "AI Agent Marketplace API",
+        "version": "1.0",
+        "endpoints": {
+            "auth": "/api/auth",
+            "services": "/api/services",
+            "mcp_gateway": "/api/mcp",
+            "agent_api": "/api/agent",
+            "admin": "/api/admin"
+        }
+    }
+
+@api_router.get("/categories")
+async def get_categories():
+    """Get available service categories"""
+    categories = await db.services.distinct("category")
+    return {"categories": categories if categories else ["general", "ai", "data", "utility", "finance"]}
+
+# Include routers
+api_router.include_router(auth_router)
+api_router.include_router(services_router)
+api_router.include_router(mcp_router)
+api_router.include_router(admin_router)
+api_router.include_router(agent_router)
+app.include_router(api_router)
+
+# CORS middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_credentials=True,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 @app.on_event("shutdown")
 async def shutdown_db_client():

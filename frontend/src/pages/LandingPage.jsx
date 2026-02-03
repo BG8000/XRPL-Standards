@@ -1,0 +1,270 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Button } from "../components/ui/button";
+import { 
+  Zap, 
+  Shield, 
+  Code2, 
+  ArrowRight, 
+  ChevronRight,
+  Layers,
+  Cpu,
+  Wallet
+} from "lucide-react";
+
+// REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
+const handleLogin = () => {
+  const redirectUrl = window.location.origin + '/dashboard';
+  window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
+};
+
+export default function LandingPage() {
+  const navigate = useNavigate();
+  const [hoveredFeature, setHoveredFeature] = useState(null);
+
+  const features = [
+    {
+      icon: Code2,
+      title: "MCP-Compatible Tools",
+      description: "Expose your APIs as AI-native tools. Agents discover, understand, and use your services automatically.",
+      color: "primary"
+    },
+    {
+      icon: Shield,
+      title: "x402 Payment Layer",
+      description: "Machine-verifiable payment proofs. No subscriptions, no contracts — just pay-per-use.",
+      color: "secondary"
+    },
+    {
+      icon: Wallet,
+      title: "Automatic Revenue Split",
+      description: "Get paid instantly. 90% to you, 10% platform fee. Transparent and automatic.",
+      color: "primary"
+    },
+    {
+      icon: Cpu,
+      title: "Agent-First Design",
+      description: "Built for AI agents as primary users. Fully programmatic access, discovery, and integration.",
+      color: "secondary"
+    }
+  ];
+
+  const stats = [
+    { value: "100+", label: "AI Tools" },
+    { value: "10K+", label: "API Calls" },
+    { value: "90%", label: "Provider Revenue" },
+    { value: "<50ms", label: "Avg Response" }
+  ];
+
+  return (
+    <div className="min-h-screen bg-void grid-bg">
+      {/* Navigation */}
+      <nav className="fixed top-0 left-0 right-0 z-50 glass">
+        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+              <Layers className="w-5 h-5 text-white" />
+            </div>
+            <span className="font-chivo font-bold text-lg tracking-tight">NEXUS</span>
+          </div>
+          
+          <div className="flex items-center gap-4">
+            <Button 
+              variant="ghost" 
+              className="text-muted-foreground hover:text-foreground"
+              onClick={() => navigate('/registry')}
+              data-testid="nav-registry-btn"
+            >
+              Tool Registry
+            </Button>
+            <Button 
+              onClick={handleLogin}
+              className="rounded-full font-bold tracking-wide hover:shadow-[0_0_20px_rgba(124,58,237,0.5)] hover:scale-105 active:scale-95 transition-transform"
+              data-testid="nav-login-btn"
+            >
+              Sign In
+            </Button>
+          </div>
+        </div>
+      </nav>
+
+      {/* Hero Section */}
+      <section className="pt-32 pb-20 px-6 hero-gradient">
+        <div className="max-w-7xl mx-auto grid lg:grid-cols-12 gap-12 items-center">
+          <div className="lg:col-span-7 stagger-children">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 mb-6">
+              <Zap className="w-4 h-4 text-primary" />
+              <span className="text-xs font-mono text-primary uppercase tracking-wider">AI-Native Marketplace</span>
+            </div>
+            
+            <h1 className="font-chivo text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight mb-6 uppercase">
+              APIs for <span className="text-primary">Autonomous</span> Agents
+            </h1>
+            
+            <p className="text-lg text-muted-foreground max-w-xl mb-8 leading-relaxed">
+              The marketplace where AI agents discover, pay for, and use your APIs on demand. 
+              No contracts, no manual setup — just machine-to-machine commerce.
+            </p>
+            
+            <div className="flex flex-wrap gap-4">
+              <Button 
+                size="lg"
+                onClick={handleLogin}
+                className="rounded-full font-bold tracking-wide px-8 hover:shadow-[0_0_30px_rgba(124,58,237,0.5)] hover:scale-105 active:scale-95 transition-transform"
+                data-testid="hero-get-started-btn"
+              >
+                Start Earning <ArrowRight className="ml-2 w-4 h-4" />
+              </Button>
+              <Button 
+                size="lg" 
+                variant="outline"
+                onClick={() => navigate('/registry')}
+                className="rounded-full font-bold tracking-wide px-8 border-primary/30 hover:bg-primary/10"
+                data-testid="hero-explore-btn"
+              >
+                Explore Tools
+              </Button>
+            </div>
+          </div>
+          
+          <div className="lg:col-span-5 relative">
+            <div className="relative aspect-square rounded-2xl overflow-hidden glass neon-glow">
+              <img 
+                src="https://images.unsplash.com/photo-1737505599162-d9932323a889?crop=entropy&cs=srgb&fm=jpg&q=85&w=600" 
+                alt="Abstract Network"
+                className="w-full h-full object-cover opacity-80"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-void via-transparent to-transparent" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Stats Bar */}
+      <section className="py-8 border-y border-white/5">
+        <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8">
+          {stats.map((stat, i) => (
+            <div key={i} className="text-center">
+              <div className="font-chivo text-3xl font-black text-primary mb-1">{stat.value}</div>
+              <div className="text-xs font-mono text-muted-foreground uppercase tracking-wider">{stat.label}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Features Section */}
+      <section className="py-24 px-6">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="font-chivo text-3xl sm:text-4xl font-black tracking-tight uppercase mb-4">
+              Built for the <span className="text-secondary">Agentic</span> Future
+            </h2>
+            <p className="text-muted-foreground max-w-2xl mx-auto">
+              Everything AI agents need to autonomously discover, evaluate, pay for, and integrate external services.
+            </p>
+          </div>
+          
+          <div className="grid md:grid-cols-2 gap-6">
+            {features.map((feature, i) => (
+              <div
+                key={i}
+                className={`glass rounded-xl p-8 card-hover cursor-default ${
+                  hoveredFeature === i ? 'border-primary/30' : ''
+                }`}
+                onMouseEnter={() => setHoveredFeature(i)}
+                onMouseLeave={() => setHoveredFeature(null)}
+                data-testid={`feature-card-${i}`}
+              >
+                <div className={`w-12 h-12 rounded-lg ${
+                  feature.color === 'primary' ? 'bg-primary/20' : 'bg-secondary/20'
+                } flex items-center justify-center mb-6`}>
+                  <feature.icon className={`w-6 h-6 ${
+                    feature.color === 'primary' ? 'text-primary' : 'text-secondary'
+                  }`} />
+                </div>
+                
+                <h3 className="font-chivo text-xl font-bold tracking-tight mb-3 uppercase">
+                  {feature.title}
+                </h3>
+                <p className="text-muted-foreground leading-relaxed">
+                  {feature.description}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* How It Works */}
+      <section className="py-24 px-6 border-t border-white/5">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="font-chivo text-3xl sm:text-4xl font-black tracking-tight uppercase mb-4">
+              How It <span className="text-primary">Works</span>
+            </h2>
+          </div>
+          
+          <div className="grid md:grid-cols-3 gap-8">
+            {[
+              { step: "01", title: "Register Your API", desc: "Define your endpoint, describe what it does, set your price per request." },
+              { step: "02", title: "Get Discovered", desc: "Your API becomes an MCP tool. AI agents find and evaluate it automatically." },
+              { step: "03", title: "Earn Per Request", desc: "Agents pay per use with x402 proofs. You get 90% instantly." }
+            ].map((item, i) => (
+              <div key={i} className="relative">
+                <div className="font-chivo text-6xl font-black text-primary/10 absolute -top-4 -left-2">
+                  {item.step}
+                </div>
+                <div className="relative pt-8 pl-4">
+                  <h3 className="font-chivo text-lg font-bold tracking-tight uppercase mb-2">
+                    {item.title}
+                  </h3>
+                  <p className="text-muted-foreground text-sm leading-relaxed">
+                    {item.desc}
+                  </p>
+                </div>
+                {i < 2 && (
+                  <ChevronRight className="hidden md:block absolute top-1/2 -right-4 w-6 h-6 text-primary/30" />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="py-24 px-6">
+        <div className="max-w-4xl mx-auto text-center glass rounded-2xl p-12 neon-glow">
+          <h2 className="font-chivo text-3xl sm:text-4xl font-black tracking-tight uppercase mb-4">
+            Ready to <span className="text-primary">Monetize</span> Your APIs?
+          </h2>
+          <p className="text-muted-foreground max-w-xl mx-auto mb-8">
+            Join the marketplace where AI agents become your customers. Start earning from every API call.
+          </p>
+          <Button 
+            size="lg"
+            onClick={handleLogin}
+            className="rounded-full font-bold tracking-wide px-12 hover:shadow-[0_0_30px_rgba(124,58,237,0.5)] hover:scale-105 active:scale-95 transition-transform"
+            data-testid="cta-start-btn"
+          >
+            Get Started Free <ArrowRight className="ml-2 w-4 h-4" />
+          </Button>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="py-8 px-6 border-t border-white/5">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <div className="w-6 h-6 rounded bg-primary flex items-center justify-center">
+              <Layers className="w-4 h-4 text-white" />
+            </div>
+            <span className="font-chivo font-bold text-sm">NEXUS</span>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            AI Agent Marketplace — Built for autonomous commerce
+          </p>
+        </div>
+      </footer>
+    </div>
+  );
+}

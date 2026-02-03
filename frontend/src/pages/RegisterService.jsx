@@ -1,0 +1,376 @@
+import { useState, useEffect } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { Button } from "../components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../components/ui/card";
+import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
+import { Textarea } from "../components/ui/textarea";
+import { 
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../components/ui/select";
+import { 
+  Layers, 
+  ArrowLeft,
+  Save,
+  Code2,
+  DollarSign,
+  FileJson,
+  Tag
+} from "lucide-react";
+import { toast } from "sonner";
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
+
+const CATEGORIES = [
+  { value: "general", label: "General" },
+  { value: "ai", label: "AI & ML" },
+  { value: "data", label: "Data Processing" },
+  { value: "utility", label: "Utility" },
+  { value: "finance", label: "Finance" },
+  { value: "communication", label: "Communication" },
+  { value: "search", label: "Search & Discovery" },
+];
+
+export default function RegisterService() {
+  const navigate = useNavigate();
+  const { serviceId } = useParams();
+  const isEditing = Boolean(serviceId);
+
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({
+    name: "",
+    description: "",
+    endpoint_url: "",
+    input_schema: "{}",
+    output_schema: "{}",
+    price_per_request: 1,
+    category: "general",
+    tags: ""
+  });
+
+  useEffect(() => {
+    if (isEditing) {
+      fetchService();
+    }
+  }, [serviceId]);
+
+  const fetchService = async () => {
+    try {
+      const res = await fetch(`${API}/services/${serviceId}`, { credentials: "include" });
+      if (res.ok) {
+        const data = await res.json();
+        setFormData({
+          name: data.name,
+          description: data.description,
+          endpoint_url: data.endpoint_url,
+          input_schema: JSON.stringify(data.input_schema, null, 2),
+          output_schema: JSON.stringify(data.output_schema, null, 2),
+          price_per_request: data.price_per_request,
+          category: data.category,
+          tags: data.tags?.join(", ") || ""
+        });
+      }
+    } catch (error) {
+      toast.error("Failed to load service");
+      navigate("/services");
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      // Validate JSON schemas
+      let inputSchema, outputSchema;
+      try {
+        inputSchema = JSON.parse(formData.input_schema);
+        outputSchema = JSON.parse(formData.output_schema);
+      } catch {
+        toast.error("Invalid JSON in schema fields");
+        setLoading(false);
+        return;
+      }
+
+      const payload = {
+        name: formData.name,
+        description: formData.description,
+        endpoint_url: formData.endpoint_url,
+        input_schema: inputSchema,
+        output_schema: outputSchema,
+        price_per_request: parseFloat(formData.price_per_request),
+        category: formData.category,
+        tags: formData.tags.split(",").map(t => t.trim()).filter(Boolean)
+      };
+
+      const url = isEditing ? `${API}/services/${serviceId}` : `${API}/services/`;
+      const method = isEditing ? "PUT" : "POST";
+
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        toast.success(isEditing ? "Service updated!" : "Service registered!");
+        navigate("/services");
+      } else {
+        const error = await res.json();
+        toast.error(error.detail || "Failed to save service");
+      }
+    } catch (error) {
+      toast.error("An error occurred");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-void grid-bg">
+      {/* Simple Header */}
+      <header className="fixed top-0 left-0 right-0 z-50 glass">
+        <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Button 
+              variant="ghost" 
+              size="icon"
+              onClick={() => navigate("/services")}
+              data-testid="back-btn"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+                <Layers className="w-5 h-5 text-white" />
+              </div>
+              <span className="font-chivo font-bold text-lg tracking-tight">NEXUS</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="pt-24 pb-12 px-6">
+        <div className="max-w-4xl mx-auto">
+          <div className="mb-8">
+            <h1 className="font-chivo text-2xl font-bold tracking-tight uppercase mb-2">
+              {isEditing ? "Edit Service" : "Register New Service"}
+            </h1>
+            <p className="text-muted-foreground">
+              {isEditing 
+                ? "Update your API service details" 
+                : "Register your API to make it available to AI agents"
+              }
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Basic Info */}
+            <Card className="glass border-white/5">
+              <CardHeader>
+                <CardTitle className="font-chivo text-lg uppercase tracking-tight flex items-center gap-2">
+                  <Code2 className="w-5 h-5 text-primary" />
+                  Basic Information
+                </CardTitle>
+                <CardDescription>
+                  Describe your API service
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="name">Service Name</Label>
+                  <Input
+                    id="name"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    placeholder="e.g., Weather Data API"
+                    required
+                    className="terminal-input bg-black/30 border-white/10 focus:border-primary"
+                    data-testid="input-name"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="description">Description</Label>
+                  <Textarea
+                    id="description"
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    placeholder="Describe what your API does in plain language. AI agents will use this to understand your service."
+                    required
+                    rows={4}
+                    className="bg-black/30 border-white/10 focus:border-primary resize-none"
+                    data-testid="input-description"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="endpoint">API Endpoint URL</Label>
+                  <Input
+                    id="endpoint"
+                    type="url"
+                    value={formData.endpoint_url}
+                    onChange={(e) => setFormData({ ...formData, endpoint_url: e.target.value })}
+                    placeholder="https://api.example.com/v1/endpoint"
+                    required
+                    className="terminal-input font-mono text-sm bg-black/30 border-white/10 focus:border-primary"
+                    data-testid="input-endpoint"
+                  />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Schema Definition */}
+            <Card className="glass border-white/5">
+              <CardHeader>
+                <CardTitle className="font-chivo text-lg uppercase tracking-tight flex items-center gap-2">
+                  <FileJson className="w-5 h-5 text-secondary" />
+                  Input/Output Schema
+                </CardTitle>
+                <CardDescription>
+                  Define the expected input and output format in JSON
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="input_schema">Input Schema (JSON)</Label>
+                  <Textarea
+                    id="input_schema"
+                    value={formData.input_schema}
+                    onChange={(e) => setFormData({ ...formData, input_schema: e.target.value })}
+                    placeholder='{"query": "string", "limit": "number"}'
+                    rows={6}
+                    className="font-mono text-sm bg-black/30 border-white/10 focus:border-primary resize-none"
+                    data-testid="input-schema"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Define parameters your API expects
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="output_schema">Output Schema (JSON)</Label>
+                  <Textarea
+                    id="output_schema"
+                    value={formData.output_schema}
+                    onChange={(e) => setFormData({ ...formData, output_schema: e.target.value })}
+                    placeholder='{"result": "object", "status": "string"}'
+                    rows={6}
+                    className="font-mono text-sm bg-black/30 border-white/10 focus:border-primary resize-none"
+                    data-testid="output-schema"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Define what your API returns
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Pricing & Category */}
+            <Card className="glass border-white/5">
+              <CardHeader>
+                <CardTitle className="font-chivo text-lg uppercase tracking-tight flex items-center gap-2">
+                  <DollarSign className="w-5 h-5 text-green-500" />
+                  Pricing & Category
+                </CardTitle>
+                <CardDescription>
+                  Set your price and categorize your service
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="price">Price per Request (credits)</Label>
+                    <Input
+                      id="price"
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      value={formData.price_per_request}
+                      onChange={(e) => setFormData({ ...formData, price_per_request: e.target.value })}
+                      required
+                      className="terminal-input font-mono bg-black/30 border-white/10 focus:border-primary"
+                      data-testid="input-price"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      You receive 90% ({(parseFloat(formData.price_per_request || 0) * 0.9).toFixed(2)} credits per request)
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="category">Category</Label>
+                    <Select
+                      value={formData.category}
+                      onValueChange={(value) => setFormData({ ...formData, category: value })}
+                    >
+                      <SelectTrigger 
+                        className="bg-black/30 border-white/10"
+                        data-testid="select-category"
+                      >
+                        <SelectValue placeholder="Select category" />
+                      </SelectTrigger>
+                      <SelectContent className="glass border-white/10">
+                        {CATEGORIES.map((cat) => (
+                          <SelectItem key={cat.value} value={cat.value}>
+                            {cat.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="tags" className="flex items-center gap-2">
+                    <Tag className="w-4 h-4" />
+                    Tags
+                  </Label>
+                  <Input
+                    id="tags"
+                    value={formData.tags}
+                    onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
+                    placeholder="weather, api, realtime (comma separated)"
+                    className="terminal-input bg-black/30 border-white/10 focus:border-primary"
+                    data-testid="input-tags"
+                  />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Submit */}
+            <div className="flex justify-end gap-4">
+              <Button 
+                type="button"
+                variant="outline"
+                onClick={() => navigate("/services")}
+                className="rounded-full"
+              >
+                Cancel
+              </Button>
+              <Button 
+                type="submit"
+                disabled={loading}
+                className="rounded-full font-bold tracking-wide hover:shadow-[0_0_20px_rgba(124,58,237,0.5)] hover:scale-105 active:scale-95 transition-transform"
+                data-testid="submit-service-btn"
+              >
+                {loading ? (
+                  <div className="spinner w-4 h-4 mr-2" />
+                ) : (
+                  <Save className="w-4 h-4 mr-2" />
+                )}
+                {isEditing ? "Update Service" : "Register Service"}
+              </Button>
+            </div>
+          </form>
+        </div>
+      </main>
+    </div>
+  );
+}

@@ -42,6 +42,13 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] Transaction logging with fee split
 - [x] Dark theme "Obsidian Neon" design
 
+## What's Been Implemented (Feb 4, 2026)
+- [x] GPT-5.2 integration for smart API description parsing
+- [x] AI Auto-Fill: Parse description to generate tags, category, schemas, pricing
+- [x] AI Enhance: Improve individual fields (name, description, tags)
+- [x] AI Generate Schema: Create input/output schemas from natural language
+- [x] Updated Register Service page with AI assistant buttons
+
 ## API Endpoints
 ### Public
 - `GET /api/mcp/tools` - List all MCP tools

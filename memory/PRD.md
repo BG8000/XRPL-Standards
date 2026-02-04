@@ -80,9 +80,9 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 
 ### P1 - Next Phase
 - [ ] Real payment integration (Stripe/crypto)
-- [ ] GPT-5.2 for smart description parsing
 - [ ] Rate limiting and API key management
 - [ ] Webhook notifications for providers
+- [ ] Service analytics charts
 
 ### P2 - Future
 - [ ] Service analytics charts

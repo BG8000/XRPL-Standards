@@ -13,8 +13,12 @@ from typing import List, Optional, Any, Dict
 from datetime import datetime, timezone, timedelta
 import json
 
+# Load environment variables first
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
+
+# Import LLM integration after loading env
+from emergentintegrations.llm.chat import LlmChat, UserMessage
 
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
@@ -35,6 +39,7 @@ services_router = APIRouter(prefix="/services", tags=["Services"])
 mcp_router = APIRouter(prefix="/mcp", tags=["MCP Gateway"])
 admin_router = APIRouter(prefix="/admin", tags=["Admin"])
 agent_router = APIRouter(prefix="/agent", tags=["Agent API"])
+ai_router = APIRouter(prefix="/ai", tags=["AI Assistant"])
 
 # Configure logging
 logging.basicConfig(

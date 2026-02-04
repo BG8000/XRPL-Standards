@@ -597,6 +597,18 @@ async def toggle_service_status(service_id: str, request: Request):
         {"$set": {"status": new_status}}
     )
     
+    # Trigger webhook for status change
+    await trigger_webhooks(
+        provider_id=user.user_id,
+        event_type="service.status_changed",
+        payload={
+            "service_id": service_id,
+            "service_name": service["name"],
+            "old_status": service["status"],
+            "new_status": new_status
+        }
+    )
+    
     return {"status": new_status}
 
 # ============ MCP GATEWAY ROUTES ============

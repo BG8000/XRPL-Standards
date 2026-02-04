@@ -164,6 +164,7 @@ export default function RegisterService() {
         toast.success(`${field} enhanced!`);
       }
     } catch (error) {
+      console.error("Enhancement error:", error);
       toast.error("Enhancement failed");
     } finally {
       setAiLoading(false);
@@ -190,20 +191,22 @@ export default function RegisterService() {
 
       if (res.ok) {
         const data = await res.json();
+        const schemaStr = data.schema && typeof data.schema === 'object' 
+          ? JSON.stringify(data.schema, null, 2)
+          : '{}';
+          
         if (schemaType === "input") {
-          setFormData(prev => ({ 
-            ...prev, 
-            input_schema: JSON.stringify(data.schema, null, 2) 
-          }));
+          setFormData(prev => ({ ...prev, input_schema: schemaStr }));
         } else {
-          setFormData(prev => ({ 
-            ...prev, 
-            output_schema: JSON.stringify(data.schema, null, 2) 
-          }));
+          setFormData(prev => ({ ...prev, output_schema: schemaStr }));
         }
         toast.success(`${schemaType} schema generated!`);
+      } else {
+        const error = await res.json();
+        toast.error(error.detail || "Schema generation failed");
       }
     } catch (error) {
+      console.error("Schema generation error:", error);
       toast.error("Schema generation failed");
     } finally {
       setAiLoading(false);

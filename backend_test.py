@@ -359,6 +359,12 @@ class AIMarketplaceAPITester:
         print("\n⚡ Testing MCP Execution...")
         self.test_mcp_execute()
 
+        # Test AI endpoints
+        print("\n🤖 Testing AI Assistant Endpoints...")
+        self.test_ai_parse_description()
+        self.test_ai_enhance_text()
+        self.test_ai_generate_schema()
+
         # Print summary
         print("\n" + "=" * 60)
         print(f"📊 Test Summary: {self.tests_passed}/{self.tests_run} tests passed")

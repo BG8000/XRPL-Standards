@@ -58,6 +58,11 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - `POST /api/agent/generate-proof` - Generate payment proof
 - `POST /api/mcp/execute` - Execute tool with payment
 
+### AI Assistant (GPT-5.2)
+- `POST /api/ai/parse-description` - Parse description, return enhanced metadata
+- `POST /api/ai/enhance-text` - Enhance specific field (name, description, tags)
+- `POST /api/ai/generate-schema` - Generate input/output schema from description
+
 ### Protected (Requires Auth)
 - `POST /api/services/` - Create service
 - `GET /api/services/my` - Get provider's services

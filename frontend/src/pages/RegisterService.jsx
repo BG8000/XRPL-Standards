@@ -105,21 +105,32 @@ export default function RegisterService() {
 
       if (res.ok) {
         const data = await res.json();
-        setFormData(prev => ({
-          ...prev,
-          description: data.enhanced_description || prev.description,
-          tags: data.suggested_tags?.join(", ") || prev.tags,
-          category: data.suggested_category || prev.category,
-          input_schema: JSON.stringify(data.input_schema, null, 2) || prev.input_schema,
-          output_schema: JSON.stringify(data.output_schema, null, 2) || prev.output_schema,
-          price_per_request: data.suggested_price || prev.price_per_request
-        }));
+        
+        // Update form with AI-generated data
+        const newFormData = {
+          ...formData,
+          description: data.enhanced_description || formData.description,
+          tags: Array.isArray(data.suggested_tags) ? data.suggested_tags.join(", ") : formData.tags,
+          category: data.suggested_category || formData.category,
+          price_per_request: data.suggested_price || formData.price_per_request
+        };
+        
+        // Handle schemas - ensure they're properly stringified
+        if (data.input_schema && typeof data.input_schema === 'object') {
+          newFormData.input_schema = JSON.stringify(data.input_schema, null, 2);
+        }
+        if (data.output_schema && typeof data.output_schema === 'object') {
+          newFormData.output_schema = JSON.stringify(data.output_schema, null, 2);
+        }
+        
+        setFormData(newFormData);
         toast.success("AI enhanced your service details!");
       } else {
         const error = await res.json();
         toast.error(error.detail || "AI parsing failed");
       }
     } catch (error) {
+      console.error("AI Parse error:", error);
       toast.error("Failed to connect to AI service");
     } finally {
       setAiLoading(false);

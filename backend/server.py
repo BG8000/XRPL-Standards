@@ -1152,6 +1152,223 @@ Keep it practical and relevant to the API's purpose."""
         logger.error(f"AI schema error: {e}")
         raise HTTPException(status_code=500, detail=f"AI service error: {str(e)}")
 
+# ============ WEBHOOK ROUTES ============
+
+@webhook_router.get("/events")
+async def list_webhook_events():
+    """List available webhook event types"""
+    return {
+        "events": WEBHOOK_EVENTS,
+        "descriptions": {
+            "service.called": "Triggered when an agent calls your service",
+            "payment.received": "Triggered when payment is processed for your service",
+            "service.status_changed": "Triggered when service status changes (active/inactive)",
+            "daily.summary": "Daily summary of service usage and revenue"
+        }
+    }
+
+@webhook_router.post("/", response_model=dict)
+async def create_webhook(webhook: WebhookCreate, request: Request):
+    """Create a new webhook endpoint"""
+    user = await require_auth(request)
+    
+    # Validate events
+    invalid_events = [e for e in webhook.events if e not in WEBHOOK_EVENTS]
+    if invalid_events:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Invalid events: {invalid_events}. Valid events: {WEBHOOK_EVENTS}"
+        )
+    
+    # Validate URL
+    if not webhook.url.startswith(("http://", "https://")):
+        raise HTTPException(status_code=400, detail="Invalid webhook URL")
+    
+    webhook_id = f"wh_{uuid.uuid4().hex[:12]}"
+    secret = webhook.secret or generate_webhook_secret()
+    
+    webhook_doc = {
+        "webhook_id": webhook_id,
+        "provider_id": user.user_id,
+        "url": webhook.url,
+        "events": webhook.events,
+        "secret": secret,
+        "is_active": webhook.is_active,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.webhooks.insert_one(webhook_doc)
+    
+    # Return without _id
+    if "_id" in webhook_doc:
+        del webhook_doc["_id"]
+    
+    return webhook_doc
+
+@webhook_router.get("/", response_model=List[dict])
+async def list_webhooks(request: Request):
+    """List all webhooks for the current user"""
+    user = await require_auth(request)
+    
+    webhooks = await db.webhooks.find(
+        {"provider_id": user.user_id},
+        {"_id": 0}
+    ).to_list(100)
+    
+    # Don't expose full secrets
+    for wh in webhooks:
+        wh["secret"] = wh["secret"][:10] + "..." if wh.get("secret") else None
+    
+    return webhooks
+
+@webhook_router.get("/{webhook_id}", response_model=dict)
+async def get_webhook(webhook_id: str, request: Request):
+    """Get a specific webhook"""
+    user = await require_auth(request)
+    
+    webhook = await db.webhooks.find_one(
+        {"webhook_id": webhook_id, "provider_id": user.user_id},
+        {"_id": 0}
+    )
+    
+    if not webhook:
+        raise HTTPException(status_code=404, detail="Webhook not found")
+    
+    # Don't expose full secret
+    webhook["secret"] = webhook["secret"][:10] + "..." if webhook.get("secret") else None
+    
+    return webhook
+
+@webhook_router.put("/{webhook_id}", response_model=dict)
+async def update_webhook(webhook_id: str, update: WebhookUpdate, request: Request):
+    """Update a webhook"""
+    user = await require_auth(request)
+    
+    webhook = await db.webhooks.find_one(
+        {"webhook_id": webhook_id, "provider_id": user.user_id},
+        {"_id": 0}
+    )
+    
+    if not webhook:
+        raise HTTPException(status_code=404, detail="Webhook not found")
+    
+    update_data = {}
+    if update.url is not None:
+        if not update.url.startswith(("http://", "https://")):
+            raise HTTPException(status_code=400, detail="Invalid webhook URL")
+        update_data["url"] = update.url
+    if update.events is not None:
+        invalid_events = [e for e in update.events if e not in WEBHOOK_EVENTS]
+        if invalid_events:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid events: {invalid_events}"
+            )
+        update_data["events"] = update.events
+    if update.is_active is not None:
+        update_data["is_active"] = update.is_active
+    
+    if update_data:
+        await db.webhooks.update_one(
+            {"webhook_id": webhook_id},
+            {"$set": update_data}
+        )
+    
+    updated = await db.webhooks.find_one({"webhook_id": webhook_id}, {"_id": 0})
+    updated["secret"] = updated["secret"][:10] + "..." if updated.get("secret") else None
+    
+    return updated
+
+@webhook_router.delete("/{webhook_id}")
+async def delete_webhook(webhook_id: str, request: Request):
+    """Delete a webhook"""
+    user = await require_auth(request)
+    
+    result = await db.webhooks.delete_one({
+        "webhook_id": webhook_id,
+        "provider_id": user.user_id
+    })
+    
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Webhook not found")
+    
+    return {"message": "Webhook deleted"}
+
+@webhook_router.post("/{webhook_id}/test")
+async def test_webhook(webhook_id: str, request: Request):
+    """Send a test webhook notification"""
+    user = await require_auth(request)
+    
+    webhook = await db.webhooks.find_one(
+        {"webhook_id": webhook_id, "provider_id": user.user_id},
+        {"_id": 0}
+    )
+    
+    if not webhook:
+        raise HTTPException(status_code=404, detail="Webhook not found")
+    
+    test_payload = {
+        "test": True,
+        "message": "This is a test webhook from NEXUS",
+        "webhook_id": webhook_id,
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+    
+    success = await send_webhook(webhook, "test", test_payload)
+    
+    return {
+        "success": success,
+        "message": "Test webhook sent" if success else "Test webhook failed"
+    }
+
+@webhook_router.get("/{webhook_id}/deliveries", response_model=List[dict])
+async def get_webhook_deliveries(
+    webhook_id: str, 
+    request: Request,
+    limit: int = 20,
+    skip: int = 0
+):
+    """Get delivery history for a webhook"""
+    user = await require_auth(request)
+    
+    # Verify ownership
+    webhook = await db.webhooks.find_one(
+        {"webhook_id": webhook_id, "provider_id": user.user_id},
+        {"_id": 0}
+    )
+    
+    if not webhook:
+        raise HTTPException(status_code=404, detail="Webhook not found")
+    
+    deliveries = await db.webhook_deliveries.find(
+        {"webhook_id": webhook_id},
+        {"_id": 0}
+    ).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
+    
+    return deliveries
+
+@webhook_router.post("/{webhook_id}/regenerate-secret")
+async def regenerate_webhook_secret(webhook_id: str, request: Request):
+    """Regenerate the webhook secret"""
+    user = await require_auth(request)
+    
+    webhook = await db.webhooks.find_one(
+        {"webhook_id": webhook_id, "provider_id": user.user_id},
+        {"_id": 0}
+    )
+    
+    if not webhook:
+        raise HTTPException(status_code=404, detail="Webhook not found")
+    
+    new_secret = generate_webhook_secret()
+    
+    await db.webhooks.update_one(
+        {"webhook_id": webhook_id},
+        {"$set": {"secret": new_secret}}
+    )
+    
+    return {"secret": new_secret}
+
 # Include routers
 api_router.include_router(auth_router)
 api_router.include_router(services_router)
@@ -1159,6 +1376,7 @@ api_router.include_router(mcp_router)
 api_router.include_router(admin_router)
 api_router.include_router(agent_router)
 api_router.include_router(ai_router)
+api_router.include_router(webhook_router)
 app.include_router(api_router)
 
 # CORS middleware

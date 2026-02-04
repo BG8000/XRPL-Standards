@@ -40,6 +40,7 @@ mcp_router = APIRouter(prefix="/mcp", tags=["MCP Gateway"])
 admin_router = APIRouter(prefix="/admin", tags=["Admin"])
 agent_router = APIRouter(prefix="/agent", tags=["Agent API"])
 ai_router = APIRouter(prefix="/ai", tags=["AI Assistant"])
+webhook_router = APIRouter(prefix="/webhooks", tags=["Webhooks"])
 
 # Configure logging
 logging.basicConfig(

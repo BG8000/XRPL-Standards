@@ -733,6 +733,35 @@ async def execute_tool(tool_request: MCPToolRequest):
         "processed_at": datetime.now(timezone.utc).isoformat()
     }
     
+    # Trigger webhooks for the provider
+    await trigger_webhooks(
+        provider_id=service["provider_id"],
+        event_type="service.called",
+        payload={
+            "transaction_id": transaction_id,
+            "service_id": service["service_id"],
+            "service_name": service["name"],
+            "agent_id": tool_request.agent_id,
+            "amount": total_amount,
+            "provider_amount": provider_amount,
+            "parameters": tool_request.parameters
+        }
+    )
+    
+    # Also trigger payment.received webhook
+    await trigger_webhooks(
+        provider_id=service["provider_id"],
+        event_type="payment.received",
+        payload={
+            "transaction_id": transaction_id,
+            "service_id": service["service_id"],
+            "service_name": service["name"],
+            "amount": total_amount,
+            "provider_amount": provider_amount,
+            "marketplace_fee": marketplace_fee
+        }
+    )
+    
     return MCPToolResponse(
         success=True,
         result=mock_result,

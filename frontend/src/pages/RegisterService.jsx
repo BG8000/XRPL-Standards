@@ -19,7 +19,10 @@ import {
   Code2,
   DollarSign,
   FileJson,
-  Tag
+  Tag,
+  Sparkles,
+  Wand2,
+  Loader2
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -42,6 +45,7 @@ export default function RegisterService() {
   const isEditing = Boolean(serviceId);
 
   const [loading, setLoading] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     description: "",
@@ -78,6 +82,120 @@ export default function RegisterService() {
     } catch (error) {
       toast.error("Failed to load service");
       navigate("/services");
+    }
+  };
+
+  const handleAIParse = async () => {
+    if (!formData.description.trim()) {
+      toast.error("Please enter a description first");
+      return;
+    }
+
+    setAiLoading(true);
+    try {
+      const res = await fetch(`${API}/ai/parse-description`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          description: formData.description,
+          name: formData.name || undefined
+        })
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        setFormData(prev => ({
+          ...prev,
+          description: data.enhanced_description || prev.description,
+          tags: data.suggested_tags?.join(", ") || prev.tags,
+          category: data.suggested_category || prev.category,
+          input_schema: JSON.stringify(data.input_schema, null, 2) || prev.input_schema,
+          output_schema: JSON.stringify(data.output_schema, null, 2) || prev.output_schema,
+          price_per_request: data.suggested_price || prev.price_per_request
+        }));
+        toast.success("AI enhanced your service details!");
+      } else {
+        const error = await res.json();
+        toast.error(error.detail || "AI parsing failed");
+      }
+    } catch (error) {
+      toast.error("Failed to connect to AI service");
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handleEnhanceField = async (field, text) => {
+    if (!text.trim()) return;
+
+    setAiLoading(true);
+    try {
+      const res = await fetch(`${API}/ai/enhance-text`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          text: text,
+          field_type: field
+        })
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        if (field === "tags") {
+          setFormData(prev => ({ ...prev, tags: data.enhanced }));
+        } else if (field === "description") {
+          setFormData(prev => ({ ...prev, description: data.enhanced }));
+        } else if (field === "name") {
+          setFormData(prev => ({ ...prev, name: data.enhanced }));
+        }
+        toast.success(`${field} enhanced!`);
+      }
+    } catch (error) {
+      toast.error("Enhancement failed");
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handleGenerateSchema = async (schemaType) => {
+    if (!formData.description.trim()) {
+      toast.error("Please enter a description first");
+      return;
+    }
+
+    setAiLoading(true);
+    try {
+      const res = await fetch(`${API}/ai/generate-schema`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          description: formData.description,
+          schema_type: schemaType
+        })
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        if (schemaType === "input") {
+          setFormData(prev => ({ 
+            ...prev, 
+            input_schema: JSON.stringify(data.schema, null, 2) 
+          }));
+        } else {
+          setFormData(prev => ({ 
+            ...prev, 
+            output_schema: JSON.stringify(data.schema, null, 2) 
+          }));
+        }
+        toast.success(`${schemaType} schema generated!`);
+      }
+    } catch (error) {
+      toast.error("Schema generation failed");
+    } finally {
+      setAiLoading(false);
     }
   };
 
@@ -153,6 +271,23 @@ export default function RegisterService() {
               <span className="font-chivo font-bold text-lg tracking-tight">NEXUS</span>
             </div>
           </div>
+          
+          {/* AI Assistant Button */}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleAIParse}
+            disabled={aiLoading || !formData.description.trim()}
+            className="rounded-full border-secondary/50 text-secondary hover:bg-secondary/10"
+            data-testid="ai-parse-all-btn"
+          >
+            {aiLoading ? (
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            ) : (
+              <Sparkles className="w-4 h-4 mr-2" />
+            )}
+            AI Auto-Fill
+          </Button>
         </div>
       </header>
 
@@ -166,7 +301,7 @@ export default function RegisterService() {
             <p className="text-muted-foreground">
               {isEditing 
                 ? "Update your API service details" 
-                : "Register your API to make it available to AI agents"
+                : "Register your API to make it available to AI agents. Use AI Auto-Fill to generate metadata from your description."
               }
             </p>
           </div>
@@ -180,12 +315,26 @@ export default function RegisterService() {
                   Basic Information
                 </CardTitle>
                 <CardDescription>
-                  Describe your API service
+                  Describe your API service. The AI will help enhance your description.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="name">Service Name</Label>
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="name">Service Name</Label>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleEnhanceField("name", formData.description)}
+                      disabled={aiLoading || !formData.description.trim()}
+                      className="text-xs text-secondary h-6"
+                      data-testid="ai-enhance-name-btn"
+                    >
+                      <Wand2 className="w-3 h-3 mr-1" />
+                      Suggest Name
+                    </Button>
+                  </div>
                   <Input
                     id="name"
                     value={formData.name}
@@ -198,17 +347,34 @@ export default function RegisterService() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="description">Description</Label>
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="description">Description</Label>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleEnhanceField("description", formData.description)}
+                      disabled={aiLoading || !formData.description.trim()}
+                      className="text-xs text-secondary h-6"
+                      data-testid="ai-enhance-desc-btn"
+                    >
+                      <Wand2 className="w-3 h-3 mr-1" />
+                      Enhance
+                    </Button>
+                  </div>
                   <Textarea
                     id="description"
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    placeholder="Describe what your API does in plain language. AI agents will use this to understand your service."
+                    placeholder="Describe what your API does in plain language. The AI will use this to generate tags, schemas, and pricing suggestions."
                     required
                     rows={4}
                     className="bg-black/30 border-white/10 focus:border-primary resize-none"
                     data-testid="input-description"
                   />
+                  <p className="text-xs text-muted-foreground">
+                    Tip: Write a detailed description, then click "AI Auto-Fill" to generate all fields automatically.
+                  </p>
                 </div>
 
                 <div className="space-y-2">
@@ -235,12 +401,26 @@ export default function RegisterService() {
                   Input/Output Schema
                 </CardTitle>
                 <CardDescription>
-                  Define the expected input and output format in JSON
+                  Define the expected input and output format. Use AI to generate schemas from your description.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="input_schema">Input Schema (JSON)</Label>
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="input_schema">Input Schema (JSON)</Label>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleGenerateSchema("input")}
+                      disabled={aiLoading || !formData.description.trim()}
+                      className="text-xs text-secondary h-6"
+                      data-testid="ai-gen-input-btn"
+                    >
+                      <Wand2 className="w-3 h-3 mr-1" />
+                      Generate
+                    </Button>
+                  </div>
                   <Textarea
                     id="input_schema"
                     value={formData.input_schema}
@@ -250,13 +430,24 @@ export default function RegisterService() {
                     className="font-mono text-sm bg-black/30 border-white/10 focus:border-primary resize-none"
                     data-testid="input-schema"
                   />
-                  <p className="text-xs text-muted-foreground">
-                    Define parameters your API expects
-                  </p>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="output_schema">Output Schema (JSON)</Label>
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="output_schema">Output Schema (JSON)</Label>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleGenerateSchema("output")}
+                      disabled={aiLoading || !formData.description.trim()}
+                      className="text-xs text-secondary h-6"
+                      data-testid="ai-gen-output-btn"
+                    >
+                      <Wand2 className="w-3 h-3 mr-1" />
+                      Generate
+                    </Button>
+                  </div>
                   <Textarea
                     id="output_schema"
                     value={formData.output_schema}
@@ -266,9 +457,6 @@ export default function RegisterService() {
                     className="font-mono text-sm bg-black/30 border-white/10 focus:border-primary resize-none"
                     data-testid="output-schema"
                   />
-                  <p className="text-xs text-muted-foreground">
-                    Define what your API returns
-                  </p>
                 </div>
               </CardContent>
             </Card>
@@ -281,7 +469,7 @@ export default function RegisterService() {
                   Pricing & Category
                 </CardTitle>
                 <CardDescription>
-                  Set your price and categorize your service
+                  Set your price and categorize your service. AI suggests pricing based on complexity.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -328,10 +516,24 @@ export default function RegisterService() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="tags" className="flex items-center gap-2">
-                    <Tag className="w-4 h-4" />
-                    Tags
-                  </Label>
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="tags" className="flex items-center gap-2">
+                      <Tag className="w-4 h-4" />
+                      Tags
+                    </Label>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleEnhanceField("tags", formData.description)}
+                      disabled={aiLoading || !formData.description.trim()}
+                      className="text-xs text-secondary h-6"
+                      data-testid="ai-gen-tags-btn"
+                    >
+                      <Wand2 className="w-3 h-3 mr-1" />
+                      Generate Tags
+                    </Button>
+                  </div>
                   <Input
                     id="tags"
                     value={formData.tags}
@@ -361,7 +563,7 @@ export default function RegisterService() {
                 data-testid="submit-service-btn"
               >
                 {loading ? (
-                  <div className="spinner w-4 h-4 mr-2" />
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                 ) : (
                   <Save className="w-4 h-4 mr-2" />
                 )}

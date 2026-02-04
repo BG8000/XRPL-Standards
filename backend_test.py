@@ -241,6 +241,89 @@ class AIMarketplaceAPITester:
         success, response = self.run_test("MCP Tool Execute", "POST", "mcp/execute", 200, execute_data)
         return success, response
 
+    def test_ai_parse_description(self):
+        """Test AI parse description endpoint"""
+        parse_data = {
+            "description": "A weather API that provides current weather conditions and forecasts for any location worldwide. Supports temperature, humidity, wind speed, and precipitation data.",
+            "name": "Weather API"
+        }
+        
+        success, response = self.run_test("AI Parse Description", "POST", "ai/parse-description", 200, parse_data)
+        
+        if success:
+            # Verify response structure
+            expected_fields = ["enhanced_description", "suggested_tags", "suggested_category", "input_schema", "output_schema", "suggested_price"]
+            missing_fields = [field for field in expected_fields if field not in response]
+            
+            if missing_fields:
+                self.log_test("AI Parse Response Structure", False, f"Missing fields: {missing_fields}")
+                return False, response
+            else:
+                self.log_test("AI Parse Response Structure", True)
+                print(f"   Enhanced Description: {response.get('enhanced_description', '')[:100]}...")
+                print(f"   Suggested Tags: {response.get('suggested_tags', [])}")
+                print(f"   Suggested Category: {response.get('suggested_category', '')}")
+                print(f"   Suggested Price: {response.get('suggested_price', 0)}")
+        
+        return success, response
+
+    def test_ai_enhance_text(self):
+        """Test AI enhance text endpoint"""
+        # Test description enhancement
+        enhance_data = {
+            "text": "This API gets weather data",
+            "field_type": "description"
+        }
+        
+        success, response = self.run_test("AI Enhance Description", "POST", "ai/enhance-text", 200, enhance_data)
+        
+        if success and "enhanced" in response:
+            print(f"   Enhanced text: {response['enhanced'][:100]}...")
+            
+        # Test name enhancement
+        name_data = {
+            "text": "weather api service",
+            "field_type": "name"
+        }
+        
+        success2, response2 = self.run_test("AI Enhance Name", "POST", "ai/enhance-text", 200, name_data)
+        
+        # Test tags enhancement
+        tags_data = {
+            "text": "A comprehensive weather forecasting service",
+            "field_type": "tags"
+        }
+        
+        success3, response3 = self.run_test("AI Enhance Tags", "POST", "ai/enhance-text", 200, tags_data)
+        
+        return success and success2 and success3, response
+
+    def test_ai_generate_schema(self):
+        """Test AI generate schema endpoint"""
+        # Test input schema generation
+        input_schema_data = {
+            "description": "A weather API that takes a city name and returns current weather conditions",
+            "schema_type": "input"
+        }
+        
+        success, response = self.run_test("AI Generate Input Schema", "POST", "ai/generate-schema", 200, input_schema_data)
+        
+        if success and "schema" in response:
+            print(f"   Generated input schema: {json.dumps(response['schema'], indent=2)}")
+            
+        # Test output schema generation
+        output_schema_data = {
+            "description": "A weather API that returns temperature, humidity, wind speed and weather conditions",
+            "schema_type": "output"
+        }
+        
+        success2, response2 = self.run_test("AI Generate Output Schema", "POST", "ai/generate-schema", 200, output_schema_data)
+        
+        if success2 and "schema" in response2:
+            print(f"   Generated output schema: {json.dumps(response2['schema'], indent=2)}")
+        
+        return success and success2, response
+
     def run_all_tests(self):
         """Run all API tests"""
         print("🚀 Starting AI Marketplace API Tests")

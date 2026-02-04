@@ -271,6 +271,114 @@ def verify_payment_proof(proof_str: str, expected_amount: float) -> tuple[bool, 
         logger.error(f"Payment proof verification failed: {e}")
         return False, None
 
+# ============ WEBHOOK HELPER FUNCTIONS ============
+
+import hashlib
+import hmac
+
+def generate_webhook_secret() -> str:
+    """Generate a secure webhook secret"""
+    return f"whsec_{uuid.uuid4().hex}"
+
+def generate_webhook_signature(payload: str, secret: str) -> str:
+    """Generate HMAC signature for webhook payload"""
+    return hmac.new(
+        secret.encode('utf-8'),
+        payload.encode('utf-8'),
+        hashlib.sha256
+    ).hexdigest()
+
+async def send_webhook(webhook: dict, event_type: str, payload: dict):
+    """Send webhook notification to provider"""
+    delivery_id = f"del_{uuid.uuid4().hex[:16]}"
+    
+    # Create delivery record
+    delivery_doc = {
+        "delivery_id": delivery_id,
+        "webhook_id": webhook["webhook_id"],
+        "provider_id": webhook["provider_id"],
+        "event_type": event_type,
+        "payload": payload,
+        "status": "pending",
+        "attempts": 0,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.webhook_deliveries.insert_one(delivery_doc)
+    
+    # Prepare the webhook payload
+    webhook_payload = {
+        "event": event_type,
+        "delivery_id": delivery_id,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "data": payload
+    }
+    payload_str = json.dumps(webhook_payload)
+    
+    # Generate signature
+    signature = generate_webhook_signature(payload_str, webhook["secret"])
+    
+    headers = {
+        "Content-Type": "application/json",
+        "X-Webhook-Signature": signature,
+        "X-Webhook-Event": event_type,
+        "X-Webhook-Delivery-Id": delivery_id
+    }
+    
+    # Send the webhook with retries
+    max_attempts = 3
+    for attempt in range(1, max_attempts + 1):
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client_http:
+                response = await client_http.post(
+                    webhook["url"],
+                    content=payload_str,
+                    headers=headers
+                )
+                
+                # Update delivery record
+                await db.webhook_deliveries.update_one(
+                    {"delivery_id": delivery_id},
+                    {"$set": {
+                        "status": "success" if response.status_code < 400 else "failed",
+                        "response_code": response.status_code,
+                        "response_body": response.text[:500] if response.text else None,
+                        "attempts": attempt,
+                        "delivered_at": datetime.now(timezone.utc).isoformat()
+                    }}
+                )
+                
+                if response.status_code < 400:
+                    logger.info(f"Webhook delivered: {delivery_id} to {webhook['url']}")
+                    return True
+                    
+        except Exception as e:
+            logger.error(f"Webhook delivery attempt {attempt} failed: {e}")
+            await db.webhook_deliveries.update_one(
+                {"delivery_id": delivery_id},
+                {"$set": {
+                    "status": "failed",
+                    "attempts": attempt,
+                    "response_body": str(e)[:500]
+                }}
+            )
+    
+    return False
+
+async def trigger_webhooks(provider_id: str, event_type: str, payload: dict):
+    """Trigger all active webhooks for a provider for a specific event"""
+    webhooks = await db.webhooks.find({
+        "provider_id": provider_id,
+        "is_active": True,
+        "events": event_type
+    }, {"_id": 0}).to_list(100)
+    
+    for webhook in webhooks:
+        # Fire and forget - don't block the main request
+        try:
+            await send_webhook(webhook, event_type, payload)
+        except Exception as e:
+            logger.error(f"Failed to send webhook {webhook['webhook_id']}: {e}")
+
 # ============ AUTH ROUTES ============
 
 @auth_router.post("/session")

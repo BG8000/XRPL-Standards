@@ -149,6 +149,14 @@ const AppRouter = () => {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/webhooks"
+        element={
+          <ProtectedRoute>
+            <WebhooksPage />
+          </ProtectedRoute>
+        }
+      />
       <Route path="/registry" element={<ToolRegistry />} />
     </Routes>
   );

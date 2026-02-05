@@ -9,6 +9,7 @@ import MyServices from "./pages/MyServices";
 import RegisterService from "./pages/RegisterService";
 import AdminDashboard from "./pages/AdminDashboard";
 import ToolRegistry from "./pages/ToolRegistry";
+import WebhooksPage from "./pages/WebhooksPage";
 
 // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;

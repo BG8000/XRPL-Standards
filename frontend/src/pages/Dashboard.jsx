@@ -78,6 +78,7 @@ export default function Dashboard() {
   const navItems = [
     { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard", active: true },
     { icon: Box, label: "My Services", path: "/services" },
+    { icon: Webhook, label: "Webhooks", path: "/webhooks" },
     { icon: Settings, label: "Admin", path: "/admin" },
   ];
 

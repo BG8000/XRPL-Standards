@@ -64,6 +64,7 @@ export default function AdminDashboard() {
   const navItems = [
     { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
     { icon: Box, label: "My Services", path: "/services" },
+    { icon: Webhook, label: "Webhooks", path: "/webhooks" },
     { icon: Settings, label: "Admin", path: "/admin", active: true },
   ];
 

@@ -112,6 +112,7 @@ export default function MyServices() {
   const navItems = [
     { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
     { icon: Box, label: "My Services", path: "/services", active: true },
+    { icon: Webhook, label: "Webhooks", path: "/webhooks" },
     { icon: Settings, label: "Admin", path: "/admin" },
   ];
 

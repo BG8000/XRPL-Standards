@@ -86,6 +86,17 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - `GET /api/webhooks/{id}/deliveries` - Get delivery history
 - `POST /api/webhooks/{id}/regenerate-secret` - Regenerate secret
 
+### API Keys & Rate Limiting
+- `GET /api/apikeys/scopes/list` - List available API key scopes
+- `POST /api/apikeys/` - Create new API key
+- `GET /api/apikeys/` - List API keys for agent
+- `GET /api/apikeys/{id}` - Get API key details
+- `DELETE /api/apikeys/{id}` - Revoke API key
+- `PATCH /api/apikeys/{id}/deactivate` - Deactivate API key
+- `PATCH /api/apikeys/{id}/activate` - Reactivate API key
+- `GET /api/apikeys/rate-limits/{service_id}` - Get service rate limits
+- `GET /api/apikeys/rate-limits/{service_id}/usage/{agent_id}` - Get usage stats
+
 ### Protected (Requires Auth)
 - `POST /api/services/` - Create service
 - `GET /api/services/my` - Get provider's services

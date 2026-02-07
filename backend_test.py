@@ -412,6 +412,263 @@ class AIMarketplaceAPITester:
             
         return self.run_test("Webhook Delete", "DELETE", f"webhooks/{webhook_id}", 200)
 
+    # ============ API KEY MANAGEMENT TESTS ============
+
+    def test_api_key_scopes(self):
+        """Test GET /api/apikeys/scopes/list"""
+        success, response = self.run_test("API Key Scopes List", "GET", "apikeys/scopes/list", 200)
+        
+        if success:
+            expected_scopes = ["read", "execute", "manage"]
+            if "scopes" in response and all(scope in response["scopes"] for scope in expected_scopes):
+                print(f"   ✓ All expected scopes found: {response['scopes']}")
+                return True, response
+            else:
+                print(f"   ❌ Missing expected scopes. Got: {response.get('scopes', [])}")
+        
+        return False, {}
+
+    def test_create_api_key(self):
+        """Test POST /api/apikeys/"""
+        if not self.user_id:
+            self.log_test("Create API Key", False, "No user_id available")
+            return False, {}
+            
+        self.agent_id = f"agent_{self.user_id}"
+        
+        key_data = {
+            "name": f"Test Key {int(time.time())}",
+            "scopes": ["read", "execute"],
+            "agent_id": self.agent_id
+        }
+        
+        success, response = self.run_test("Create API Key", "POST", "apikeys/", 200, key_data)
+        
+        if success and "key_id" in response:
+            self.created_keys.append({
+                "key_id": response["key_id"],
+                "full_key": response.get("key"),
+                "name": key_data["name"]
+            })
+            print(f"   ✓ Created API key: {response['key_id']}")
+            
+            # Verify key starts with 'nxs_'
+            if response.get("key", "").startswith("nxs_"):
+                print("   ✓ API key has correct 'nxs_' prefix")
+                return True, response
+            else:
+                print(f"   ❌ API key doesn't have 'nxs_' prefix: {response.get('key', '')}")
+        
+        return False, {}
+
+    def test_list_api_keys(self):
+        """Test GET /api/apikeys/"""
+        if not self.agent_id:
+            self.log_test("List API Keys", False, "No agent_id available")
+            return False, {}
+            
+        success, response = self.run_test("List API Keys", "GET", f"apikeys/?agent_id={self.agent_id}", 200)
+        
+        if success and isinstance(response, list):
+            print(f"   ✓ Found {len(response)} API keys")
+            
+            # Check if our created key is in the list
+            if self.created_keys:
+                created_key_id = self.created_keys[0]["key_id"]
+                found = any(key.get("key_id") == created_key_id for key in response)
+                if found:
+                    print("   ✓ Created key found in list")
+                    return True, response
+                else:
+                    print("   ❌ Created key not found in list")
+            else:
+                return True, response  # No keys created yet, but list works
+        
+        return False, {}
+
+    def test_deactivate_api_key(self):
+        """Test PATCH /api/apikeys/{key_id}/deactivate"""
+        if not self.created_keys:
+            self.log_test("Deactivate API Key", False, "No API keys to deactivate")
+            return False, {}
+            
+        key_id = self.created_keys[0]["key_id"]
+        success, response = self.run_test("Deactivate API Key", "PATCH", f"apikeys/{key_id}/deactivate", 200)
+        
+        if success:
+            print(f"   ✓ Deactivated API key: {key_id}")
+            return True, response
+        
+        return False, {}
+
+    def test_activate_api_key(self):
+        """Test PATCH /api/apikeys/{key_id}/activate"""
+        if not self.created_keys:
+            self.log_test("Activate API Key", False, "No API keys to activate")
+            return False, {}
+            
+        key_id = self.created_keys[0]["key_id"]
+        success, response = self.run_test("Activate API Key", "PATCH", f"apikeys/{key_id}/activate", 200)
+        
+        if success:
+            print(f"   ✓ Activated API key: {key_id}")
+            return True, response
+        
+        return False, {}
+
+    def test_revoke_api_key(self):
+        """Test DELETE /api/apikeys/{key_id}"""
+        if not self.created_keys:
+            self.log_test("Revoke API Key", False, "No API keys to revoke")
+            return False, {}
+            
+        key_id = self.created_keys[0]["key_id"]
+        success, response = self.run_test("Revoke API Key", "DELETE", f"apikeys/{key_id}", 200)
+        
+        if success:
+            print(f"   ✓ Revoked API key: {key_id}")
+            return True, response
+        
+        return False, {}
+
+    # ============ RATE LIMITING TESTS ============
+
+    def test_create_service_with_rate_limits(self):
+        """Test service creation with rate_limits field"""
+        if not self.session_token:
+            self.log_test("Create Service with Rate Limits", False, "No auth token available")
+            return False, {}
+            
+        service_data = {
+            "name": f"Test Rate Limited Service {int(time.time())}",
+            "description": "A test service for rate limiting",
+            "endpoint_url": "https://api.example.com/test-rate-limit",
+            "input_schema": {"query": "string"},
+            "output_schema": {"result": "string"},
+            "price_per_request": 0.5,
+            "category": "utility",
+            "tags": ["test", "rate-limit"],
+            "rate_limits": {
+                "requests_per_minute": 30,
+                "requests_per_hour": 500,
+                "requests_per_day": 5000
+            }
+        }
+        
+        success, response = self.run_test("Create Service with Rate Limits", "POST", "services/", 200, service_data)
+        
+        if success and "service_id" in response:
+            self.created_services.append({
+                "service_id": response["service_id"],
+                "name": service_data["name"]
+            })
+            print(f"   ✓ Created service: {response['service_id']}")
+            
+            # Verify rate limits are included
+            if "rate_limits" in response:
+                rate_limits = response["rate_limits"]
+                if (rate_limits.get("requests_per_minute") == 30 and
+                    rate_limits.get("requests_per_hour") == 500 and
+                    rate_limits.get("requests_per_day") == 5000):
+                    print("   ✓ Rate limits correctly set")
+                    return True, response
+                else:
+                    print(f"   ❌ Rate limits incorrect: {rate_limits}")
+            else:
+                print("   ❌ Rate limits not found in response")
+        
+        return False, {}
+
+    def test_get_service_rate_limits(self):
+        """Test GET /api/apikeys/rate-limits/{service_id}"""
+        if not self.created_services:
+            self.log_test("Get Service Rate Limits", False, "No services to test rate limits")
+            return False, {}
+            
+        service_id = self.created_services[0]["service_id"]
+        success, response = self.run_test("Get Service Rate Limits", "GET", f"apikeys/rate-limits/{service_id}", 200)
+        
+        if success:
+            if "rate_limits" in response:
+                rate_limits = response["rate_limits"]
+                print(f"   ✓ Rate limits: {rate_limits}")
+                return True, response
+            else:
+                print("   ❌ Rate limits not found in response")
+        
+        return False, {}
+
+    def test_get_rate_limit_usage(self):
+        """Test GET /api/apikeys/rate-limits/{service_id}/usage/{agent_id}"""
+        if not self.created_services or not self.agent_id:
+            self.log_test("Get Rate Limit Usage", False, "No services or agent_id to test rate limit usage")
+            return False, {}
+            
+        service_id = self.created_services[0]["service_id"]
+        success, response = self.run_test("Get Rate Limit Usage", "GET", f"apikeys/rate-limits/{service_id}/usage/{self.agent_id}", 200)
+        
+        if success:
+            if "usage" in response or "message" in response:
+                print(f"   ✓ Usage data retrieved")
+                return True, response
+            else:
+                print("   ❌ Usage data not found in response")
+        
+        return False, {}
+
+    def test_mcp_execute_rate_limiting(self):
+        """Test rate limiting on /api/mcp/execute endpoint"""
+        if not self.created_services or not self.agent_id:
+            self.log_test("MCP Execute Rate Limiting", False, "No services or agent_id to test")
+            return False, {}
+        
+        # First, register an agent and get some balance
+        agent_data = {"agent_id": self.agent_id}
+        self.run_test("Register Agent for Rate Limit Test", "POST", "agent/register", 200, agent_data)
+        
+        # Generate payment proof
+        proof_data = {"agent_id": self.agent_id, "amount": 1.0}
+        success, proof_response = self.run_test("Generate Payment Proof for Rate Limit", "POST", "agent/generate-proof", 200, proof_data)
+        
+        if not success:
+            print("❌ Failed to generate payment proof")
+            return False, {}
+        
+        # Test MCP execute with rate limiting
+        service_id = self.created_services[0]["service_id"]
+        execute_data = {
+            "tool_name": service_id,
+            "parameters": {"test": "data"},
+            "payment_proof": proof_response.get("payment_proof", ""),
+            "agent_id": self.agent_id
+        }
+        
+        success, response = self.run_test("MCP Execute (Rate Limited)", "POST", "mcp/execute", 200, execute_data)
+        
+        if success:
+            print("   ✓ MCP execute successful (within rate limits)")
+            return True, response
+        
+        return False, {}
+
+    def cleanup_test_resources(self):
+        """Clean up created test resources"""
+        print("\n🧹 Cleaning up test resources...")
+        
+        # Clean up remaining API keys
+        for key in self.created_keys[1:]:  # Skip first one as it should be revoked
+            try:
+                self.run_test(f"Cleanup API Key {key['key_id']}", "DELETE", f"apikeys/{key['key_id']}", 200)
+            except:
+                pass
+        
+        # Clean up services
+        for service in self.created_services:
+            try:
+                self.run_test(f"Cleanup Service {service['service_id']}", "DELETE", f"services/{service['service_id']}", 200)
+            except:
+                pass
+
     def run_all_tests(self):
         """Run all API tests"""
         print("🚀 Starting AI Marketplace API Tests")

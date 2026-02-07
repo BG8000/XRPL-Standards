@@ -1208,10 +1208,23 @@ async def register_agent(request: Request):
     """Register a new agent and get starting credits"""
     body = await request.json()
     agent_id = body.get("agent_id", f"agent_{uuid.uuid4().hex[:12]}")
+    tier_name = body.get("tier", "sandbox")  # Default to sandbox tier
+    
+    # Validate tier
+    if tier_name not in SUBSCRIPTION_TIERS:
+        tier_name = "sandbox"
     
     existing = await db.agent_balances.find_one({"agent_id": agent_id}, {"_id": 0})
     if existing:
-        return {"agent_id": agent_id, "balance": existing["balance"], "message": "Agent already registered"}
+        # Get existing subscription info
+        subscription = await get_agent_subscription(agent_id)
+        tier = await get_tier_config(subscription["tier_name"])
+        return {
+            "agent_id": agent_id, 
+            "balance": existing["balance"], 
+            "tier": tier["display_name"],
+            "message": "Agent already registered"
+        }
     
     agent_doc = {
         "agent_id": agent_id,
@@ -1220,15 +1233,55 @@ async def register_agent(request: Request):
     }
     await db.agent_balances.insert_one(agent_doc)
     
-    return {"agent_id": agent_id, "balance": 100.0, "message": "Agent registered with 100 starting credits"}
+    # Initialize subscription with requested tier
+    now = datetime.now(timezone.utc)
+    subscription_doc = {
+        "agent_id": agent_id,
+        "tier_name": tier_name,
+        "daily_calls_used": 0,
+        "daily_spend_used": 0.0,
+        "daily_reset_at": (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0).isoformat(),
+        "created_at": now.isoformat()
+    }
+    await db.agent_subscriptions.insert_one(subscription_doc)
+    
+    tier = await get_tier_config(tier_name)
+    
+    return {
+        "agent_id": agent_id, 
+        "balance": 100.0, 
+        "tier": tier["display_name"],
+        "tier_limits": {
+            "daily_calls": tier["daily_call_limit"],
+            "daily_spend_cap": tier["daily_spend_cap"]
+        },
+        "message": f"Agent registered with 100 starting credits on {tier['display_name']} tier"
+    }
 
 @agent_router.get("/balance/{agent_id}")
 async def get_agent_balance(agent_id: str):
-    """Get agent balance"""
+    """Get agent balance and tier info"""
     agent = await db.agent_balances.find_one({"agent_id": agent_id}, {"_id": 0})
     if not agent:
         raise HTTPException(status_code=404, detail="Agent not found")
-    return {"agent_id": agent_id, "balance": agent["balance"]}
+    
+    # Get subscription info
+    subscription = await get_agent_subscription(agent_id)
+    tier = await get_tier_config(subscription["tier_name"])
+    
+    return {
+        "agent_id": agent_id, 
+        "balance": agent["balance"],
+        "tier": {
+            "name": subscription["tier_name"],
+            "display_name": tier["display_name"],
+            "daily_calls_used": subscription["daily_calls_used"],
+            "daily_calls_limit": tier["daily_call_limit"],
+            "daily_spend_used": subscription["daily_spend_used"],
+            "daily_spend_cap": tier["daily_spend_cap"],
+            "reset_at": subscription["daily_reset_at"]
+        }
+    }
 
 @agent_router.post("/topup")
 async def topup_agent(request: Request):

@@ -15,7 +15,8 @@ import {
   Trash2,
   Power,
   ExternalLink,
-  Webhook
+  Webhook,
+  Key
 } from "lucide-react";
 import {
   DropdownMenu,

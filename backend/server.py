@@ -191,6 +191,66 @@ WEBHOOK_EVENTS = [
     "daily.summary"
 ]
 
+# ============ SUBSCRIPTION TIER MODELS ============
+
+class SubscriptionTier(BaseModel):
+    tier_id: str
+    name: str  # "sandbox", "standard", "pro"
+    display_name: str
+    daily_call_limit: int
+    daily_spend_cap: float  # Max credits that can be spent per day
+    rate_limit_multiplier: float  # Multiplier for service rate limits (1.0 = normal)
+    priority: int  # Higher = better tier
+    features: List[str]
+    is_default: bool = False
+
+# Pre-defined subscription tiers
+SUBSCRIPTION_TIERS = {
+    "sandbox": {
+        "tier_id": "tier_sandbox",
+        "name": "sandbox",
+        "display_name": "Sandbox",
+        "daily_call_limit": 100,
+        "daily_spend_cap": 10.0,
+        "rate_limit_multiplier": 0.5,  # 50% of service rate limits
+        "priority": 1,
+        "features": ["Basic API access", "Community support"],
+        "is_default": True
+    },
+    "standard": {
+        "tier_id": "tier_standard",
+        "name": "standard",
+        "display_name": "Standard",
+        "daily_call_limit": 1000,
+        "daily_spend_cap": 100.0,
+        "rate_limit_multiplier": 1.0,  # 100% of service rate limits
+        "priority": 2,
+        "features": ["Full API access", "Email support", "Basic analytics"]
+    },
+    "pro": {
+        "tier_id": "tier_pro",
+        "name": "pro",
+        "display_name": "Pro",
+        "daily_call_limit": 10000,
+        "daily_spend_cap": 1000.0,
+        "rate_limit_multiplier": 2.0,  # 200% of service rate limits
+        "priority": 3,
+        "features": ["Unlimited API access", "Priority support", "Advanced analytics", "Custom rate limits"]
+    }
+}
+
+class AgentSubscription(BaseModel):
+    agent_id: str
+    tier_name: str  # "sandbox", "standard", "pro"
+    daily_calls_used: int = 0
+    daily_spend_used: float = 0.0
+    daily_reset_at: datetime
+    upgraded_at: Optional[datetime] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class AgentTierUpdate(BaseModel):
+    tier_name: str
+
 # API Key Models
 class APIKeyCreate(BaseModel):
     name: str

@@ -872,10 +872,12 @@ async def execute_tool(tool_request: MCPToolRequest):
     # Check rate limits
     is_allowed, rate_info = await check_rate_limit(tool_request.agent_id, service["service_id"])
     if not is_allowed:
+        exceeded_type = rate_info.get('exceeded', 'minute')
+        reset_key = f"reset_{exceeded_type}"
+        reset_time = rate_info.get(reset_key, 'unknown')
         return MCPToolResponse(
             success=False,
-            error=f"Rate limit exceeded ({rate_info.get('exceeded')} limit). "
-                  f"Retry after: {rate_info.get(f'reset_{rate_info.get(\"exceeded\")}')}",
+            error=f"Rate limit exceeded ({exceeded_type} limit). Retry after: {reset_time}",
         )
     
     # Verify payment proof

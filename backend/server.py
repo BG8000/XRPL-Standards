@@ -41,6 +41,7 @@ admin_router = APIRouter(prefix="/admin", tags=["Admin"])
 agent_router = APIRouter(prefix="/agent", tags=["Agent API"])
 ai_router = APIRouter(prefix="/ai", tags=["AI Assistant"])
 webhook_router = APIRouter(prefix="/webhooks", tags=["Webhooks"])
+apikeys_router = APIRouter(prefix="/apikeys", tags=["API Keys"])
 
 # Configure logging
 logging.basicConfig(

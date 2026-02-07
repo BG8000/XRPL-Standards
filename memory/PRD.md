@@ -61,6 +61,13 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] Rate limit configuration in service registration form
 - [x] Rate limit enforcement on MCP execute endpoint
 - [x] API Keys management page with usage stats
+- [x] Tiered subscription system for agents (Sandbox, Standard, Pro)
+- [x] Daily call limits per tier (100, 1000, 10000)
+- [x] Daily spend caps per tier (10, 100, 1000 credits)
+- [x] Rate limit multipliers per tier (0.5x, 1x, 2x)
+- [x] Tier enforcement on MCP execute endpoint
+- [x] Agent registration with tier selection
+- [x] Tier upgrade/downgrade endpoints (ready for monetization)
 
 ## API Endpoints
 ### Public

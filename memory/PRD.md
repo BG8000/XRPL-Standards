@@ -55,6 +55,12 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] HMAC signature verification for webhook security
 - [x] Webhooks management page with test/regenerate secret features
 - [x] Navigation updated across all dashboard pages
+- [x] API Key management system (create, list, revoke, activate/deactivate)
+- [x] API keys with scopes (read, execute, manage)
+- [x] Rate limiting per service (requests per minute/hour/day)
+- [x] Rate limit configuration in service registration form
+- [x] Rate limit enforcement on MCP execute endpoint
+- [x] API Keys management page with usage stats
 
 ## API Endpoints
 ### Public

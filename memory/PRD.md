@@ -70,6 +70,16 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - `POST /api/ai/enhance-text` - Enhance specific field (name, description, tags)
 - `POST /api/ai/generate-schema` - Generate input/output schema from description
 
+### Webhooks
+- `GET /api/webhooks/events` - List available webhook event types
+- `POST /api/webhooks/` - Create new webhook
+- `GET /api/webhooks/` - List provider's webhooks
+- `PUT /api/webhooks/{id}` - Update webhook
+- `DELETE /api/webhooks/{id}` - Delete webhook
+- `POST /api/webhooks/{id}/test` - Send test webhook
+- `GET /api/webhooks/{id}/deliveries` - Get delivery history
+- `POST /api/webhooks/{id}/regenerate-secret` - Regenerate secret
+
 ### Protected (Requires Auth)
 - `POST /api/services/` - Create service
 - `GET /api/services/my` - Get provider's services

@@ -11,6 +11,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import ToolRegistry from "./pages/ToolRegistry";
 import WebhooksPage from "./pages/WebhooksPage";
 import APIKeysPage from "./pages/APIKeysPage";
+import AnalyticsPage from "./pages/AnalyticsPage";
 
 // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;

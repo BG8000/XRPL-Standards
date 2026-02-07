@@ -324,6 +324,90 @@ class AIMarketplaceAPITester:
         
         return success and success2, response
 
+    def test_webhook_events(self):
+        """Test webhook events listing (public endpoint)"""
+        return self.run_test("Webhook Events List", "GET", "webhooks/events", 200)
+
+    def test_webhook_creation(self):
+        """Test webhook creation (requires auth)"""
+        if not self.session_token:
+            self.log_test("Webhook Creation", False, "No auth token available")
+            return False, {}
+            
+        webhook_data = {
+            "url": "https://example.com/webhook",
+            "events": ["service.called", "payment.received"],
+            "is_active": True
+        }
+        
+        success, response = self.run_test("Webhook Creation", "POST", "webhooks/", 200, webhook_data)
+        if success and "webhook_id" in response:
+            self.test_webhook_id = response["webhook_id"]
+            return True, response
+        return False, {}
+
+    def test_webhooks_list(self):
+        """Test webhooks listing (requires auth)"""
+        if not self.session_token:
+            self.log_test("Webhooks List", False, "No auth token available")
+            return False, {}
+            
+        return self.run_test("Webhooks List", "GET", "webhooks/", 200)
+
+    def test_webhook_get(self, webhook_id):
+        """Test getting specific webhook (requires auth)"""
+        if not self.session_token:
+            self.log_test("Webhook Get", False, "No auth token available")
+            return False, {}
+            
+        return self.run_test("Webhook Get", "GET", f"webhooks/{webhook_id}", 200)
+
+    def test_webhook_update(self, webhook_id):
+        """Test webhook update (requires auth)"""
+        if not self.session_token:
+            self.log_test("Webhook Update", False, "No auth token available")
+            return False, {}
+            
+        update_data = {
+            "url": "https://updated.example.com/webhook",
+            "events": ["service.called", "payment.received", "service.status_changed"],
+            "is_active": False
+        }
+        
+        return self.run_test("Webhook Update", "PUT", f"webhooks/{webhook_id}", 200, update_data)
+
+    def test_webhook_test(self, webhook_id):
+        """Test webhook test notification (requires auth)"""
+        if not self.session_token:
+            self.log_test("Webhook Test", False, "No auth token available")
+            return False, {}
+            
+        return self.run_test("Webhook Test", "POST", f"webhooks/{webhook_id}/test", 200)
+
+    def test_webhook_deliveries(self, webhook_id):
+        """Test webhook deliveries listing (requires auth)"""
+        if not self.session_token:
+            self.log_test("Webhook Deliveries", False, "No auth token available")
+            return False, {}
+            
+        return self.run_test("Webhook Deliveries", "GET", f"webhooks/{webhook_id}/deliveries", 200)
+
+    def test_webhook_regenerate_secret(self, webhook_id):
+        """Test webhook secret regeneration (requires auth)"""
+        if not self.session_token:
+            self.log_test("Webhook Regenerate Secret", False, "No auth token available")
+            return False, {}
+            
+        return self.run_test("Webhook Regenerate Secret", "POST", f"webhooks/{webhook_id}/regenerate-secret", 200)
+
+    def test_webhook_delete(self, webhook_id):
+        """Test webhook deletion (requires auth)"""
+        if not self.session_token:
+            self.log_test("Webhook Delete", False, "No auth token available")
+            return False, {}
+            
+        return self.run_test("Webhook Delete", "DELETE", f"webhooks/{webhook_id}", 200)
+
     def run_all_tests(self):
         """Run all API tests"""
         print("🚀 Starting AI Marketplace API Tests")

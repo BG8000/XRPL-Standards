@@ -75,6 +75,7 @@ class ServiceCreate(BaseModel):
     price_per_request: float  # in credits/cents
     category: str = "general"
     tags: List[str] = []
+    rate_limits: Optional[Dict[str, int]] = None  # {requests_per_minute, requests_per_hour, requests_per_day}
 
 class Service(BaseModel):
     service_id: str
@@ -88,6 +89,7 @@ class Service(BaseModel):
     price_per_request: float
     category: str
     tags: List[str]
+    rate_limits: Optional[Dict[str, int]] = None
     status: str = "active"  # active, inactive, pending
     total_requests: int = 0
     total_revenue: float = 0.0

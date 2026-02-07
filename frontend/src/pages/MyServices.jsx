@@ -16,7 +16,8 @@ import {
   Power,
   ExternalLink,
   Webhook,
-  Key
+  Key,
+  BarChart3
 } from "lucide-react";
 import {
   DropdownMenu,

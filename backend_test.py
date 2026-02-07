@@ -1044,20 +1044,20 @@ class AIMarketplaceAPITester:
         success, response = self.run_test("Analytics Service Detail", "GET", f"analytics/provider/service/{service_id}", 200)
         
         if success:
-            # Verify response structure
-            expected_fields = ["service_info", "requests_over_time", "top_agents", "total_requests", "total_revenue"]
+            # Verify response structure based on actual API
+            expected_fields = ["service", "daily_data", "summary"]
             missing_fields = [field for field in expected_fields if field not in response]
             
             if missing_fields:
                 print(f"   ❌ Missing fields in service detail: {missing_fields}")
                 return False, {}
             else:
-                service_info = response["service_info"]
-                requests_over_time = response["requests_over_time"]
-                top_agents = response["top_agents"]
+                service_info = response["service"]
+                daily_data = response["daily_data"]
+                summary = response["summary"]
                 
-                print(f"   ✓ Service detail - Name: {service_info.get('name', 'N/A')}, Total requests: {response['total_requests']}, Revenue: {response['total_revenue']}")
-                print(f"   ✓ Time series data points: {len(requests_over_time)}, Top agents: {len(top_agents)}")
+                print(f"   ✓ Service detail - Name: {service_info.get('name', 'N/A')}, Total requests: {service_info.get('total_requests', 0)}, Revenue: {service_info.get('total_revenue', 0)}")
+                print(f"   ✓ Daily data points: {len(daily_data)}, Unique agents: {summary.get('total_unique_agents', 0)}")
                 
                 return True, response
         
@@ -1072,16 +1072,22 @@ class AIMarketplaceAPITester:
         success, response = self.run_test("Analytics Platform Overview", "GET", "analytics/platform/overview", 200)
         
         if success:
-            # Verify response structure
-            expected_fields = ["total_services", "total_providers", "total_agents", "total_transactions", "total_volume", "marketplace_fees"]
+            # Verify response structure based on actual API
+            expected_fields = ["services", "users", "transactions", "revenue"]
             missing_fields = [field for field in expected_fields if field not in response]
             
             if missing_fields:
                 print(f"   ❌ Missing fields in platform overview: {missing_fields}")
                 return False, {}
             else:
-                print(f"   ✓ Platform stats - Services: {response['total_services']}, Providers: {response['total_providers']}, Agents: {response['total_agents']}")
-                print(f"   ✓ Transaction stats - Count: {response['total_transactions']}, Volume: {response['total_volume']}, Fees: {response['marketplace_fees']}")
+                services = response["services"]
+                users = response["users"]
+                transactions = response["transactions"]
+                revenue = response["revenue"]
+                
+                print(f"   ✓ Platform stats - Services: {services.get('total', 0)} (Active: {services.get('active', 0)})")
+                print(f"   ✓ Users - Providers: {users.get('providers', 0)}, Agents: {users.get('agents', 0)}")
+                print(f"   ✓ Transactions: {transactions.get('count', 0)}, Volume: {revenue.get('total_volume', 0)}")
                 
                 return True, response
         

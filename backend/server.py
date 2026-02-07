@@ -700,6 +700,11 @@ async def create_service(service: ServiceCreate, request: Request):
         "price_per_request": service.price_per_request,
         "category": service.category,
         "tags": service.tags,
+        "rate_limits": service.rate_limits or {
+            "requests_per_minute": 60,
+            "requests_per_hour": 1000,
+            "requests_per_day": 10000
+        },
         "status": "active",
         "total_requests": 0,
         "total_revenue": 0.0,

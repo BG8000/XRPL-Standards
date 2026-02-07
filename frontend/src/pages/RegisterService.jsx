@@ -81,7 +81,12 @@ export default function RegisterService() {
           output_schema: JSON.stringify(data.output_schema, null, 2),
           price_per_request: data.price_per_request,
           category: data.category,
-          tags: data.tags?.join(", ") || ""
+          tags: data.tags?.join(", ") || "",
+          rate_limits: data.rate_limits || {
+            requests_per_minute: 60,
+            requests_per_hour: 1000,
+            requests_per_day: 10000
+          }
         });
       }
     } catch (error) {

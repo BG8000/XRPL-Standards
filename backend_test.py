@@ -1081,6 +1081,27 @@ class AIMarketplaceAPITester:
         self.test_ai_enhance_text()
         self.test_ai_generate_schema()
 
+        # Test subscription tier endpoints
+        print("\n🎯 Testing Subscription Tier System...")
+        self.test_list_tiers()
+        self.test_get_specific_tier()
+        
+        # Test agent registration with tiers
+        tier_reg_success = self.test_agent_registration_with_tier()
+        if tier_reg_success:
+            self.test_get_agent_tier_info()
+            self.test_update_agent_tier()
+            self.test_check_agent_limits()
+            self.test_agent_balance_with_tier_info()
+            
+            # Test tier enforcement in MCP execute
+            if auth_setup:
+                self.test_mcp_execute_tier_enforcement()
+            
+            self.test_tier_rate_limit_multiplier()
+        else:
+            print("   Skipping tier-specific tests (tier registration failed)")
+
         # Test webhook endpoints
         print("\n🔗 Testing Webhook Endpoints...")
         self.test_webhook_events()

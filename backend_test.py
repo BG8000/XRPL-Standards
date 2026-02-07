@@ -885,6 +885,208 @@ class AIMarketplaceAPITester:
         
         return all_success, {}
 
+    # ============ ANALYTICS ENDPOINTS TESTS ============
+
+    def test_analytics_provider_overview(self):
+        """Test GET /api/analytics/provider/overview - returns total services, requests, revenue stats"""
+        if not self.session_token:
+            self.log_test("Analytics Provider Overview", False, "No auth token available")
+            return False, {}
+            
+        success, response = self.run_test("Analytics Provider Overview", "GET", "analytics/provider/overview", 200)
+        
+        if success:
+            # Verify response structure
+            expected_fields = ["total_services", "active_services", "total_requests", "total_revenue"]
+            missing_fields = [field for field in expected_fields if field not in response]
+            
+            if missing_fields:
+                print(f"   ❌ Missing fields in overview: {missing_fields}")
+                return False, {}
+            else:
+                print(f"   ✓ Overview stats - Services: {response['total_services']}, Requests: {response['total_requests']}, Revenue: {response['total_revenue']}")
+                return True, response
+        
+        return False, {}
+
+    def test_analytics_requests_over_time(self):
+        """Test GET /api/analytics/provider/requests-over-time?days=30 - returns daily request/revenue data"""
+        if not self.session_token:
+            self.log_test("Analytics Requests Over Time", False, "No auth token available")
+            return False, {}
+        
+        # Test with different day parameters
+        day_periods = [7, 14, 30, 90]
+        all_success = True
+        
+        for days in day_periods:
+            success, response = self.run_test(f"Analytics Requests Over Time ({days} days)", "GET", f"analytics/provider/requests-over-time?days={days}", 200)
+            
+            if success:
+                if "data" in response and isinstance(response["data"], list):
+                    print(f"   ✓ Got {len(response['data'])} data points for {days} days")
+                    
+                    # Check data structure if data exists
+                    if response["data"]:
+                        sample_data = response["data"][0]
+                        expected_fields = ["date", "requests", "revenue"]
+                        missing_fields = [field for field in expected_fields if field not in sample_data]
+                        
+                        if missing_fields:
+                            print(f"   ❌ Missing fields in time series data: {missing_fields}")
+                            all_success = False
+                        else:
+                            print(f"   ✓ Data structure valid - Date: {sample_data['date']}, Requests: {sample_data['requests']}, Revenue: {sample_data['revenue']}")
+                    else:
+                        print("   ✓ Empty data array (expected for new provider)")
+                else:
+                    print(f"   ❌ Invalid response structure for {days} days")
+                    all_success = False
+            else:
+                all_success = False
+        
+        return all_success, {}
+
+    def test_analytics_top_services(self):
+        """Test GET /api/analytics/provider/top-services - returns services ranked by requests and revenue"""
+        if not self.session_token:
+            self.log_test("Analytics Top Services", False, "No auth token available")
+            return False, {}
+            
+        success, response = self.run_test("Analytics Top Services", "GET", "analytics/provider/top-services", 200)
+        
+        if success:
+            # Verify response structure
+            expected_fields = ["by_requests", "by_revenue"]
+            missing_fields = [field for field in expected_fields if field not in response]
+            
+            if missing_fields:
+                print(f"   ❌ Missing fields in top services: {missing_fields}")
+                return False, {}
+            else:
+                by_requests = response["by_requests"]
+                by_revenue = response["by_revenue"]
+                
+                print(f"   ✓ Top services - By requests: {len(by_requests)} services, By revenue: {len(by_revenue)} services")
+                
+                # Check structure of service data if exists
+                if by_requests:
+                    sample_service = by_requests[0]
+                    expected_service_fields = ["name", "value", "service_id"]
+                    missing_service_fields = [field for field in expected_service_fields if field not in sample_service]
+                    
+                    if missing_service_fields:
+                        print(f"   ❌ Missing fields in service data: {missing_service_fields}")
+                        return False, {}
+                    else:
+                        print(f"   ✓ Service data structure valid")
+                
+                return True, response
+        
+        return False, {}
+
+    def test_analytics_top_agents(self):
+        """Test GET /api/analytics/provider/agents - returns top agents using provider's services"""
+        if not self.session_token:
+            self.log_test("Analytics Top Agents", False, "No auth token available")
+            return False, {}
+            
+        success, response = self.run_test("Analytics Top Agents", "GET", "analytics/provider/agents", 200)
+        
+        if success:
+            # Verify response structure
+            expected_fields = ["top_agents", "total_unique_agents"]
+            missing_fields = [field for field in expected_fields if field not in response]
+            
+            if missing_fields:
+                print(f"   ❌ Missing fields in top agents: {missing_fields}")
+                return False, {}
+            else:
+                top_agents = response["top_agents"]
+                total_unique = response["total_unique_agents"]
+                
+                print(f"   ✓ Agent stats - Top agents: {len(top_agents)}, Total unique: {total_unique}")
+                
+                # Check structure of agent data if exists
+                if top_agents:
+                    sample_agent = top_agents[0]
+                    expected_agent_fields = ["agent_id", "total_requests", "total_spent", "services_count"]
+                    missing_agent_fields = [field for field in expected_agent_fields if field not in sample_agent]
+                    
+                    if missing_agent_fields:
+                        print(f"   ❌ Missing fields in agent data: {missing_agent_fields}")
+                        return False, {}
+                    else:
+                        print(f"   ✓ Agent data structure valid")
+                
+                return True, response
+        
+        return False, {}
+
+    def test_analytics_service_detail(self):
+        """Test GET /api/analytics/provider/service/{id} - returns detailed analytics for specific service"""
+        if not self.session_token:
+            self.log_test("Analytics Service Detail", False, "No auth token available")
+            return False, {}
+        
+        # First create a service to test with
+        if not hasattr(self, 'test_service_id') or not self.test_service_id:
+            service_success, service_response = self.test_service_creation()
+            if not service_success:
+                self.log_test("Analytics Service Detail", False, "No service available for testing")
+                return False, {}
+        
+        service_id = getattr(self, 'test_service_id', None)
+        if not service_id:
+            self.log_test("Analytics Service Detail", False, "No service ID available")
+            return False, {}
+            
+        success, response = self.run_test("Analytics Service Detail", "GET", f"analytics/provider/service/{service_id}", 200)
+        
+        if success:
+            # Verify response structure
+            expected_fields = ["service_info", "requests_over_time", "top_agents", "total_requests", "total_revenue"]
+            missing_fields = [field for field in expected_fields if field not in response]
+            
+            if missing_fields:
+                print(f"   ❌ Missing fields in service detail: {missing_fields}")
+                return False, {}
+            else:
+                service_info = response["service_info"]
+                requests_over_time = response["requests_over_time"]
+                top_agents = response["top_agents"]
+                
+                print(f"   ✓ Service detail - Name: {service_info.get('name', 'N/A')}, Total requests: {response['total_requests']}, Revenue: {response['total_revenue']}")
+                print(f"   ✓ Time series data points: {len(requests_over_time)}, Top agents: {len(top_agents)}")
+                
+                return True, response
+        
+        return False, {}
+
+    def test_analytics_platform_overview(self):
+        """Test GET /api/analytics/platform/overview - returns platform-wide stats"""
+        if not self.session_token:
+            self.log_test("Analytics Platform Overview", False, "No auth token available")
+            return False, {}
+            
+        success, response = self.run_test("Analytics Platform Overview", "GET", "analytics/platform/overview", 200)
+        
+        if success:
+            # Verify response structure
+            expected_fields = ["total_services", "total_providers", "total_agents", "total_transactions", "total_volume", "marketplace_fees"]
+            missing_fields = [field for field in expected_fields if field not in response]
+            
+            if missing_fields:
+                print(f"   ❌ Missing fields in platform overview: {missing_fields}")
+                return False, {}
+            else:
+                print(f"   ✓ Platform stats - Services: {response['total_services']}, Providers: {response['total_providers']}, Agents: {response['total_agents']}")
+                print(f"   ✓ Transaction stats - Count: {response['total_transactions']}, Volume: {response['total_volume']}, Fees: {response['marketplace_fees']}")
+                
+                return True, response
+        
+        return False, {}
+
     # ============ RATE LIMITING TESTS ============
 
     def test_create_service_with_rate_limits(self):

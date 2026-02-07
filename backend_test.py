@@ -610,7 +610,7 @@ class AIMarketplaceAPITester:
             success, response = self.run_test(f"Register Agent with {tier.title()} Tier", "POST", "agent/register", 200, agent_data)
             
             if success:
-                if "tier" in response and response["tier"].lower() == tier.title():
+                if "tier" in response and response["tier"].lower() == tier:
                     print(f"   ✓ Agent registered with {tier} tier")
                     
                     # Store agent for later tests
@@ -618,8 +618,18 @@ class AIMarketplaceAPITester:
                         self.test_tier_agents = {}
                     self.test_tier_agents[tier] = agent_data["agent_id"]
                 else:
-                    print(f"   ❌ Agent not registered with correct tier. Expected: {tier}, Got: {response.get('tier', 'None')}")
-                    all_success = False
+                    # Check if it's just a case mismatch (Sandbox vs sandbox)
+                    response_tier = response.get("tier", "").lower()
+                    if response_tier == tier:
+                        print(f"   ✓ Agent registered with {tier} tier")
+                        
+                        # Store agent for later tests
+                        if not hasattr(self, 'test_tier_agents'):
+                            self.test_tier_agents = {}
+                        self.test_tier_agents[tier] = agent_data["agent_id"]
+                    else:
+                        print(f"   ❌ Agent not registered with correct tier. Expected: {tier}, Got: {response.get('tier', 'None')}")
+                        all_success = False
             else:
                 all_success = False
         

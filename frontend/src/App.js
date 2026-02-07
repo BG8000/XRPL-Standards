@@ -167,6 +167,14 @@ const AppRouter = () => {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/analytics"
+        element={
+          <ProtectedRoute>
+            <AnalyticsPage />
+          </ProtectedRoute>
+        }
+      />
       <Route path="/registry" element={<ToolRegistry />} />
     </Routes>
   );

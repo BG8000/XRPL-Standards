@@ -54,7 +54,12 @@ export default function RegisterService() {
     output_schema: "{}",
     price_per_request: 1,
     category: "general",
-    tags: ""
+    tags: "",
+    rate_limits: {
+      requests_per_minute: 60,
+      requests_per_hour: 1000,
+      requests_per_day: 10000
+    }
   });
 
   useEffect(() => {

@@ -1123,6 +1123,9 @@ async def execute_tool(tool_request: MCPToolRequest):
         }
     )
     
+    # Record tier usage
+    await record_tier_usage(tool_request.agent_id, calls=1, spend=total_amount)
+    
     # Mock API call (in production, forward to actual endpoint)
     # For demo, we simulate a successful response
     mock_result = {

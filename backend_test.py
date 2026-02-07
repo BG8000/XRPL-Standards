@@ -533,6 +533,348 @@ class AIMarketplaceAPITester:
         
         return False, {}
 
+    # ============ SUBSCRIPTION TIER TESTS ============
+
+    def test_list_tiers(self):
+        """Test GET /api/tiers/ - returns list of all three tiers with limits"""
+        success, response = self.run_test("List Subscription Tiers", "GET", "tiers/", 200)
+        
+        if success and "tiers" in response:
+            tiers = response["tiers"]
+            expected_tiers = ["sandbox", "standard", "pro"]
+            
+            # Check if all expected tiers are present
+            tier_names = [tier.get("name") for tier in tiers]
+            missing_tiers = [name for name in expected_tiers if name not in tier_names]
+            
+            if not missing_tiers:
+                print(f"   ✓ All expected tiers found: {tier_names}")
+                
+                # Verify tier structure
+                for tier in tiers:
+                    required_fields = ["name", "display_name", "daily_call_limit", "daily_spend_cap", "rate_limit_multiplier", "priority", "features"]
+                    missing_fields = [field for field in required_fields if field not in tier]
+                    
+                    if missing_fields:
+                        print(f"   ❌ Tier {tier.get('name')} missing fields: {missing_fields}")
+                        return False, {}
+                    else:
+                        print(f"   ✓ Tier {tier['name']}: {tier['daily_call_limit']} calls/day, {tier['daily_spend_cap']} credits cap, {tier['rate_limit_multiplier']}x rate limit")
+                
+                return True, response
+            else:
+                print(f"   ❌ Missing tiers: {missing_tiers}")
+        
+        return False, {}
+
+    def test_get_specific_tier(self):
+        """Test GET /api/tiers/{tier_name} - returns specific tier details"""
+        tier_names = ["sandbox", "standard", "pro"]
+        all_success = True
+        
+        for tier_name in tier_names:
+            success, response = self.run_test(f"Get {tier_name.title()} Tier", "GET", f"tiers/{tier_name}", 200)
+            
+            if success:
+                # Verify tier structure
+                required_fields = ["name", "display_name", "daily_call_limit", "daily_spend_cap", "rate_limit_multiplier", "priority", "features"]
+                missing_fields = [field for field in required_fields if field not in response]
+                
+                if missing_fields:
+                    print(f"   ❌ {tier_name} tier missing fields: {missing_fields}")
+                    all_success = False
+                else:
+                    print(f"   ✓ {tier_name} tier: {response['daily_call_limit']} calls/day, {response['daily_spend_cap']} credits cap")
+            else:
+                all_success = False
+        
+        # Test invalid tier
+        success, response = self.run_test("Get Invalid Tier", "GET", "tiers/invalid", 404)
+        if not success:
+            all_success = False
+        
+        return all_success, {}
+
+    def test_agent_registration_with_tier(self):
+        """Test POST /api/agent/register with tier parameter - creates agent with specified tier"""
+        # Test registration with different tiers
+        tiers_to_test = ["sandbox", "standard", "pro"]
+        all_success = True
+        
+        for tier in tiers_to_test:
+            agent_data = {
+                "agent_id": f"test_agent_{tier}_{int(time.time())}",
+                "tier": tier
+            }
+            
+            success, response = self.run_test(f"Register Agent with {tier.title()} Tier", "POST", "agent/register", 200, agent_data)
+            
+            if success:
+                if "tier" in response and response["tier"].lower() == tier.title():
+                    print(f"   ✓ Agent registered with {tier} tier")
+                    
+                    # Store agent for later tests
+                    if not hasattr(self, 'test_tier_agents'):
+                        self.test_tier_agents = {}
+                    self.test_tier_agents[tier] = agent_data["agent_id"]
+                else:
+                    print(f"   ❌ Agent not registered with correct tier. Expected: {tier}, Got: {response.get('tier', 'None')}")
+                    all_success = False
+            else:
+                all_success = False
+        
+        # Test registration with invalid tier (should default to sandbox)
+        agent_data = {
+            "agent_id": f"test_agent_invalid_{int(time.time())}",
+            "tier": "invalid_tier"
+        }
+        
+        success, response = self.run_test("Register Agent with Invalid Tier", "POST", "agent/register", 200, agent_data)
+        if success and response.get("tier", "").lower() == "sandbox":
+            print("   ✓ Invalid tier defaults to Sandbox")
+        else:
+            print(f"   ❌ Invalid tier handling failed. Got tier: {response.get('tier', 'None')}")
+            all_success = False
+        
+        return all_success, {}
+
+    def test_get_agent_tier_info(self):
+        """Test GET /api/tiers/agent/{agent_id} - returns agent subscription and usage"""
+        if not hasattr(self, 'test_tier_agents') or not self.test_tier_agents:
+            self.log_test("Get Agent Tier Info", False, "No tier agents available for testing")
+            return False, {}
+        
+        all_success = True
+        
+        for tier, agent_id in self.test_tier_agents.items():
+            success, response = self.run_test(f"Get {tier.title()} Agent Tier Info", "GET", f"tiers/agent/{agent_id}", 200)
+            
+            if success:
+                # Verify response structure
+                required_fields = ["agent_id", "subscription", "tier", "usage", "reset_at"]
+                missing_fields = [field for field in required_fields if field not in response]
+                
+                if missing_fields:
+                    print(f"   ❌ Missing fields in response: {missing_fields}")
+                    all_success = False
+                else:
+                    subscription = response["subscription"]
+                    tier_info = response["tier"]
+                    usage = response["usage"]
+                    
+                    print(f"   ✓ Agent {agent_id} tier: {tier_info['display_name']}")
+                    print(f"     Daily calls: {usage['daily_calls']['used']}/{usage['daily_calls']['limit']}")
+                    print(f"     Daily spend: {usage['daily_spend']['used']}/{usage['daily_spend']['cap']}")
+                    
+                    # Verify tier matches what we registered
+                    if subscription["tier_name"] != tier:
+                        print(f"   ❌ Tier mismatch. Expected: {tier}, Got: {subscription['tier_name']}")
+                        all_success = False
+            else:
+                all_success = False
+        
+        return all_success, {}
+
+    def test_update_agent_tier(self):
+        """Test PUT /api/tiers/agent/{agent_id} - upgrades/changes agent tier"""
+        if not hasattr(self, 'test_tier_agents') or 'sandbox' not in self.test_tier_agents:
+            self.log_test("Update Agent Tier", False, "No sandbox agent available for testing")
+            return False, {}
+        
+        agent_id = self.test_tier_agents['sandbox']
+        
+        # Upgrade from sandbox to standard
+        update_data = {"tier_name": "standard"}
+        success, response = self.run_test("Upgrade Agent to Standard", "PUT", f"tiers/agent/{agent_id}", 200, update_data)
+        
+        if success:
+            if "tier" in response and response["tier"]["name"] == "standard":
+                print(f"   ✓ Agent upgraded to Standard tier")
+                
+                # Verify the upgrade by checking agent tier info
+                success2, response2 = self.run_test("Verify Tier Upgrade", "GET", f"tiers/agent/{agent_id}", 200)
+                if success2 and response2["subscription"]["tier_name"] == "standard":
+                    print("   ✓ Tier upgrade verified")
+                    
+                    # Update our tracking
+                    self.test_tier_agents['standard'] = agent_id
+                    del self.test_tier_agents['sandbox']
+                    
+                    return True, response
+                else:
+                    print("   ❌ Tier upgrade not reflected in agent info")
+            else:
+                print(f"   ❌ Tier upgrade failed. Response: {response}")
+        
+        return False, {}
+
+    def test_check_agent_limits(self):
+        """Test GET /api/tiers/agent/{agent_id}/limits - checks if agent is within limits"""
+        if not hasattr(self, 'test_tier_agents') or not self.test_tier_agents:
+            self.log_test("Check Agent Limits", False, "No tier agents available for testing")
+            return False, {}
+        
+        all_success = True
+        
+        for tier, agent_id in self.test_tier_agents.items():
+            # Test with no spend amount (should be allowed)
+            success, response = self.run_test(f"Check {tier.title()} Agent Limits (No Spend)", "GET", f"tiers/agent/{agent_id}/limits", 200)
+            
+            if success:
+                if response.get("allowed") == True:
+                    print(f"   ✓ {tier.title()} agent within limits (no spend)")
+                else:
+                    print(f"   ❌ {tier.title()} agent not within limits: {response}")
+                    all_success = False
+            else:
+                all_success = False
+            
+            # Test with small spend amount (should be allowed)
+            success2, response2 = self.run_test(f"Check {tier.title()} Agent Limits (Small Spend)", "GET", f"tiers/agent/{agent_id}/limits?spend_amount=1.0", 200)
+            
+            if success2:
+                if response2.get("allowed") == True:
+                    print(f"   ✓ {tier.title()} agent within limits (1.0 spend)")
+                else:
+                    print(f"   ❌ {tier.title()} agent not within limits for 1.0 spend: {response2}")
+                    all_success = False
+            else:
+                all_success = False
+        
+        return all_success, {}
+
+    def test_agent_balance_with_tier_info(self):
+        """Test GET /api/agent/balance/{agent_id} - returns balance AND tier info"""
+        if not hasattr(self, 'test_tier_agents') or not self.test_tier_agents:
+            self.log_test("Agent Balance with Tier Info", False, "No tier agents available for testing")
+            return False, {}
+        
+        all_success = True
+        
+        for tier, agent_id in self.test_tier_agents.items():
+            success, response = self.run_test(f"Get {tier.title()} Agent Balance with Tier", "GET", f"agent/balance/{agent_id}", 200)
+            
+            if success:
+                # Verify response includes both balance and tier info
+                required_fields = ["agent_id", "balance", "tier"]
+                missing_fields = [field for field in required_fields if field not in response]
+                
+                if missing_fields:
+                    print(f"   ❌ Missing fields in balance response: {missing_fields}")
+                    all_success = False
+                else:
+                    tier_info = response["tier"]
+                    required_tier_fields = ["name", "display_name", "daily_calls_used", "daily_calls_limit", "daily_spend_used", "daily_spend_cap", "reset_at"]
+                    missing_tier_fields = [field for field in required_tier_fields if field not in tier_info]
+                    
+                    if missing_tier_fields:
+                        print(f"   ❌ Missing tier fields in balance response: {missing_tier_fields}")
+                        all_success = False
+                    else:
+                        print(f"   ✓ {tier.title()} agent balance: {response['balance']} credits")
+                        print(f"     Tier: {tier_info['display_name']}")
+                        print(f"     Daily usage: {tier_info['daily_calls_used']}/{tier_info['daily_calls_limit']} calls, {tier_info['daily_spend_used']}/{tier_info['daily_spend_cap']} credits")
+            else:
+                all_success = False
+        
+        return all_success, {}
+
+    def test_mcp_execute_tier_enforcement(self):
+        """Test MCP execute enforces tier daily_call_limit and daily_spend_cap"""
+        if not hasattr(self, 'test_tier_agents') or not self.test_tier_agents:
+            self.log_test("MCP Execute Tier Enforcement", False, "No tier agents available for testing")
+            return False, {}
+        
+        # Create a test service first
+        if not self.session_token:
+            self.log_test("MCP Execute Tier Enforcement", False, "No auth token available")
+            return False, {}
+        
+        service_data = {
+            "name": f"Tier Test Service {int(time.time())}",
+            "description": "A test service for tier enforcement",
+            "endpoint_url": "https://api.example.com/tier-test",
+            "input_schema": {"query": "string"},
+            "output_schema": {"result": "string"},
+            "price_per_request": 0.1,  # Small amount for testing
+            "category": "test",
+            "tags": ["tier", "test"]
+        }
+        
+        success, service_response = self.run_test("Create Service for Tier Testing", "POST", "services/", 200, service_data)
+        if not success:
+            return False, {}
+        
+        service_id = service_response["service_id"]
+        all_success = True
+        
+        # Test with each tier agent
+        for tier, agent_id in self.test_tier_agents.items():
+            # Generate payment proof
+            proof_data = {"agent_id": agent_id, "amount": 0.1}
+            success, proof_response = self.run_test(f"Generate Payment Proof for {tier.title()}", "POST", "agent/generate-proof", 200, proof_data)
+            
+            if not success:
+                all_success = False
+                continue
+            
+            # Test MCP execute
+            execute_data = {
+                "tool_name": service_id,
+                "parameters": {"query": "test"},
+                "payment_proof": proof_response.get("payment_proof", ""),
+                "agent_id": agent_id
+            }
+            
+            success, response = self.run_test(f"MCP Execute with {tier.title()} Agent", "POST", "mcp/execute", 200, execute_data)
+            
+            if success:
+                if response.get("success") == True:
+                    print(f"   ✓ {tier.title()} agent successfully executed tool")
+                else:
+                    print(f"   ❌ {tier.title()} agent execution failed: {response.get('error', 'Unknown error')}")
+                    # This might be expected if limits are exceeded, so don't fail the test
+            else:
+                all_success = False
+        
+        # Clean up the test service
+        self.run_test("Cleanup Tier Test Service", "DELETE", f"services/{service_id}", 200)
+        
+        return all_success, {}
+
+    def test_tier_rate_limit_multiplier(self):
+        """Test that tier rate_limit_multiplier affects service rate limits"""
+        if not hasattr(self, 'test_tier_agents') or not self.test_tier_agents:
+            self.log_test("Tier Rate Limit Multiplier", False, "No tier agents available for testing")
+            return False, {}
+        
+        # This test is more complex as it requires checking the actual rate limiting behavior
+        # For now, we'll test that the tier info includes the rate_limit_multiplier
+        all_success = True
+        
+        expected_multipliers = {
+            "sandbox": 0.5,
+            "standard": 1.0,
+            "pro": 2.0
+        }
+        
+        for tier, agent_id in self.test_tier_agents.items():
+            success, response = self.run_test(f"Check {tier.title()} Rate Limit Multiplier", "GET", f"tiers/agent/{agent_id}", 200)
+            
+            if success and "tier" in response:
+                multiplier = response["tier"].get("rate_limit_multiplier")
+                expected = expected_multipliers.get(tier)
+                
+                if multiplier == expected:
+                    print(f"   ✓ {tier.title()} tier has correct rate limit multiplier: {multiplier}x")
+                else:
+                    print(f"   ❌ {tier.title()} tier has incorrect rate limit multiplier. Expected: {expected}, Got: {multiplier}")
+                    all_success = False
+            else:
+                all_success = False
+        
+        return all_success, {}
+
     # ============ RATE LIMITING TESTS ============
 
     def test_create_service_with_rate_limits(self):

@@ -158,6 +158,14 @@ const AppRouter = () => {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/api-keys"
+        element={
+          <ProtectedRoute>
+            <APIKeysPage />
+          </ProtectedRoute>
+        }
+      />
       <Route path="/registry" element={<ToolRegistry />} />
     </Routes>
   );

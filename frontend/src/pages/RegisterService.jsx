@@ -22,7 +22,8 @@ import {
   Tag,
   Sparkles,
   Wand2,
-  Loader2
+  Loader2,
+  Gauge
 } from "lucide-react";
 import { toast } from "sonner";
 

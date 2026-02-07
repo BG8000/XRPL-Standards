@@ -856,7 +856,7 @@ async def list_mcp_tools():
 
 @mcp_router.post("/execute")
 async def execute_tool(tool_request: MCPToolRequest):
-    """Execute a tool with payment verification"""
+    """Execute a tool with payment verification and rate limiting"""
     # Find service by name
     service = await db.services.find_one({
         "$or": [
@@ -868,6 +868,15 @@ async def execute_tool(tool_request: MCPToolRequest):
     
     if not service:
         return MCPToolResponse(success=False, error="Tool not found")
+    
+    # Check rate limits
+    is_allowed, rate_info = await check_rate_limit(tool_request.agent_id, service["service_id"])
+    if not is_allowed:
+        return MCPToolResponse(
+            success=False,
+            error=f"Rate limit exceeded ({rate_info.get('exceeded')} limit). "
+                  f"Retry after: {rate_info.get(f'reset_{rate_info.get(\"exceeded\")}')}",
+        )
     
     # Verify payment proof
     is_valid, proof = verify_payment_proof(

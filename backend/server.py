@@ -189,6 +189,52 @@ WEBHOOK_EVENTS = [
     "daily.summary"
 ]
 
+# API Key Models
+class APIKeyCreate(BaseModel):
+    name: str
+    scopes: List[str] = ["read", "execute"]  # read, execute, manage
+
+class APIKey(BaseModel):
+    key_id: str
+    agent_id: str
+    name: str
+    key_prefix: str  # First 8 chars for identification
+    key_hash: str  # SHA256 hash of full key
+    scopes: List[str]
+    is_active: bool = True
+    last_used_at: Optional[datetime] = None
+    requests_count: int = 0
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+# Rate Limit Models
+class RateLimitConfig(BaseModel):
+    requests_per_minute: int = 60
+    requests_per_hour: int = 1000
+    requests_per_day: int = 10000
+
+class ServiceRateLimit(BaseModel):
+    service_id: str
+    config: RateLimitConfig
+
+class RateLimitUsage(BaseModel):
+    key: str  # agent_id:service_id or api_key:service_id
+    minute_count: int = 0
+    hour_count: int = 0
+    day_count: int = 0
+    minute_reset: datetime
+    hour_reset: datetime
+    day_reset: datetime
+
+# Default rate limits
+DEFAULT_RATE_LIMITS = RateLimitConfig(
+    requests_per_minute=60,
+    requests_per_hour=1000,
+    requests_per_day=10000
+)
+
+# API Key scopes
+API_KEY_SCOPES = ["read", "execute", "manage"]
+
 # ============ HELPER FUNCTIONS ============
 
 async def get_current_user(request: Request) -> Optional[User]:

@@ -66,6 +66,7 @@ export default function AdminDashboard() {
     { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
     { icon: Box, label: "My Services", path: "/services" },
     { icon: Webhook, label: "Webhooks", path: "/webhooks" },
+    { icon: Key, label: "API Keys", path: "/api-keys" },
     { icon: Settings, label: "Admin", path: "/admin", active: true },
   ];
 

@@ -114,9 +114,9 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 
 ### P1 - Next Phase
 - [ ] Real payment integration (Stripe/crypto)
-- [ ] Rate limiting and API key management
 - [ ] Service analytics charts
 - [ ] Daily summary webhook (scheduled task)
+- [ ] API key rotation with grace period
 
 ### P2 - Future
 - [ ] Service analytics charts

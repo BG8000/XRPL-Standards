@@ -1015,7 +1015,7 @@ async def list_mcp_tools():
 
 @mcp_router.post("/execute")
 async def execute_tool(tool_request: MCPToolRequest):
-    """Execute a tool with payment verification and rate limiting"""
+    """Execute a tool with payment verification, rate limiting, and tier checks"""
     # Find service by name
     service = await db.services.find_one({
         "$or": [
@@ -1028,7 +1028,18 @@ async def execute_tool(tool_request: MCPToolRequest):
     if not service:
         return MCPToolResponse(success=False, error="Tool not found")
     
-    # Check rate limits
+    # Check subscription tier limits first
+    tier_allowed, tier_info = await check_tier_limits(
+        tool_request.agent_id, 
+        service["price_per_request"]
+    )
+    if not tier_allowed:
+        return MCPToolResponse(
+            success=False,
+            error=tier_info.get("message", "Tier limit exceeded. Upgrade your subscription for higher limits.")
+        )
+    
+    # Check rate limits (adjusted by tier)
     is_allowed, rate_info = await check_rate_limit(tool_request.agent_id, service["service_id"])
     if not is_allowed:
         exceeded_type = rate_info.get('exceeded', 'minute')

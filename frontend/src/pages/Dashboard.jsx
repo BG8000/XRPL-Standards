@@ -80,6 +80,7 @@ export default function Dashboard() {
     { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard", active: true },
     { icon: Box, label: "My Services", path: "/services" },
     { icon: Webhook, label: "Webhooks", path: "/webhooks" },
+    { icon: Key, label: "API Keys", path: "/api-keys" },
     { icon: Settings, label: "Admin", path: "/admin" },
   ];
 

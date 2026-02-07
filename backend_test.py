@@ -3,6 +3,7 @@
 import requests
 import sys
 import json
+import time
 from datetime import datetime
 import uuid
 
@@ -12,9 +13,12 @@ class AIMarketplaceAPITester:
         self.api_url = f"{base_url}/api"
         self.session_token = None
         self.user_id = None
+        self.agent_id = None
         self.tests_run = 0
         self.tests_passed = 0
         self.test_results = []
+        self.created_keys = []
+        self.created_services = []
 
     def log_test(self, name, success, details=""):
         """Log test result"""

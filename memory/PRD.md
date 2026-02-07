@@ -104,6 +104,14 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - `GET /api/apikeys/rate-limits/{service_id}` - Get service rate limits
 - `GET /api/apikeys/rate-limits/{service_id}/usage/{agent_id}` - Get usage stats
 
+### Subscription Tiers
+- `GET /api/tiers/` - List all available tiers
+- `GET /api/tiers/{tier_name}` - Get specific tier details
+- `GET /api/tiers/agent/{agent_id}` - Get agent subscription and usage
+- `PUT /api/tiers/agent/{agent_id}` - Update agent tier (for monetization)
+- `GET /api/tiers/agent/{agent_id}/limits` - Check if agent is within limits
+- `POST /api/tiers/agent/{agent_id}/reset-usage` - Reset daily usage (admin)
+
 ### Protected (Requires Auth)
 - `POST /api/services/` - Create service
 - `GET /api/services/my` - Get provider's services

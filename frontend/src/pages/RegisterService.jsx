@@ -576,6 +576,71 @@ export default function RegisterService() {
               </CardContent>
             </Card>
 
+            {/* Rate Limits */}
+            <Card className="glass border-white/5">
+              <CardHeader>
+                <CardTitle className="font-chivo text-lg uppercase tracking-tight flex items-center gap-2">
+                  <Gauge className="w-5 h-5 text-yellow-500" />
+                  Rate Limits
+                </CardTitle>
+                <CardDescription>
+                  Set request limits to protect your API from abuse
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid md:grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="rate-minute">Per Minute</Label>
+                    <Input
+                      id="rate-minute"
+                      type="number"
+                      min="1"
+                      value={formData.rate_limits.requests_per_minute}
+                      onChange={(e) => setFormData({ 
+                        ...formData, 
+                        rate_limits: { ...formData.rate_limits, requests_per_minute: e.target.value }
+                      })}
+                      className="terminal-input font-mono bg-black/30 border-white/10 focus:border-primary"
+                      data-testid="input-rate-minute"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="rate-hour">Per Hour</Label>
+                    <Input
+                      id="rate-hour"
+                      type="number"
+                      min="1"
+                      value={formData.rate_limits.requests_per_hour}
+                      onChange={(e) => setFormData({ 
+                        ...formData, 
+                        rate_limits: { ...formData.rate_limits, requests_per_hour: e.target.value }
+                      })}
+                      className="terminal-input font-mono bg-black/30 border-white/10 focus:border-primary"
+                      data-testid="input-rate-hour"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="rate-day">Per Day</Label>
+                    <Input
+                      id="rate-day"
+                      type="number"
+                      min="1"
+                      value={formData.rate_limits.requests_per_day}
+                      onChange={(e) => setFormData({ 
+                        ...formData, 
+                        rate_limits: { ...formData.rate_limits, requests_per_day: e.target.value }
+                      })}
+                      className="terminal-input font-mono bg-black/30 border-white/10 focus:border-primary"
+                      data-testid="input-rate-day"
+                    />
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Rate limits apply per agent. Requests exceeding limits will receive a 429 error.
+                </p>
+              </CardContent>
+            </Card>
+
             {/* Submit */}
             <div className="flex justify-end gap-4">
               <Button 

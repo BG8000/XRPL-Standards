@@ -1314,6 +1314,18 @@ class AIMarketplaceAPITester:
         else:
             print("   Skipping tier-specific tests (tier registration failed)")
 
+        # Test analytics endpoints
+        print("\n📊 Testing Analytics Endpoints...")
+        if auth_setup:
+            self.test_analytics_provider_overview()
+            self.test_analytics_requests_over_time()
+            self.test_analytics_top_services()
+            self.test_analytics_top_agents()
+            self.test_analytics_service_detail()
+            self.test_analytics_platform_overview()
+        else:
+            print("   Skipping analytics tests (auth setup failed)")
+
         # Test webhook endpoints
         print("\n🔗 Testing Webhook Endpoints...")
         self.test_webhook_events()

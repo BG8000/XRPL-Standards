@@ -15,7 +15,8 @@ import {
   LogOut,
   ChevronRight,
   Webhook,
-  Key
+  Key,
+  BarChart3
 } from "lucide-react";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;

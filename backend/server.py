@@ -1584,6 +1584,192 @@ async def regenerate_webhook_secret(webhook_id: str, request: Request):
     
     return {"secret": new_secret}
 
+# ============ API KEYS ROUTES ============
+
+@apikeys_router.post("/", response_model=dict)
+async def create_api_key(key_data: APIKeyCreate, request: Request):
+    """Create a new API key for an agent"""
+    # Get agent_id from request body or auth
+    body = await request.json() if request.headers.get("content-type") == "application/json" else {}
+    agent_id = body.get("agent_id")
+    
+    if not agent_id:
+        # Try to get from authenticated user
+        user = await get_current_user(request)
+        if user:
+            agent_id = f"agent_{user.user_id}"
+        else:
+            raise HTTPException(status_code=400, detail="agent_id required")
+    
+    # Validate scopes
+    invalid_scopes = [s for s in key_data.scopes if s not in API_KEY_SCOPES]
+    if invalid_scopes:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid scopes: {invalid_scopes}. Valid scopes: {API_KEY_SCOPES}"
+        )
+    
+    # Generate key
+    full_key, key_prefix, key_hash = generate_api_key()
+    key_id = f"key_{uuid.uuid4().hex[:12]}"
+    
+    key_doc = {
+        "key_id": key_id,
+        "agent_id": agent_id,
+        "name": key_data.name,
+        "key_prefix": key_prefix,
+        "key_hash": key_hash,
+        "scopes": key_data.scopes,
+        "is_active": True,
+        "last_used_at": None,
+        "requests_count": 0,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.api_keys.insert_one(key_doc)
+    
+    # Return the full key only once (user must save it)
+    return {
+        "key_id": key_id,
+        "key": full_key,  # Only returned once!
+        "key_prefix": key_prefix,
+        "name": key_data.name,
+        "scopes": key_data.scopes,
+        "agent_id": agent_id,
+        "message": "Save this key securely - it won't be shown again!"
+    }
+
+@apikeys_router.get("/", response_model=List[dict])
+async def list_api_keys(request: Request, agent_id: Optional[str] = None):
+    """List API keys for an agent"""
+    # Get agent_id from query param or authenticated user
+    if not agent_id:
+        user = await get_current_user(request)
+        if user:
+            agent_id = f"agent_{user.user_id}"
+        else:
+            raise HTTPException(status_code=400, detail="agent_id required")
+    
+    keys = await db.api_keys.find(
+        {"agent_id": agent_id},
+        {"_id": 0, "key_hash": 0}  # Don't return hash
+    ).to_list(100)
+    
+    return keys
+
+@apikeys_router.get("/{key_id}", response_model=dict)
+async def get_api_key(key_id: str, request: Request):
+    """Get details of a specific API key"""
+    key = await db.api_keys.find_one(
+        {"key_id": key_id},
+        {"_id": 0, "key_hash": 0}
+    )
+    
+    if not key:
+        raise HTTPException(status_code=404, detail="API key not found")
+    
+    return key
+
+@apikeys_router.delete("/{key_id}")
+async def revoke_api_key(key_id: str, request: Request):
+    """Revoke (delete) an API key"""
+    result = await db.api_keys.delete_one({"key_id": key_id})
+    
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="API key not found")
+    
+    return {"message": "API key revoked"}
+
+@apikeys_router.patch("/{key_id}/deactivate")
+async def deactivate_api_key(key_id: str, request: Request):
+    """Deactivate an API key (can be reactivated)"""
+    result = await db.api_keys.update_one(
+        {"key_id": key_id},
+        {"$set": {"is_active": False}}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="API key not found")
+    
+    return {"message": "API key deactivated"}
+
+@apikeys_router.patch("/{key_id}/activate")
+async def activate_api_key(key_id: str, request: Request):
+    """Reactivate a deactivated API key"""
+    result = await db.api_keys.update_one(
+        {"key_id": key_id},
+        {"$set": {"is_active": True}}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="API key not found")
+    
+    return {"message": "API key activated"}
+
+@apikeys_router.get("/scopes/list")
+async def list_api_key_scopes():
+    """List available API key scopes"""
+    return {
+        "scopes": API_KEY_SCOPES,
+        "descriptions": {
+            "read": "Read access to tool registry and service information",
+            "execute": "Execute tools and make API calls",
+            "manage": "Manage agent settings, balance, and API keys"
+        }
+    }
+
+# ============ RATE LIMIT ROUTES ============
+
+@apikeys_router.get("/rate-limits/{service_id}")
+async def get_service_rate_limits(service_id: str):
+    """Get rate limit configuration for a service"""
+    service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    
+    return {
+        "service_id": service_id,
+        "rate_limits": service.get("rate_limits", {
+            "requests_per_minute": 60,
+            "requests_per_hour": 1000,
+            "requests_per_day": 10000
+        })
+    }
+
+@apikeys_router.get("/rate-limits/{service_id}/usage/{agent_id}")
+async def get_rate_limit_usage(service_id: str, agent_id: str):
+    """Get current rate limit usage for an agent on a service"""
+    key = f"{agent_id}:{service_id}"
+    usage = await db.rate_limits.find_one({"key": key}, {"_id": 0})
+    
+    if not usage:
+        return {
+            "service_id": service_id,
+            "agent_id": agent_id,
+            "minute_count": 0,
+            "hour_count": 0,
+            "day_count": 0,
+            "message": "No usage recorded yet"
+        }
+    
+    # Get service rate limits
+    config = await get_rate_limit_config(service_id)
+    
+    return {
+        "service_id": service_id,
+        "agent_id": agent_id,
+        "usage": {
+            "minute": {"used": usage["minute_count"], "limit": config.requests_per_minute},
+            "hour": {"used": usage["hour_count"], "limit": config.requests_per_hour},
+            "day": {"used": usage["day_count"], "limit": config.requests_per_day}
+        },
+        "resets": {
+            "minute": usage.get("minute_reset"),
+            "hour": usage.get("hour_reset"),
+            "day": usage.get("day_reset")
+        }
+    }
+
 # Include routers
 api_router.include_router(auth_router)
 api_router.include_router(services_router)
@@ -1592,6 +1778,7 @@ api_router.include_router(admin_router)
 api_router.include_router(agent_router)
 api_router.include_router(ai_router)
 api_router.include_router(webhook_router)
+api_router.include_router(apikeys_router)
 app.include_router(api_router)
 
 # CORS middleware

@@ -641,6 +641,104 @@ async def check_rate_limit(identifier: str, service_id: str) -> tuple[bool, dict
     
     return True, rate_limit_info
 
+# ============ SUBSCRIPTION TIER HELPER FUNCTIONS ============
+
+async def get_agent_subscription(agent_id: str) -> dict:
+    """Get or create subscription for an agent"""
+    subscription = await db.agent_subscriptions.find_one(
+        {"agent_id": agent_id},
+        {"_id": 0}
+    )
+    
+    now = datetime.now(timezone.utc)
+    
+    if not subscription:
+        # Create default sandbox subscription
+        subscription = {
+            "agent_id": agent_id,
+            "tier_name": "sandbox",
+            "daily_calls_used": 0,
+            "daily_spend_used": 0.0,
+            "daily_reset_at": (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0).isoformat(),
+            "created_at": now.isoformat()
+        }
+        await db.agent_subscriptions.insert_one(subscription)
+    else:
+        # Check if daily reset is needed
+        reset_at = datetime.fromisoformat(subscription["daily_reset_at"]).replace(tzinfo=timezone.utc)
+        if now >= reset_at:
+            # Reset daily counters
+            new_reset = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+            await db.agent_subscriptions.update_one(
+                {"agent_id": agent_id},
+                {"$set": {
+                    "daily_calls_used": 0,
+                    "daily_spend_used": 0.0,
+                    "daily_reset_at": new_reset.isoformat()
+                }}
+            )
+            subscription["daily_calls_used"] = 0
+            subscription["daily_spend_used"] = 0.0
+            subscription["daily_reset_at"] = new_reset.isoformat()
+    
+    return subscription
+
+async def get_tier_config(tier_name: str) -> dict:
+    """Get tier configuration"""
+    return SUBSCRIPTION_TIERS.get(tier_name, SUBSCRIPTION_TIERS["sandbox"])
+
+async def check_tier_limits(agent_id: str, spend_amount: float) -> tuple[bool, dict]:
+    """
+    Check if agent is within their tier limits.
+    Returns (is_allowed, limit_info)
+    """
+    subscription = await get_agent_subscription(agent_id)
+    tier = await get_tier_config(subscription["tier_name"])
+    
+    limit_info = {
+        "tier_name": subscription["tier_name"],
+        "tier_display_name": tier["display_name"],
+        "daily_call_limit": tier["daily_call_limit"],
+        "daily_spend_cap": tier["daily_spend_cap"],
+        "daily_calls_used": subscription["daily_calls_used"],
+        "daily_spend_used": subscription["daily_spend_used"],
+        "daily_calls_remaining": tier["daily_call_limit"] - subscription["daily_calls_used"],
+        "daily_spend_remaining": tier["daily_spend_cap"] - subscription["daily_spend_used"],
+        "reset_at": subscription["daily_reset_at"]
+    }
+    
+    # Check daily call limit
+    if subscription["daily_calls_used"] >= tier["daily_call_limit"]:
+        return False, {**limit_info, "exceeded": "daily_calls", "message": f"Daily call limit ({tier['daily_call_limit']}) exceeded for {tier['display_name']} tier"}
+    
+    # Check daily spend cap
+    if subscription["daily_spend_used"] + spend_amount > tier["daily_spend_cap"]:
+        return False, {**limit_info, "exceeded": "daily_spend", "message": f"Daily spend cap ({tier['daily_spend_cap']} credits) would be exceeded for {tier['display_name']} tier"}
+    
+    return True, limit_info
+
+async def record_tier_usage(agent_id: str, calls: int = 1, spend: float = 0.0):
+    """Record usage against tier limits"""
+    await db.agent_subscriptions.update_one(
+        {"agent_id": agent_id},
+        {"$inc": {
+            "daily_calls_used": calls,
+            "daily_spend_used": spend
+        }}
+    )
+
+async def get_adjusted_rate_limit(agent_id: str, base_config: RateLimitConfig) -> RateLimitConfig:
+    """Adjust rate limits based on agent's subscription tier"""
+    subscription = await get_agent_subscription(agent_id)
+    tier = await get_tier_config(subscription["tier_name"])
+    multiplier = tier["rate_limit_multiplier"]
+    
+    return RateLimitConfig(
+        requests_per_minute=int(base_config.requests_per_minute * multiplier),
+        requests_per_hour=int(base_config.requests_per_hour * multiplier),
+        requests_per_day=int(base_config.requests_per_day * multiplier)
+    )
+
 # ============ AUTH ROUTES ============
 
 @auth_router.post("/session")

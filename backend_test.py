@@ -449,6 +449,26 @@ class AIMarketplaceAPITester:
         self.test_ai_enhance_text()
         self.test_ai_generate_schema()
 
+        # Test webhook endpoints
+        print("\n🔗 Testing Webhook Endpoints...")
+        self.test_webhook_events()
+        
+        if auth_setup:
+            # Test webhook CRUD operations
+            webhook_success, webhook_response = self.test_webhook_creation()
+            if webhook_success and "webhook_id" in webhook_response:
+                webhook_id = webhook_response["webhook_id"]
+                self.test_webhooks_list()
+                self.test_webhook_get(webhook_id)
+                self.test_webhook_update(webhook_id)
+                self.test_webhook_test(webhook_id)
+                self.test_webhook_deliveries(webhook_id)
+                self.test_webhook_regenerate_secret(webhook_id)
+                # Delete webhook last
+                self.test_webhook_delete(webhook_id)
+        else:
+            print("   Skipping webhook CRUD tests (auth setup failed)")
+
         # Print summary
         print("\n" + "=" * 60)
         print(f"📊 Test Summary: {self.tests_passed}/{self.tests_run} tests passed")

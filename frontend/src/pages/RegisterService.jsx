@@ -247,7 +247,12 @@ export default function RegisterService() {
         output_schema: outputSchema,
         price_per_request: parseFloat(formData.price_per_request),
         category: formData.category,
-        tags: formData.tags.split(",").map(t => t.trim()).filter(Boolean)
+        tags: formData.tags.split(",").map(t => t.trim()).filter(Boolean),
+        rate_limits: {
+          requests_per_minute: parseInt(formData.rate_limits.requests_per_minute) || 60,
+          requests_per_hour: parseInt(formData.rate_limits.requests_per_hour) || 1000,
+          requests_per_day: parseInt(formData.rate_limits.requests_per_day) || 10000
+        }
       };
 
       const url = isEditing ? `${API}/services/${serviceId}` : `${API}/services/`;

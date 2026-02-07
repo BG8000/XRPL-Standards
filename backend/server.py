@@ -426,6 +426,158 @@ async def trigger_webhooks(provider_id: str, event_type: str, payload: dict):
         except Exception as e:
             logger.error(f"Failed to send webhook {webhook['webhook_id']}: {e}")
 
+# ============ API KEY HELPER FUNCTIONS ============
+
+import secrets
+
+def generate_api_key() -> tuple[str, str, str]:
+    """Generate a new API key, returns (full_key, prefix, hash)"""
+    # Generate a secure random key
+    key_bytes = secrets.token_bytes(32)
+    full_key = f"nxs_{secrets.token_urlsafe(32)}"
+    key_prefix = full_key[:12]
+    key_hash = hashlib.sha256(full_key.encode()).hexdigest()
+    return full_key, key_prefix, key_hash
+
+def hash_api_key(key: str) -> str:
+    """Hash an API key for storage comparison"""
+    return hashlib.sha256(key.encode()).hexdigest()
+
+async def validate_api_key(key: str) -> Optional[dict]:
+    """Validate an API key and return the key document if valid"""
+    if not key or not key.startswith("nxs_"):
+        return None
+    
+    key_hash = hash_api_key(key)
+    api_key = await db.api_keys.find_one(
+        {"key_hash": key_hash, "is_active": True},
+        {"_id": 0}
+    )
+    
+    if api_key:
+        # Update last used timestamp and request count
+        await db.api_keys.update_one(
+            {"key_id": api_key["key_id"]},
+            {
+                "$set": {"last_used_at": datetime.now(timezone.utc).isoformat()},
+                "$inc": {"requests_count": 1}
+            }
+        )
+    
+    return api_key
+
+async def get_agent_from_api_key(request: Request) -> Optional[str]:
+    """Extract agent_id from API key in request header"""
+    auth_header = request.headers.get("X-API-Key") or request.headers.get("Authorization")
+    
+    if not auth_header:
+        return None
+    
+    # Handle Bearer token format
+    if auth_header.startswith("Bearer "):
+        key = auth_header.split(" ")[1]
+    else:
+        key = auth_header
+    
+    api_key = await validate_api_key(key)
+    if api_key:
+        return api_key["agent_id"]
+    
+    return None
+
+# ============ RATE LIMITING HELPER FUNCTIONS ============
+
+async def get_rate_limit_config(service_id: str) -> RateLimitConfig:
+    """Get rate limit config for a service"""
+    service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    if service and service.get("rate_limits"):
+        return RateLimitConfig(**service["rate_limits"])
+    return DEFAULT_RATE_LIMITS
+
+async def check_rate_limit(identifier: str, service_id: str) -> tuple[bool, dict]:
+    """
+    Check if request is within rate limits.
+    Returns (is_allowed, rate_limit_info)
+    """
+    now = datetime.now(timezone.utc)
+    key = f"{identifier}:{service_id}"
+    
+    # Get rate limit config for the service
+    config = await get_rate_limit_config(service_id)
+    
+    # Get or create usage record
+    usage = await db.rate_limits.find_one({"key": key}, {"_id": 0})
+    
+    if not usage:
+        # Create new usage record
+        usage = {
+            "key": key,
+            "minute_count": 0,
+            "hour_count": 0,
+            "day_count": 0,
+            "minute_reset": (now + timedelta(minutes=1)).isoformat(),
+            "hour_reset": (now + timedelta(hours=1)).isoformat(),
+            "day_reset": (now + timedelta(days=1)).isoformat()
+        }
+        await db.rate_limits.insert_one(usage)
+    
+    # Parse reset times
+    minute_reset = datetime.fromisoformat(usage["minute_reset"]).replace(tzinfo=timezone.utc)
+    hour_reset = datetime.fromisoformat(usage["hour_reset"]).replace(tzinfo=timezone.utc)
+    day_reset = datetime.fromisoformat(usage["day_reset"]).replace(tzinfo=timezone.utc)
+    
+    # Reset counters if needed
+    updates = {}
+    if now >= minute_reset:
+        updates["minute_count"] = 0
+        updates["minute_reset"] = (now + timedelta(minutes=1)).isoformat()
+        usage["minute_count"] = 0
+    if now >= hour_reset:
+        updates["hour_count"] = 0
+        updates["hour_reset"] = (now + timedelta(hours=1)).isoformat()
+        usage["hour_count"] = 0
+    if now >= day_reset:
+        updates["day_count"] = 0
+        updates["day_reset"] = (now + timedelta(days=1)).isoformat()
+        usage["day_count"] = 0
+    
+    if updates:
+        await db.rate_limits.update_one({"key": key}, {"$set": updates})
+    
+    # Check limits
+    rate_limit_info = {
+        "limit_minute": config.requests_per_minute,
+        "limit_hour": config.requests_per_hour,
+        "limit_day": config.requests_per_day,
+        "remaining_minute": max(0, config.requests_per_minute - usage["minute_count"]),
+        "remaining_hour": max(0, config.requests_per_hour - usage["hour_count"]),
+        "remaining_day": max(0, config.requests_per_day - usage["day_count"]),
+        "reset_minute": usage.get("minute_reset", updates.get("minute_reset")),
+        "reset_hour": usage.get("hour_reset", updates.get("hour_reset")),
+        "reset_day": usage.get("day_reset", updates.get("day_reset"))
+    }
+    
+    # Check if any limit exceeded
+    if usage["minute_count"] >= config.requests_per_minute:
+        return False, {**rate_limit_info, "exceeded": "minute"}
+    if usage["hour_count"] >= config.requests_per_hour:
+        return False, {**rate_limit_info, "exceeded": "hour"}
+    if usage["day_count"] >= config.requests_per_day:
+        return False, {**rate_limit_info, "exceeded": "day"}
+    
+    # Increment counters
+    await db.rate_limits.update_one(
+        {"key": key},
+        {"$inc": {"minute_count": 1, "hour_count": 1, "day_count": 1}}
+    )
+    
+    # Update remaining counts
+    rate_limit_info["remaining_minute"] -= 1
+    rate_limit_info["remaining_hour"] -= 1
+    rate_limit_info["remaining_day"] -= 1
+    
+    return True, rate_limit_info
+
 # ============ AUTH ROUTES ============
 
 @auth_router.post("/session")

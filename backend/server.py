@@ -2099,6 +2099,323 @@ async def reset_agent_usage(agent_id: str, request: Request):
     
     return {"message": "Usage reset", "next_reset_at": new_reset.isoformat()}
 
+# ============ ANALYTICS ROUTES ============
+
+@analytics_router.get("/provider/overview")
+async def get_provider_analytics_overview(request: Request):
+    """Get analytics overview for a provider"""
+    user = await require_auth(request)
+    
+    # Get provider's services
+    services = await db.services.find(
+        {"provider_id": user.user_id},
+        {"_id": 0}
+    ).to_list(1000)
+    
+    service_ids = [s["service_id"] for s in services]
+    
+    if not service_ids:
+        return {
+            "total_services": 0,
+            "total_requests": 0,
+            "total_revenue": 0,
+            "avg_price": 0,
+            "active_services": 0
+        }
+    
+    # Calculate totals
+    total_requests = sum(s.get("total_requests", 0) for s in services)
+    total_revenue = sum(s.get("total_revenue", 0) for s in services)
+    active_services = len([s for s in services if s.get("status") == "active"])
+    prices = [s.get("price_per_request", 0) for s in services]
+    avg_price = sum(prices) / len(prices) if prices else 0
+    
+    return {
+        "total_services": len(services),
+        "total_requests": total_requests,
+        "total_revenue": round(total_revenue, 2),
+        "avg_price": round(avg_price, 2),
+        "active_services": active_services
+    }
+
+@analytics_router.get("/provider/requests-over-time")
+async def get_requests_over_time(request: Request, days: int = 30):
+    """Get requests aggregated by day for the last N days"""
+    user = await require_auth(request)
+    
+    # Get provider's service IDs
+    services = await db.services.find(
+        {"provider_id": user.user_id},
+        {"service_id": 1, "_id": 0}
+    ).to_list(1000)
+    service_ids = [s["service_id"] for s in services]
+    
+    if not service_ids:
+        return {"data": [], "period": f"last_{days}_days"}
+    
+    # Calculate date range
+    end_date = datetime.now(timezone.utc)
+    start_date = end_date - timedelta(days=days)
+    
+    # Aggregate transactions by day
+    pipeline = [
+        {
+            "$match": {
+                "service_id": {"$in": service_ids},
+                "created_at": {"$gte": start_date.isoformat()}
+            }
+        },
+        {
+            "$addFields": {
+                "date": {"$substr": ["$created_at", 0, 10]}
+            }
+        },
+        {
+            "$group": {
+                "_id": "$date",
+                "requests": {"$sum": 1},
+                "revenue": {"$sum": "$provider_amount"},
+                "volume": {"$sum": "$amount"}
+            }
+        },
+        {"$sort": {"_id": 1}}
+    ]
+    
+    results = await db.transactions.aggregate(pipeline).to_list(days + 1)
+    
+    # Fill in missing days with zeros
+    date_data = {r["_id"]: r for r in results}
+    data = []
+    current = start_date
+    while current <= end_date:
+        date_str = current.strftime("%Y-%m-%d")
+        if date_str in date_data:
+            data.append({
+                "date": date_str,
+                "requests": date_data[date_str]["requests"],
+                "revenue": round(date_data[date_str]["revenue"], 2),
+                "volume": round(date_data[date_str]["volume"], 2)
+            })
+        else:
+            data.append({
+                "date": date_str,
+                "requests": 0,
+                "revenue": 0,
+                "volume": 0
+            })
+        current += timedelta(days=1)
+    
+    return {"data": data, "period": f"last_{days}_days"}
+
+@analytics_router.get("/provider/top-services")
+async def get_top_services(request: Request, limit: int = 5):
+    """Get top performing services by requests and revenue"""
+    user = await require_auth(request)
+    
+    services = await db.services.find(
+        {"provider_id": user.user_id},
+        {"_id": 0}
+    ).sort("total_requests", -1).limit(limit).to_list(limit)
+    
+    by_requests = [{
+        "name": s["name"],
+        "service_id": s["service_id"],
+        "value": s.get("total_requests", 0),
+        "category": s.get("category", "general")
+    } for s in services]
+    
+    # Get by revenue
+    services_by_revenue = await db.services.find(
+        {"provider_id": user.user_id},
+        {"_id": 0}
+    ).sort("total_revenue", -1).limit(limit).to_list(limit)
+    
+    by_revenue = [{
+        "name": s["name"],
+        "service_id": s["service_id"],
+        "value": round(s.get("total_revenue", 0), 2),
+        "category": s.get("category", "general")
+    } for s in services_by_revenue]
+    
+    return {
+        "by_requests": by_requests,
+        "by_revenue": by_revenue
+    }
+
+@analytics_router.get("/provider/service/{service_id}")
+async def get_service_analytics(service_id: str, request: Request, days: int = 30):
+    """Get detailed analytics for a specific service"""
+    user = await require_auth(request)
+    
+    service = await db.services.find_one(
+        {"service_id": service_id, "provider_id": user.user_id},
+        {"_id": 0}
+    )
+    
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    
+    end_date = datetime.now(timezone.utc)
+    start_date = end_date - timedelta(days=days)
+    
+    # Get daily stats
+    pipeline = [
+        {
+            "$match": {
+                "service_id": service_id,
+                "created_at": {"$gte": start_date.isoformat()}
+            }
+        },
+        {
+            "$addFields": {
+                "date": {"$substr": ["$created_at", 0, 10]}
+            }
+        },
+        {
+            "$group": {
+                "_id": "$date",
+                "requests": {"$sum": 1},
+                "revenue": {"$sum": "$provider_amount"},
+                "unique_agents": {"$addToSet": "$agent_id"}
+            }
+        },
+        {"$sort": {"_id": 1}}
+    ]
+    
+    results = await db.transactions.aggregate(pipeline).to_list(days + 1)
+    
+    # Process results
+    daily_data = []
+    total_unique_agents = set()
+    
+    date_data = {r["_id"]: r for r in results}
+    current = start_date
+    while current <= end_date:
+        date_str = current.strftime("%Y-%m-%d")
+        if date_str in date_data:
+            r = date_data[date_str]
+            total_unique_agents.update(r["unique_agents"])
+            daily_data.append({
+                "date": date_str,
+                "requests": r["requests"],
+                "revenue": round(r["revenue"], 2),
+                "unique_agents": len(r["unique_agents"])
+            })
+        else:
+            daily_data.append({
+                "date": date_str,
+                "requests": 0,
+                "revenue": 0,
+                "unique_agents": 0
+            })
+        current += timedelta(days=1)
+    
+    return {
+        "service": {
+            "service_id": service["service_id"],
+            "name": service["name"],
+            "total_requests": service.get("total_requests", 0),
+            "total_revenue": round(service.get("total_revenue", 0), 2),
+            "price": service.get("price_per_request", 0),
+            "status": service.get("status", "active")
+        },
+        "daily_data": daily_data,
+        "summary": {
+            "total_unique_agents": len(total_unique_agents),
+            "period_requests": sum(d["requests"] for d in daily_data),
+            "period_revenue": round(sum(d["revenue"] for d in daily_data), 2)
+        }
+    }
+
+@analytics_router.get("/provider/agents")
+async def get_agent_analytics(request: Request, limit: int = 10):
+    """Get analytics about agents using provider's services"""
+    user = await require_auth(request)
+    
+    services = await db.services.find(
+        {"provider_id": user.user_id},
+        {"service_id": 1, "_id": 0}
+    ).to_list(1000)
+    service_ids = [s["service_id"] for s in services]
+    
+    if not service_ids:
+        return {"top_agents": [], "total_unique_agents": 0}
+    
+    # Aggregate by agent
+    pipeline = [
+        {"$match": {"service_id": {"$in": service_ids}}},
+        {
+            "$group": {
+                "_id": "$agent_id",
+                "total_requests": {"$sum": 1},
+                "total_spent": {"$sum": "$amount"},
+                "services_used": {"$addToSet": "$service_id"}
+            }
+        },
+        {"$sort": {"total_requests": -1}},
+        {"$limit": limit}
+    ]
+    
+    results = await db.transactions.aggregate(pipeline).to_list(limit)
+    
+    top_agents = [{
+        "agent_id": r["_id"],
+        "total_requests": r["total_requests"],
+        "total_spent": round(r["total_spent"], 2),
+        "services_count": len(r["services_used"])
+    } for r in results]
+    
+    # Get total unique agents
+    unique_pipeline = [
+        {"$match": {"service_id": {"$in": service_ids}}},
+        {"$group": {"_id": "$agent_id"}},
+        {"$count": "total"}
+    ]
+    unique_result = await db.transactions.aggregate(unique_pipeline).to_list(1)
+    total_unique = unique_result[0]["total"] if unique_result else 0
+    
+    return {
+        "top_agents": top_agents,
+        "total_unique_agents": total_unique
+    }
+
+@analytics_router.get("/platform/overview")
+async def get_platform_analytics(request: Request):
+    """Get platform-wide analytics (admin view)"""
+    user = await require_auth(request)
+    
+    # Count totals
+    total_services = await db.services.count_documents({})
+    active_services = await db.services.count_documents({"status": "active"})
+    total_providers = await db.users.count_documents({})
+    total_agents = await db.agent_balances.count_documents({})
+    total_transactions = await db.transactions.count_documents({})
+    
+    # Revenue aggregation
+    revenue_pipeline = [
+        {
+            "$group": {
+                "_id": None,
+                "total_volume": {"$sum": "$amount"},
+                "total_fees": {"$sum": "$marketplace_fee"},
+                "total_payouts": {"$sum": "$provider_amount"}
+            }
+        }
+    ]
+    revenue_result = await db.transactions.aggregate(revenue_pipeline).to_list(1)
+    revenue = revenue_result[0] if revenue_result else {"total_volume": 0, "total_fees": 0, "total_payouts": 0}
+    
+    return {
+        "services": {"total": total_services, "active": active_services},
+        "users": {"providers": total_providers, "agents": total_agents},
+        "transactions": {"count": total_transactions},
+        "revenue": {
+            "total_volume": round(revenue.get("total_volume", 0), 2),
+            "platform_fees": round(revenue.get("total_fees", 0), 2),
+            "provider_payouts": round(revenue.get("total_payouts", 0), 2)
+        }
+    }
+
 # Include routers
 api_router.include_router(auth_router)
 api_router.include_router(services_router)
@@ -2109,6 +2426,7 @@ api_router.include_router(ai_router)
 api_router.include_router(webhook_router)
 api_router.include_router(apikeys_router)
 api_router.include_router(tiers_router)
+api_router.include_router(analytics_router)
 app.include_router(api_router)
 
 # CORS middleware

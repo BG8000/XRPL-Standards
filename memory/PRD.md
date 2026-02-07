@@ -48,6 +48,13 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] AI Enhance: Improve individual fields (name, description, tags)
 - [x] AI Generate Schema: Create input/output schemas from natural language
 - [x] Updated Register Service page with AI assistant buttons
+- [x] Webhook notifications system for providers
+- [x] Webhook CRUD endpoints (create, read, update, delete)
+- [x] Webhook event types: service.called, payment.received, service.status_changed, daily.summary
+- [x] Webhook delivery tracking with retry logic
+- [x] HMAC signature verification for webhook security
+- [x] Webhooks management page with test/regenerate secret features
+- [x] Navigation updated across all dashboard pages
 
 ## API Endpoints
 ### Public

@@ -700,6 +700,33 @@ class AIMarketplaceAPITester:
         else:
             print("   Skipping protected endpoint tests (auth setup failed)")
 
+        # Test API Key Management
+        print("\n🔑 Testing API Key Management...")
+        self.test_api_key_scopes()
+        
+        if auth_setup:
+            # Test API key CRUD operations
+            key_success, key_response = self.test_create_api_key()
+            if key_success:
+                self.test_list_api_keys()
+                self.test_deactivate_api_key()
+                self.test_activate_api_key()
+                # Don't revoke yet, we'll use it for rate limit tests
+            
+            # Test Rate Limiting
+            print("\n⏱️ Testing Rate Limiting...")
+            service_success, service_response = self.test_create_service_with_rate_limits()
+            if service_success:
+                self.test_get_service_rate_limits()
+                self.test_get_rate_limit_usage()
+                self.test_mcp_execute_rate_limiting()
+            
+            # Now revoke the API key
+            if key_success:
+                self.test_revoke_api_key()
+        else:
+            print("   Skipping API key and rate limiting tests (auth setup failed)")
+
         # Test MCP execution
         print("\n⚡ Testing MCP Execution...")
         self.test_mcp_execute()
@@ -729,6 +756,10 @@ class AIMarketplaceAPITester:
                 self.test_webhook_delete(webhook_id)
         else:
             print("   Skipping webhook CRUD tests (auth setup failed)")
+
+        # Cleanup
+        if auth_setup:
+            self.cleanup_test_resources()
 
         # Print summary
         print("\n" + "=" * 60)

@@ -1945,6 +1945,106 @@ async def get_rate_limit_usage(service_id: str, agent_id: str):
         }
     }
 
+# ============ SUBSCRIPTION TIER ROUTES ============
+
+@tiers_router.get("/")
+async def list_tiers():
+    """List all available subscription tiers"""
+    tiers = []
+    for tier_name, tier_config in SUBSCRIPTION_TIERS.items():
+        tiers.append({
+            **tier_config,
+            "name": tier_name
+        })
+    return {"tiers": sorted(tiers, key=lambda x: x["priority"])}
+
+@tiers_router.get("/{tier_name}")
+async def get_tier(tier_name: str):
+    """Get details of a specific tier"""
+    if tier_name not in SUBSCRIPTION_TIERS:
+        raise HTTPException(status_code=404, detail="Tier not found")
+    return SUBSCRIPTION_TIERS[tier_name]
+
+@tiers_router.get("/agent/{agent_id}")
+async def get_agent_tier(agent_id: str):
+    """Get subscription info for an agent"""
+    subscription = await get_agent_subscription(agent_id)
+    tier = await get_tier_config(subscription["tier_name"])
+    
+    return {
+        "agent_id": agent_id,
+        "subscription": subscription,
+        "tier": tier,
+        "usage": {
+            "daily_calls": {
+                "used": subscription["daily_calls_used"],
+                "limit": tier["daily_call_limit"],
+                "remaining": tier["daily_call_limit"] - subscription["daily_calls_used"]
+            },
+            "daily_spend": {
+                "used": subscription["daily_spend_used"],
+                "cap": tier["daily_spend_cap"],
+                "remaining": tier["daily_spend_cap"] - subscription["daily_spend_used"]
+            }
+        },
+        "reset_at": subscription["daily_reset_at"]
+    }
+
+@tiers_router.put("/agent/{agent_id}")
+async def update_agent_tier(agent_id: str, update: AgentTierUpdate, request: Request):
+    """Update an agent's subscription tier (for internal/admin use)"""
+    # In production, this would be gated by admin auth or payment verification
+    if update.tier_name not in SUBSCRIPTION_TIERS:
+        raise HTTPException(status_code=400, detail=f"Invalid tier. Valid tiers: {list(SUBSCRIPTION_TIERS.keys())}")
+    
+    # Ensure subscription exists
+    await get_agent_subscription(agent_id)
+    
+    # Update tier
+    await db.agent_subscriptions.update_one(
+        {"agent_id": agent_id},
+        {"$set": {
+            "tier_name": update.tier_name,
+            "upgraded_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    # Get updated subscription
+    subscription = await get_agent_subscription(agent_id)
+    tier = await get_tier_config(subscription["tier_name"])
+    
+    return {
+        "message": f"Tier updated to {tier['display_name']}",
+        "agent_id": agent_id,
+        "tier": tier
+    }
+
+@tiers_router.get("/agent/{agent_id}/limits")
+async def check_agent_limits(agent_id: str, spend_amount: float = 0):
+    """Check if an agent is within their tier limits"""
+    is_allowed, limit_info = await check_tier_limits(agent_id, spend_amount)
+    return {
+        "allowed": is_allowed,
+        **limit_info
+    }
+
+@tiers_router.post("/agent/{agent_id}/reset-usage")
+async def reset_agent_usage(agent_id: str, request: Request):
+    """Reset daily usage for an agent (admin use)"""
+    now = datetime.now(timezone.utc)
+    new_reset = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    
+    await db.agent_subscriptions.update_one(
+        {"agent_id": agent_id},
+        {"$set": {
+            "daily_calls_used": 0,
+            "daily_spend_used": 0.0,
+            "daily_reset_at": new_reset.isoformat()
+        }}
+    )
+    
+    return {"message": "Usage reset", "next_reset_at": new_reset.isoformat()}
+
 # Include routers
 api_router.include_router(auth_router)
 api_router.include_router(services_router)
@@ -1954,6 +2054,7 @@ api_router.include_router(agent_router)
 api_router.include_router(ai_router)
 api_router.include_router(webhook_router)
 api_router.include_router(apikeys_router)
+api_router.include_router(tiers_router)
 app.include_router(api_router)
 
 # CORS middleware

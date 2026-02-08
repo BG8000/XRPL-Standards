@@ -69,6 +69,19 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] Agent registration with tier selection
 - [x] Tier upgrade/downgrade endpoints (ready for monetization)
 
+## What's Been Implemented (Feb 8, 2026)
+- [x] Service Analytics page with recharts visualizations
+- [x] Provider analytics endpoints (overview, requests-over-time, top-services, agents)
+- [x] AreaChart for Requests Over Time (purple gradient)
+- [x] AreaChart for Revenue Over Time (green gradient)
+- [x] BarChart for Top Services by Requests
+- [x] BarChart for Top Services by Revenue
+- [x] Top Agents table with rankings
+- [x] Time period selector (7/14/30/90 days)
+- [x] Fixed babel-metadata-plugin.js to handle recharts components
+- [x] Added recharts components to excludedComponents list
+- [x] Added null check for parentPath.parentPath traversal
+
 ## API Endpoints
 ### Public
 - `GET /api/mcp/tools` - List all MCP tools

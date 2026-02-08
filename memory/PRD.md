@@ -141,18 +141,18 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] Agent discovery and payment flow
 
 ### P1 - Next Phase
+- [ ] Admin Dashboard implementation (platform-wide metrics)
 - [ ] Real payment integration (Stripe/crypto) for tier upgrades
-- [ ] Service analytics charts
 - [ ] Daily summary webhook (scheduled task)
 - [ ] Tier billing and subscription management UI
 - [ ] Usage alerts when approaching tier limits
 
 ### P2 - Future
-- [ ] Service analytics charts
 - [ ] Provider payout management
 - [ ] Agent reputation system
 - [ ] Service versioning
 - [ ] Usage-based pricing tiers
+- [ ] SPA routing fix for direct URL access (server config)
 
 ## Notes
 - Payment system is **MOCKED** for demonstration

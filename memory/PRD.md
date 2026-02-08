@@ -125,6 +125,14 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - `GET /api/tiers/agent/{agent_id}/limits` - Check if agent is within limits
 - `POST /api/tiers/agent/{agent_id}/reset-usage` - Reset daily usage (admin)
 
+### Analytics
+- `GET /api/analytics/provider/overview` - Provider statistics summary
+- `GET /api/analytics/provider/requests-over-time` - Time series request data
+- `GET /api/analytics/provider/top-services` - Services ranked by requests/revenue
+- `GET /api/analytics/provider/agents` - Top agents using provider services
+- `GET /api/analytics/provider/service/{id}` - Detailed service analytics
+- `GET /api/analytics/platform/overview` - Platform-wide statistics
+
 ### Protected (Requires Auth)
 - `POST /api/services/` - Create service
 - `GET /api/services/my` - Get provider's services

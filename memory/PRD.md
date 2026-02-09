@@ -108,6 +108,11 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] Rate limit alerts via webhook (agent.rate_limit event)
 - [x] Payment failure alerts via webhook (payment.failed event)
 - [x] Alert functions: send_tier_limit_alert, send_rate_limit_alert, send_payment_alert
+- [x] Email notification support using Resend
+- [x] EmailTemplates class with HTML templates (tier_limit, rate_limit, payment_failure)
+- [x] Alert preferences system (tier_limit_alerts, rate_limit_alerts, payment_alerts)
+- [x] Alerts router: /api/alerts/status, /api/alerts/preferences, /api/alerts/test-email
+- [x] Graceful email skip when RESEND_API_KEY not configured
 
 ## API Endpoints
 ### Public

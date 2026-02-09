@@ -4174,6 +4174,317 @@ async def get_x402_payment_instructions(service_id: str):
         "note": "Use this data to construct x402 payment header"
     }
 
+# ============ MCP REGISTRY INTEGRATION ============
+
+# Cache for MCP Registry data
+mcp_registry_cache = {
+    "servers": [],
+    "last_fetched": None,
+    "cache_duration_seconds": 3600  # 1 hour cache
+}
+
+async def fetch_mcp_registry_servers(limit: int = 100, cursor: Optional[str] = None) -> dict:
+    """Fetch servers from the official MCP Registry"""
+    try:
+        url = f"{MCP_REGISTRY_BASE_URL}/{MCP_REGISTRY_API_VERSION}/servers"
+        params = {"limit": limit}
+        if cursor:
+            params["cursor"] = cursor
+        
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.get(url, params=params)
+            
+            if response.status_code == 200:
+                return response.json()
+            else:
+                logger.warning(f"MCP Registry returned status {response.status_code}")
+                return {"servers": [], "metadata": {"count": 0}}
+    except Exception as e:
+        logger.error(f"Failed to fetch MCP Registry: {str(e)}")
+        return {"servers": [], "metadata": {"count": 0, "error": str(e)}}
+
+async def fetch_mcp_server_details(server_name: str, version: str = "latest") -> dict:
+    """Fetch detailed metadata for a specific MCP server"""
+    try:
+        url = f"{MCP_REGISTRY_BASE_URL}/{MCP_REGISTRY_API_VERSION}/servers/{server_name}/versions/{version}"
+        
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.get(url)
+            
+            if response.status_code == 200:
+                return response.json()
+            else:
+                return {"error": f"Server not found or error: {response.status_code}"}
+    except Exception as e:
+        logger.error(f"Failed to fetch MCP server details: {str(e)}")
+        return {"error": str(e)}
+
+def map_mcp_server_to_service(mcp_server: dict) -> dict:
+    """Map MCP Registry server metadata to marketplace service format"""
+    # Extract relevant fields from MCP server metadata
+    server_name = mcp_server.get("name", "")
+    
+    return {
+        "name": mcp_server.get("title") or mcp_server.get("name", "Unknown"),
+        "description": mcp_server.get("description", "MCP server from official registry"),
+        "mcp_server_name": server_name,
+        "mcp_version": mcp_server.get("version", "latest"),
+        "category": determine_category_from_mcp(mcp_server),
+        "tags": extract_tags_from_mcp(mcp_server),
+        "connection_info": {
+            "type": determine_connection_type(mcp_server),
+            "packages": mcp_server.get("packages", {}),
+            "repository": mcp_server.get("repository", {})
+        },
+        "suggested_price": 0.01,  # Default suggested price
+        "mcp_registry_url": f"{MCP_REGISTRY_BASE_URL}/?q={server_name}",
+        "source": "mcp_registry"
+    }
+
+def determine_category_from_mcp(server: dict) -> str:
+    """Determine service category from MCP server metadata"""
+    name = (server.get("name", "") + server.get("description", "")).lower()
+    
+    if any(kw in name for kw in ["database", "sql", "postgres", "mysql", "mongo"]):
+        return "database"
+    elif any(kw in name for kw in ["file", "filesystem", "storage", "s3"]):
+        return "storage"
+    elif any(kw in name for kw in ["api", "http", "rest", "graphql"]):
+        return "api"
+    elif any(kw in name for kw in ["ai", "llm", "gpt", "claude", "model"]):
+        return "ai"
+    elif any(kw in name for kw in ["search", "google", "bing", "web"]):
+        return "search"
+    elif any(kw in name for kw in ["github", "git", "code", "repo"]):
+        return "developer"
+    elif any(kw in name for kw in ["slack", "discord", "email", "notification"]):
+        return "communication"
+    else:
+        return "general"
+
+def extract_tags_from_mcp(server: dict) -> list:
+    """Extract tags from MCP server metadata"""
+    tags = ["mcp", "imported"]
+    
+    # Add from packages
+    packages = server.get("packages", {})
+    if "npm" in packages:
+        tags.append("npm")
+    if "docker" in packages:
+        tags.append("docker")
+    if "pip" in packages:
+        tags.append("python")
+    
+    return tags
+
+def determine_connection_type(server: dict) -> str:
+    """Determine connection type from MCP server packages"""
+    packages = server.get("packages", {})
+    if "docker" in packages:
+        return "docker"
+    elif "npm" in packages:
+        return "npm"
+    elif "pip" in packages:
+        return "pip"
+    else:
+        return "stdio"
+
+@mcp_registry_router.get("/servers")
+async def get_mcp_registry_servers(
+    limit: int = 50,
+    cursor: Optional[str] = None,
+    use_cache: bool = True
+):
+    """
+    Fetch available MCP servers from the official MCP Registry.
+    Returns servers with metadata for discovery and import.
+    """
+    # Check cache
+    now = datetime.now(timezone.utc)
+    if (use_cache and 
+        mcp_registry_cache["last_fetched"] and 
+        mcp_registry_cache["servers"] and
+        (now - mcp_registry_cache["last_fetched"]).total_seconds() < mcp_registry_cache["cache_duration_seconds"]):
+        return {
+            "servers": mcp_registry_cache["servers"][:limit],
+            "cached": True,
+            "cache_age_seconds": int((now - mcp_registry_cache["last_fetched"]).total_seconds()),
+            "source": MCP_REGISTRY_BASE_URL
+        }
+    
+    # Fetch from registry
+    result = await fetch_mcp_registry_servers(limit=limit, cursor=cursor)
+    
+    # Update cache
+    if result.get("servers"):
+        mcp_registry_cache["servers"] = result["servers"]
+        mcp_registry_cache["last_fetched"] = now
+    
+    return {
+        "servers": result.get("servers", []),
+        "metadata": result.get("metadata", {}),
+        "cached": False,
+        "source": MCP_REGISTRY_BASE_URL
+    }
+
+@mcp_registry_router.get("/servers/{server_name}")
+async def get_mcp_server_details(server_name: str, version: str = "latest"):
+    """
+    Get detailed metadata for a specific MCP server.
+    Use this to pre-fill service registration forms.
+    """
+    details = await fetch_mcp_server_details(server_name, version)
+    
+    if "error" in details:
+        raise HTTPException(status_code=404, detail=details["error"])
+    
+    # Map to marketplace format
+    mapped = map_mcp_server_to_service(details)
+    
+    return {
+        "raw": details,
+        "mapped": mapped,
+        "prefill_ready": True,
+        "note": "Use 'mapped' fields to pre-fill service registration"
+    }
+
+@mcp_registry_router.get("/suggestions")
+async def get_mcp_import_suggestions(category: Optional[str] = None, limit: int = 20):
+    """
+    Get suggestions for MCP servers to import into the marketplace.
+    Filters by category and checks which ones aren't already imported.
+    """
+    # Fetch from registry
+    result = await fetch_mcp_registry_servers(limit=100)
+    servers = result.get("servers", [])
+    
+    # Map to marketplace format
+    suggestions = []
+    for server in servers:
+        mapped = map_mcp_server_to_service(server)
+        
+        # Filter by category if specified
+        if category and mapped["category"] != category:
+            continue
+        
+        # Check if already imported
+        existing = await db.services.find_one(
+            {"mcp_server_name": server.get("name")},
+            {"_id": 0, "service_id": 1}
+        )
+        
+        mapped["already_imported"] = existing is not None
+        mapped["existing_service_id"] = existing.get("service_id") if existing else None
+        suggestions.append(mapped)
+        
+        if len(suggestions) >= limit:
+            break
+    
+    return {
+        "suggestions": suggestions,
+        "total_available": len(servers),
+        "filters": {"category": category, "limit": limit}
+    }
+
+@mcp_registry_router.post("/import/{server_name}")
+async def import_mcp_server(server_name: str, request: Request):
+    """
+    Import an MCP server from the registry into the marketplace.
+    Pre-fills name, description, and connection info.
+    """
+    user = await require_auth(request)
+    body = await request.json() if request.headers.get("content-type") == "application/json" else {}
+    
+    # Check if already imported
+    existing = await db.services.find_one(
+        {"mcp_server_name": server_name},
+        {"_id": 0, "service_id": 1, "name": 1}
+    )
+    
+    if existing:
+        return {
+            "status": "already_exists",
+            "service_id": existing["service_id"],
+            "name": existing["name"],
+            "message": "This MCP server is already imported"
+        }
+    
+    # Fetch server details
+    details = await fetch_mcp_server_details(server_name)
+    
+    if "error" in details:
+        raise HTTPException(status_code=404, detail=f"MCP server not found: {details['error']}")
+    
+    # Map to service format
+    mapped = map_mcp_server_to_service(details)
+    
+    # Create service
+    service_id = f"svc_{uuid.uuid4().hex[:16]}"
+    new_service = {
+        "service_id": service_id,
+        "provider_id": user.user_id,
+        "provider_name": user.name,
+        "name": body.get("name") or mapped["name"],
+        "description": body.get("description") or mapped["description"],
+        "endpoint_url": body.get("endpoint_url", f"mcp://{server_name}"),
+        "input_schema": body.get("input_schema", {"type": "object", "properties": {}}),
+        "output_schema": body.get("output_schema", {"type": "object", "properties": {}}),
+        "price_per_request": body.get("price_per_request", mapped["suggested_price"]),
+        "category": body.get("category") or mapped["category"],
+        "tags": list(set(body.get("tags", []) + mapped["tags"])),
+        "status": "pending",  # Needs configuration
+        "total_requests": 0,
+        "total_revenue": 0.0,
+        # MCP Registry fields
+        "mcp_server_name": server_name,
+        "mcp_version": mapped["mcp_version"],
+        "mcp_connection_info": mapped["connection_info"],
+        "mcp_registry_url": mapped["mcp_registry_url"],
+        "imported_from": "mcp_registry",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.services.insert_one(new_service)
+    
+    return {
+        "status": "imported",
+        "service_id": service_id,
+        "service": {k: v for k, v in new_service.items() if k != "_id"},
+        "message": "MCP server imported. Configure endpoint and pricing, then activate."
+    }
+
+@mcp_registry_router.get("/categories")
+async def get_mcp_categories():
+    """Get available MCP server categories for filtering"""
+    return {
+        "categories": [
+            {"id": "general", "name": "General", "description": "General purpose MCP servers"},
+            {"id": "database", "name": "Database", "description": "Database and data access tools"},
+            {"id": "storage", "name": "Storage", "description": "File and storage services"},
+            {"id": "api", "name": "API", "description": "API and web service integrations"},
+            {"id": "ai", "name": "AI/ML", "description": "AI and machine learning tools"},
+            {"id": "search", "name": "Search", "description": "Search engines and discovery"},
+            {"id": "developer", "name": "Developer", "description": "Development and code tools"},
+            {"id": "communication", "name": "Communication", "description": "Messaging and notifications"}
+        ]
+    }
+
+@mcp_registry_router.post("/refresh-cache")
+async def refresh_mcp_registry_cache(request: Request):
+    """Force refresh the MCP Registry cache"""
+    user = await require_auth(request)
+    
+    result = await fetch_mcp_registry_servers(limit=100)
+    
+    mcp_registry_cache["servers"] = result.get("servers", [])
+    mcp_registry_cache["last_fetched"] = datetime.now(timezone.utc)
+    
+    return {
+        "status": "refreshed",
+        "servers_count": len(mcp_registry_cache["servers"]),
+        "refreshed_at": mcp_registry_cache["last_fetched"].isoformat()
+    }
+
 # Include routers
 api_router.include_router(auth_router)
 api_router.include_router(services_router)

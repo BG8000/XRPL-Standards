@@ -134,6 +134,15 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - `GET /api/tiers/agent/{agent_id}/limits` - Check if agent is within limits
 - `POST /api/tiers/agent/{agent_id}/reset-usage` - Reset daily usage (admin)
 
+### Admin Dashboard
+- `GET /api/admin/stats` - Platform statistics summary
+- `GET /api/admin/transactions` - Recent transaction list (paginated)
+- `GET /api/admin/activity-timeline` - Transactions aggregated by day
+- `GET /api/admin/top-services` - Services ranked by volume
+- `GET /api/admin/top-agents` - Agents ranked by spending (with tier)
+- `GET /api/admin/system-health` - System status and 24h metrics
+- `GET /api/admin/provider-stats` - Current provider stats
+
 ### Analytics
 - `GET /api/analytics/provider/overview` - Provider statistics summary
 - `GET /api/analytics/provider/requests-over-time` - Time series request data

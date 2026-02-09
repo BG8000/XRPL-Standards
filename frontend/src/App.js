@@ -2,6 +2,9 @@ import { useEffect, useRef } from "react";
 import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { Toaster } from "./components/ui/sonner";
 
+// i18n
+import "./i18n";
+
 // Pages
 import LandingPage from "./pages/LandingPage";
 import Dashboard from "./pages/Dashboard";

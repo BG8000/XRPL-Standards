@@ -2726,8 +2726,14 @@ async def update_agent_tier(agent_id: str, update: AgentTierUpdate, request: Req
     if update.tier_name not in SUBSCRIPTION_TIERS:
         raise HTTPException(status_code=400, detail=f"Invalid tier. Valid tiers: {list(SUBSCRIPTION_TIERS.keys())}")
     
-    # Ensure subscription exists
-    await get_agent_subscription(agent_id)
+    # Ensure subscription exists and get current tier
+    current_sub = await get_agent_subscription(agent_id)
+    old_tier = current_sub["tier_name"]
+    new_tier = update.tier_name
+    
+    # Determine if upgrade or downgrade
+    old_priority = SUBSCRIPTION_TIERS.get(old_tier, {}).get("priority", 0)
+    new_priority = SUBSCRIPTION_TIERS.get(new_tier, {}).get("priority", 0)
     
     # Update tier
     await db.agent_subscriptions.update_one(
@@ -2738,6 +2744,20 @@ async def update_agent_tier(agent_id: str, update: AgentTierUpdate, request: Req
         }}
     )
     
+    # Log behavior signal
+    signal_type = AgentBehaviorSignal.TIER_UPGRADE if new_priority > old_priority else AgentBehaviorSignal.TIER_DOWNGRADE
+    await log_agent_behavior(
+        agent_id=agent_id,
+        signal_type=signal_type,
+        details={
+            "old_tier": old_tier,
+            "new_tier": new_tier,
+            "old_priority": old_priority,
+            "new_priority": new_priority
+        },
+        severity="info"
+    )
+    
     # Get updated subscription
     subscription = await get_agent_subscription(agent_id)
     tier = await get_tier_config(subscription["tier_name"])
@@ -2745,7 +2765,8 @@ async def update_agent_tier(agent_id: str, update: AgentTierUpdate, request: Req
     return {
         "message": f"Tier updated to {tier['display_name']}",
         "agent_id": agent_id,
-        "tier": tier
+        "tier": tier,
+        "change_type": "upgrade" if new_priority > old_priority else "downgrade" if new_priority < old_priority else "same"
     }
 
 @tiers_router.get("/agent/{agent_id}/limits")

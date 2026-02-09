@@ -29,7 +29,12 @@ import {
   XCircle,
   Zap,
   Clock,
-  Server
+  Server,
+  Shield,
+  AlertTriangle,
+  Globe,
+  Bell,
+  Database
 } from "lucide-react";
 import {
   AreaChart,

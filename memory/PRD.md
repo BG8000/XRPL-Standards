@@ -256,11 +256,15 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] Alert Preferences UI page
 - [x] MCP Registry Browser Page
 - [x] Services page i18n internationalization
+- [x] Analytics page i18n
+- [x] Webhooks page i18n
+- [x] API Keys page i18n
+- [x] Admin Dashboard i18n
+- [x] Popular Imports feature for MCP Registry
 
 ### P1 - Next Phase
 - [ ] Real payment integration (Stripe/crypto) for tier upgrades
 - [ ] x402 payment configuration in service registration form
-- [ ] Complete i18n for remaining pages (Analytics, Webhooks, API Keys, Admin)
 
 ### P2 - Future
 - [ ] Provider payout management

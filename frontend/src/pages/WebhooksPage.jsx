@@ -344,8 +344,9 @@ export default function WebhooksPage() {
             data-testid="create-webhook-btn"
           >
             <Plus className="w-4 h-4 mr-2" />
-            Add Webhook
+            {t("webhooks.addWebhook")}
           </Button>
+          </div>
         </div>
 
         {/* Webhooks List */}
@@ -353,9 +354,9 @@ export default function WebhooksPage() {
           <Card className="glass border-white/5">
             <CardContent className="py-16 text-center">
               <Webhook className="w-16 h-16 text-muted-foreground/30 mx-auto mb-4" />
-              <h3 className="font-chivo text-lg font-bold mb-2">No Webhooks Yet</h3>
+              <h3 className="font-chivo text-lg font-bold mb-2">{t("webhooks.noWebhooks")}</h3>
               <p className="text-muted-foreground text-sm mb-6 max-w-md mx-auto">
-                Create a webhook to receive real-time notifications when agents use your services.
+                {t("webhooks.noWebhooksDesc")}
               </p>
               <Button 
                 onClick={() => setCreateDialogOpen(true)}
@@ -363,7 +364,7 @@ export default function WebhooksPage() {
                 data-testid="empty-create-webhook-btn"
               >
                 <Plus className="w-4 h-4 mr-2" />
-                Create Your First Webhook
+                {t("webhooks.createFirstWebhook")}
               </Button>
             </CardContent>
           </Card>

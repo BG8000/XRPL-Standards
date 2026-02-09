@@ -63,6 +63,7 @@ const SCOPE_DESCRIPTIONS = {
 
 export default function APIKeysPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [apiKeys, setApiKeys] = useState([]);
   const [loading, setLoading] = useState(true);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);

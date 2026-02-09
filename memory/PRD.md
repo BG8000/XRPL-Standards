@@ -198,8 +198,8 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 
 ### P1 - Next Phase
 - [ ] Real payment integration (Stripe/crypto) for tier upgrades
-- [ ] Email notification support for alerts (requires email service integration)
 - [ ] Full i18n translation of all Dashboard static text
+- [ ] Alert preferences UI page in dashboard
 
 ### P2 - Future
 - [ ] Provider payout management

@@ -257,14 +257,14 @@ export default function MyServices() {
                         data-testid={`edit-service-${service.service_id}`}
                       >
                         <Pencil className="w-4 h-4 mr-2" />
-                        Edit
+                        {t("common.edit")}
                       </DropdownMenuItem>
                       <DropdownMenuItem 
                         onClick={() => handleToggleStatus(service.service_id)}
                         data-testid={`toggle-service-${service.service_id}`}
                       >
                         <Power className="w-4 h-4 mr-2" />
-                        {service.status === 'active' ? 'Deactivate' : 'Activate'}
+                        {service.status === 'active' ? t("services.deactivate") : t("services.activate")}
                       </DropdownMenuItem>
                       <DropdownMenuItem 
                         onClick={() => setDeleteDialog({ open: true, service })}
@@ -272,7 +272,7 @@ export default function MyServices() {
                         data-testid={`delete-service-${service.service_id}`}
                       >
                         <Trash2 className="w-4 h-4 mr-2" />
-                        Delete
+                        {t("common.delete")}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>

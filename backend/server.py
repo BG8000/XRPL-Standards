@@ -4314,14 +4314,23 @@ async def get_mcp_registry_servers(
     
     # Fetch from registry
     result = await fetch_mcp_registry_servers(limit=limit, cursor=cursor)
+    raw_servers = result.get("servers", [])
     
-    # Update cache
-    if result.get("servers"):
-        mcp_registry_cache["servers"] = result["servers"]
+    # Map servers to flat structure for frontend
+    mapped_servers = []
+    for item in raw_servers:
+        # Handle nested structure: { server: {...}, _meta: {...} }
+        server_data = item.get("server", item) if isinstance(item, dict) else item
+        mapped = map_mcp_server_to_service(server_data)
+        mapped_servers.append(mapped)
+    
+    # Update cache with mapped servers
+    if mapped_servers:
+        mcp_registry_cache["servers"] = mapped_servers
         mcp_registry_cache["last_fetched"] = now
     
     return {
-        "servers": result.get("servers", []),
+        "servers": mapped_servers,
         "metadata": result.get("metadata", {}),
         "cached": False,
         "source": MCP_REGISTRY_BASE_URL

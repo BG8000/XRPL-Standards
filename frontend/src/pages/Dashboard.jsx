@@ -48,6 +48,13 @@ export default function Dashboard() {
             setUser(userData);
           }
         }
+        
+        // Get session token from cookie for WebSocket
+        const cookies = document.cookie.split(';');
+        const sessionCookie = cookies.find(c => c.trim().startsWith('session_token='));
+        if (sessionCookie) {
+          setSessionToken(sessionCookie.split('=')[1]);
+        }
 
         // Fetch provider stats
         const statsRes = await fetch(`${API}/admin/provider-stats`, { credentials: "include" });

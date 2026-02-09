@@ -307,9 +307,6 @@
     "usingApiKeys": "Usando Claves API",
     "howToAuthenticate": "Cómo autenticar solicitudes con tu clave API"
   },
-    "keyRevoked": "Clave Revocada",
-    "neverUsed": "Nunca Usada"
-  },
   "registry": {
     "title": "Registro de Herramientas",
     "subtitle": "Descubre herramientas compatibles con MCP para agentes de IA",

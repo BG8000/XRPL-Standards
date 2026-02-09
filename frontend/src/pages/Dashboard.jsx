@@ -273,8 +273,8 @@ export default function Dashboard() {
                     <Plus className="w-5 h-5 text-primary" />
                   </div>
                   <div className="text-left">
-                    <div className="font-medium">Register New API</div>
-                    <div className="text-xs text-muted-foreground">Add a new service to the marketplace</div>
+                    <div className="font-medium">{t("dashboard.registerNewApi")}</div>
+                    <div className="text-xs text-muted-foreground">{t("dashboard.addServiceToMarketplace")}</div>
                   </div>
                 </div>
                 <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
@@ -290,8 +290,8 @@ export default function Dashboard() {
                     <Settings className="w-5 h-5 text-secondary" />
                   </div>
                   <div className="text-left">
-                    <div className="font-medium">Manage Services</div>
-                    <div className="text-xs text-muted-foreground">Edit or deactivate your APIs</div>
+                    <div className="font-medium">{t("dashboard.manageServices")}</div>
+                    <div className="text-xs text-muted-foreground">{t("dashboard.editOrDeactivate")}</div>
                   </div>
                 </div>
                 <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-secondary transition-colors" />
@@ -307,8 +307,8 @@ export default function Dashboard() {
                     <TrendingUp className="w-5 h-5 text-green-500" />
                   </div>
                   <div className="text-left">
-                    <div className="font-medium">View Tool Registry</div>
-                    <div className="text-xs text-muted-foreground">Browse all marketplace tools</div>
+                    <div className="font-medium">{t("dashboard.viewToolRegistry")}</div>
+                    <div className="text-xs text-muted-foreground">{t("dashboard.browseAllTools")}</div>
                   </div>
                 </div>
                 <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-green-500 transition-colors" />
@@ -320,7 +320,7 @@ export default function Dashboard() {
           <Card className="glass border-white/5" data-testid="recent-services">
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="font-chivo text-lg uppercase tracking-tight">
-                Your Services
+                {t("dashboard.yourServices")}
               </CardTitle>
               <Button 
                 variant="ghost" 
@@ -328,20 +328,20 @@ export default function Dashboard() {
                 onClick={() => navigate('/services')}
                 className="text-xs"
               >
-                View All <ArrowUpRight className="w-3 h-3 ml-1" />
+                {t("common.viewAll")} <ArrowUpRight className="w-3 h-3 ml-1" />
               </Button>
             </CardHeader>
             <CardContent>
               {recentServices.length === 0 ? (
                 <div className="text-center py-8">
                   <Box className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-                  <p className="text-muted-foreground text-sm">No services yet</p>
+                  <p className="text-muted-foreground text-sm">{t("dashboard.noServicesYet")}</p>
                   <Button 
                     variant="link" 
                     className="text-primary mt-2"
                     onClick={() => navigate('/services/new')}
                   >
-                    Register your first API
+                    {t("dashboard.registerFirstApi")}
                   </Button>
                 </div>
               ) : (
@@ -375,18 +375,18 @@ export default function Dashboard() {
           <Card className="glass border-white/5 mt-6" data-testid="recent-transactions">
             <CardHeader>
               <CardTitle className="font-chivo text-lg uppercase tracking-tight">
-                Recent Transactions
+                {t("dashboard.recentTransactions")}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Service</th>
-                    <th>Agent</th>
-                    <th>Amount</th>
-                    <th>Your Share</th>
-                    <th>Time</th>
+                    <th>{t("dashboard.service")}</th>
+                    <th>{t("dashboard.agent")}</th>
+                    <th>{t("dashboard.amount")}</th>
+                    <th>{t("dashboard.yourShare")}</th>
+                    <th>{t("dashboard.time")}</th>
                   </tr>
                 </thead>
                 <tbody>

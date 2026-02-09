@@ -458,6 +458,128 @@ DEFAULT_RATE_LIMITS = RateLimitConfig(
     requests_per_day=10000
 )
 
+# Alert Preferences Model
+class AlertPreferences(BaseModel):
+    user_id: str
+    tier_limit_alerts: bool = True  # Alert when agents approach tier limits
+    rate_limit_alerts: bool = True  # Alert on rate limit hits
+    payment_alerts: bool = True  # Alert on payment failures
+    alert_threshold_percent: int = 80  # Trigger alert at this % of limit
+    webhook_url: Optional[str] = None  # Custom webhook for alerts
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+# ============ ALERT SYSTEM ============
+
+async def send_tier_limit_alert(
+    provider_id: str,
+    agent_id: str,
+    service_name: str,
+    limit_type: str,  # "daily_calls" or "daily_spend"
+    current_value: float,
+    limit_value: float,
+    tier_name: str
+):
+    """
+    Send alert to provider when an agent approaches tier limits.
+    Uses both WebSocket notifications and webhooks.
+    """
+    percent_used = (current_value / limit_value * 100) if limit_value > 0 else 100
+    
+    alert_data = {
+        "alert_type": "tier_limit_warning",
+        "agent_id": agent_id,
+        "service_name": service_name,
+        "limit_type": limit_type,
+        "current_value": current_value,
+        "limit_value": limit_value,
+        "percent_used": round(percent_used, 1),
+        "tier": tier_name,
+        "message": f"Agent {agent_id[:12]}... is at {percent_used:.1f}% of {limit_type.replace('_', ' ')} limit ({tier_name} tier)",
+        "severity": "warning" if percent_used < 90 else "critical"
+    }
+    
+    # Send WebSocket notification
+    await ws_manager.notify_event(
+        WSEventType.LIMIT_THRESHOLD,
+        provider_id,
+        alert_data
+    )
+    
+    # Send webhook alert if provider has webhooks configured
+    await trigger_webhooks(
+        provider_id=provider_id,
+        event_type="agent.limit_warning",
+        payload=alert_data
+    )
+    
+    # Log for analytics
+    logger.info(f"Tier limit alert sent: {agent_id} at {percent_used}% of {limit_type}")
+
+async def send_rate_limit_alert(
+    provider_id: str,
+    agent_id: str,
+    service_id: str,
+    service_name: str,
+    limit_type: str,  # "minute", "hour", "day"
+    reset_time: str
+):
+    """Send alert when an agent hits rate limits."""
+    alert_data = {
+        "alert_type": "rate_limit_hit",
+        "agent_id": agent_id,
+        "service_id": service_id,
+        "service_name": service_name,
+        "limit_type": limit_type,
+        "reset_time": reset_time,
+        "message": f"Agent {agent_id[:12]}... hit {limit_type} rate limit on {service_name}",
+        "severity": "warning"
+    }
+    
+    # WebSocket notification
+    await ws_manager.notify_event(
+        WSEventType.LIMIT_THRESHOLD,
+        provider_id,
+        alert_data
+    )
+    
+    # Webhook
+    await trigger_webhooks(
+        provider_id=provider_id,
+        event_type="agent.rate_limit",
+        payload=alert_data
+    )
+
+async def send_payment_alert(
+    provider_id: str,
+    agent_id: str,
+    service_name: str,
+    error_type: str,
+    details: dict
+):
+    """Send alert on payment failures."""
+    alert_data = {
+        "alert_type": "payment_failure",
+        "agent_id": agent_id,
+        "service_name": service_name,
+        "error_type": error_type,
+        "details": details,
+        "message": f"Payment failure from agent {agent_id[:12]}...: {error_type}",
+        "severity": "error"
+    }
+    
+    await ws_manager.notify_event(
+        WSEventType.ERROR,
+        provider_id,
+        alert_data
+    )
+    
+    await trigger_webhooks(
+        provider_id=provider_id,
+        event_type="payment.failed",
+        payload=alert_data
+    )
+
+
 # API Key scopes
 API_KEY_SCOPES = ["read", "execute", "manage"]
 

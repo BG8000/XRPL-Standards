@@ -63,6 +63,7 @@ const CHART_COLORS = {
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [stats, setStats] = useState(null);
   const [transactions, setTransactions] = useState([]);
   const [activityData, setActivityData] = useState([]);

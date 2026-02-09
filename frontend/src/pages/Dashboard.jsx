@@ -164,7 +164,7 @@ export default function Dashboard() {
             data-testid="logout-btn"
           >
             <LogOut className="w-5 h-5" />
-            <span>Sign Out</span>
+            <span>{t("common.signOut")}</span>
           </button>
         </div>
       </aside>
@@ -175,10 +175,10 @@ export default function Dashboard() {
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="font-chivo text-2xl font-bold tracking-tight uppercase">
-              Dashboard
+              {t("dashboard.title")}
             </h1>
             <p className="text-muted-foreground text-sm">
-              Welcome back, {user?.name?.split(' ')[0] || 'Provider'}
+              {t("dashboard.welcomeBack")}, {user?.name?.split(' ')[0] || 'Provider'}
             </p>
           </div>
           <div className="flex items-center gap-4">
@@ -194,7 +194,7 @@ export default function Dashboard() {
               data-testid="new-service-btn"
             >
               <Plus className="w-4 h-4 mr-2" />
-              New Service
+              {t("dashboard.registerService")}
             </Button>
           </div>
         </div>

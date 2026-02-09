@@ -19,12 +19,27 @@
     "no": "No",
     "active": "Active",
     "inactive": "Inactive",
+    "pending": "Pending",
     "status": "Status",
     "actions": "Actions",
     "settings": "Settings",
     "credits": "credits",
     "calls": "calls",
-    "noData": "No data available"
+    "noData": "No data available",
+    "viewAll": "View All",
+    "configure": "Configure",
+    "enable": "Enable",
+    "disable": "Disable",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "import": "Import",
+    "export": "Export",
+    "filter": "Filter",
+    "sort": "Sort",
+    "clear": "Clear",
+    "apply": "Apply",
+    "verified": "Verified",
+    "unverified": "Unverified"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -35,7 +50,10 @@
     "admin": "Admin",
     "toolRegistry": "Tool Registry",
     "providerPortal": "Provider Portal",
-    "adminPanel": "Admin Panel"
+    "adminPanel": "Admin Panel",
+    "x402Ecosystem": "x402 Ecosystem",
+    "alertSettings": "Alert Settings",
+    "mcpRegistry": "MCP Registry"
   },
   "landing": {
     "badge": "AI-NATIVE MARKETPLACE",
@@ -73,7 +91,15 @@
     "quickActions": "Quick Actions",
     "registerService": "Register New Service",
     "viewAnalytics": "View Analytics",
-    "manageWebhooks": "Manage Webhooks"
+    "manageWebhooks": "Manage Webhooks",
+    "noActivity": "No recent activity",
+    "activeServices": "Active Services",
+    "pendingServices": "Pending Services",
+    "todayRequests": "Today's Requests",
+    "todayRevenue": "Today's Revenue",
+    "weeklyGrowth": "Weekly Growth",
+    "topPerforming": "Top Performing",
+    "recentTransactions": "Recent Transactions"
   },
   "services": {
     "title": "My Services",
@@ -95,7 +121,14 @@
     "confirmDelete": "Are you sure you want to delete this service?",
     "perMinute": "requests/minute",
     "perHour": "requests/hour",
-    "perDay": "requests/day"
+    "perDay": "requests/day",
+    "activateService": "Activate Service",
+    "deactivateService": "Deactivate Service",
+    "viewStats": "View Stats",
+    "copyEndpoint": "Copy Endpoint",
+    "totalCalls": "Total Calls",
+    "avgResponseTime": "Avg Response Time",
+    "successRate": "Success Rate"
   },
   "analytics": {
     "title": "Analytics",
@@ -115,7 +148,12 @@
     "period90": "Last 90 days",
     "noServicesYet": "No services yet",
     "noRevenueYet": "No revenue data yet",
-    "noAgentsYet": "No agent activity yet"
+    "noAgentsYet": "No agent activity yet",
+    "exportData": "Export Data",
+    "compareTimePeriods": "Compare Time Periods",
+    "dailyAverage": "Daily Average",
+    "peakHour": "Peak Hour",
+    "growthRate": "Growth Rate"
   },
   "admin": {
     "title": "Platform Admin",
@@ -143,7 +181,11 @@
     "time": "Time",
     "txns24h": "Txns (24h)",
     "webhooksDelivered": "Webhooks",
-    "webhooksFailed": "Failed"
+    "webhooksFailed": "Failed",
+    "systemHealth": "System Health",
+    "apiLatency": "API Latency",
+    "errorRate": "Error Rate",
+    "activeConnections": "Active Connections"
   },
   "webhooks": {
     "title": "Webhooks",
@@ -161,7 +203,12 @@
     "eventServiceCalled": "Service Called",
     "eventPaymentReceived": "Payment Received",
     "eventStatusChanged": "Status Changed",
-    "eventDailySummary": "Daily Summary"
+    "eventDailySummary": "Daily Summary",
+    "eventLimitWarning": "Limit Warning",
+    "eventRateLimit": "Rate Limit",
+    "eventPaymentFailed": "Payment Failed",
+    "deliveryStatus": "Delivery Status",
+    "retryDelivery": "Retry Delivery"
   },
   "apiKeys": {
     "title": "API Keys",
@@ -176,7 +223,11 @@
     "revoke": "Revoke",
     "scopeRead": "Read",
     "scopeExecute": "Execute",
-    "scopeManage": "Manage"
+    "scopeManage": "Manage",
+    "copyKey": "Copy Key",
+    "keyCreated": "Key Created",
+    "keyRevoked": "Key Revoked",
+    "neverUsed": "Never Used"
   },
   "registry": {
     "title": "Tool Registry",
@@ -186,7 +237,12 @@
     "tools": "Tools",
     "perRequest": "per request",
     "viewDetails": "View Details",
-    "noToolsFound": "No tools found matching your criteria"
+    "noToolsFound": "No tools found matching your criteria",
+    "sortByPrice": "Sort by Price",
+    "sortByPopularity": "Sort by Popularity",
+    "filterByCategory": "Filter by Category",
+    "mcpCompatible": "MCP Compatible",
+    "x402Enabled": "x402 Enabled"
   },
   "notifications": {
     "title": "Notifications",
@@ -198,13 +254,75 @@
     "newAgent": "New Agent",
     "connected": "Connected to real-time notifications",
     "disconnected": "Disconnected from notifications",
-    "reconnecting": "Reconnecting..."
+    "reconnecting": "Reconnecting...",
+    "markAllRead": "Mark All Read",
+    "clearAll": "Clear All",
+    "noNotifications": "No notifications"
+  },
+  "alerts": {
+    "title": "Alert Settings",
+    "subtitle": "Configure how you receive alerts about agent activity",
+    "tierLimitAlerts": "Tier Limit Alerts",
+    "tierLimitDesc": "Get notified when agents approach their daily call or spend limits",
+    "rateLimitAlerts": "Rate Limit Alerts",
+    "rateLimitDesc": "Get notified when agents hit per-minute/hour/day rate limits",
+    "paymentAlerts": "Payment Failure Alerts",
+    "paymentDesc": "Get notified about payment failures (invalid proofs, insufficient balance)",
+    "alertThreshold": "Alert Threshold",
+    "thresholdDesc": "Alert when agent reaches this percentage of their tier limit",
+    "emailNotifications": "Email Notifications",
+    "websocketNotifications": "WebSocket Notifications",
+    "webhookNotifications": "Webhook Notifications",
+    "testEmail": "Send Test Email",
+    "emailEnabled": "Email Enabled",
+    "emailDisabled": "Email Disabled",
+    "configureEmail": "Configure RESEND_API_KEY to enable email alerts",
+    "deliveryMethods": "Alert Delivery Methods"
+  },
+  "x402": {
+    "title": "x402 Ecosystem",
+    "subtitle": "Explore the x402 payment protocol ecosystem and verify services",
+    "ecosystemTools": "Ecosystem Tools",
+    "supportedNetworks": "Supported Networks",
+    "trending": "Trending on x402scan",
+    "enabledServices": "x402-Enabled Services",
+    "clients": "Clients",
+    "servers": "Servers",
+    "wallets": "Wallets",
+    "analyticsTools": "Analytics",
+    "viewOnX402scan": "View on x402scan",
+    "configureX402": "Configure x402",
+    "paymentInstructions": "Payment Instructions",
+    "verified": "Verified",
+    "network": "Network",
+    "asset": "Asset",
+    "paymentAddress": "Payment Address"
+  },
+  "mcpRegistry": {
+    "title": "MCP Registry",
+    "subtitle": "Discover and import MCP servers from the official registry",
+    "browseServers": "Browse Servers",
+    "importServer": "Import Server",
+    "suggestions": "Suggestions",
+    "alreadyImported": "Already Imported",
+    "prefillService": "Pre-fill Service",
+    "connectionInfo": "Connection Info",
+    "packageType": "Package Type",
+    "suggestedPrice": "Suggested Price",
+    "categories": "Categories",
+    "refreshCache": "Refresh Cache",
+    "lastUpdated": "Last Updated",
+    "serverDetails": "Server Details",
+    "version": "Version"
   },
   "errors": {
     "generic": "Something went wrong",
     "notFound": "Not found",
     "unauthorized": "Unauthorized access",
     "networkError": "Network error. Please try again.",
-    "validationError": "Please check your input"
+    "validationError": "Please check your input",
+    "sessionExpired": "Session expired. Please sign in again.",
+    "rateLimited": "Too many requests. Please wait.",
+    "serverError": "Server error. Please try again later."
   }
 }

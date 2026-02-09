@@ -1369,6 +1369,187 @@ async def get_admin_stats(request: Request):
         "fee_percent": MARKETPLACE_FEE_PERCENT
     }
 
+@admin_router.get("/activity-timeline")
+async def get_activity_timeline(request: Request, days: int = 30):
+    """Get platform activity aggregated by day for charts"""
+    user = await require_auth(request)
+    
+    end_date = datetime.now(timezone.utc)
+    start_date = end_date - timedelta(days=days)
+    
+    # Aggregate transactions by day
+    pipeline = [
+        {
+            "$match": {
+                "created_at": {"$gte": start_date.isoformat()}
+            }
+        },
+        {
+            "$addFields": {
+                "date": {"$substr": ["$created_at", 0, 10]}
+            }
+        },
+        {
+            "$group": {
+                "_id": "$date",
+                "transactions": {"$sum": 1},
+                "volume": {"$sum": "$amount"},
+                "fees": {"$sum": "$marketplace_fee"},
+                "provider_payouts": {"$sum": "$provider_amount"}
+            }
+        },
+        {"$sort": {"_id": 1}}
+    ]
+    
+    results = await db.transactions.aggregate(pipeline).to_list(100)
+    
+    # Fill in missing dates
+    date_data = {r["_id"]: r for r in results}
+    data = []
+    current = start_date
+    while current <= end_date:
+        date_str = current.strftime("%Y-%m-%d")
+        if date_str in date_data:
+            data.append({
+                "date": date_str,
+                "transactions": date_data[date_str]["transactions"],
+                "volume": round(date_data[date_str]["volume"], 2),
+                "fees": round(date_data[date_str]["fees"], 2),
+                "provider_payouts": round(date_data[date_str]["provider_payouts"], 2)
+            })
+        else:
+            data.append({
+                "date": date_str,
+                "transactions": 0,
+                "volume": 0,
+                "fees": 0,
+                "provider_payouts": 0
+            })
+        current += timedelta(days=1)
+    
+    return {"data": data, "period": f"last_{days}_days"}
+
+@admin_router.get("/top-services")
+async def get_top_services_platform(request: Request, limit: int = 10):
+    """Get top services by volume across platform"""
+    user = await require_auth(request)
+    
+    pipeline = [
+        {
+            "$group": {
+                "_id": "$service_id",
+                "service_name": {"$first": "$service_name"},
+                "total_calls": {"$sum": 1},
+                "total_volume": {"$sum": "$amount"},
+                "total_fees": {"$sum": "$marketplace_fee"}
+            }
+        },
+        {"$sort": {"total_volume": -1}},
+        {"$limit": limit}
+    ]
+    
+    results = await db.transactions.aggregate(pipeline).to_list(limit)
+    
+    return {
+        "by_volume": [
+            {
+                "service_id": r["_id"],
+                "name": r["service_name"] or r["_id"][:12],
+                "calls": r["total_calls"],
+                "volume": round(r["total_volume"], 2),
+                "fees": round(r["total_fees"], 2)
+            }
+            for r in results
+        ]
+    }
+
+@admin_router.get("/top-agents")
+async def get_top_agents_platform(request: Request, limit: int = 10):
+    """Get top agents by spending across platform"""
+    user = await require_auth(request)
+    
+    pipeline = [
+        {
+            "$group": {
+                "_id": "$agent_id",
+                "total_calls": {"$sum": 1},
+                "total_spent": {"$sum": "$amount"},
+                "services_used": {"$addToSet": "$service_id"}
+            }
+        },
+        {"$sort": {"total_spent": -1}},
+        {"$limit": limit},
+        {
+            "$project": {
+                "_id": 1,
+                "total_calls": 1,
+                "total_spent": 1,
+                "services_count": {"$size": "$services_used"}
+            }
+        }
+    ]
+    
+    results = await db.transactions.aggregate(pipeline).to_list(limit)
+    
+    # Get tier info for top agents
+    agents_data = []
+    for r in results:
+        subscription = await db.subscriptions.find_one(
+            {"agent_id": r["_id"]},
+            {"_id": 0, "tier_id": 1}
+        )
+        agents_data.append({
+            "agent_id": r["_id"],
+            "total_calls": r["total_calls"],
+            "total_spent": round(r["total_spent"], 2),
+            "services_count": r["services_count"],
+            "tier": subscription.get("tier_id", "sandbox") if subscription else "sandbox"
+        })
+    
+    return {"top_agents": agents_data}
+
+@admin_router.get("/system-health")
+async def get_system_health(request: Request):
+    """Get system health metrics"""
+    user = await require_auth(request)
+    
+    # Get recent activity (last 24 hours)
+    now = datetime.now(timezone.utc)
+    yesterday = now - timedelta(hours=24)
+    
+    recent_txns = await db.transactions.count_documents({
+        "created_at": {"$gte": yesterday.isoformat()}
+    })
+    
+    # Get service status breakdown
+    active = await db.services.count_documents({"status": "active"})
+    inactive = await db.services.count_documents({"status": "inactive"})
+    
+    # Recent webhook deliveries
+    recent_webhooks = await db.webhook_deliveries.count_documents({
+        "delivered_at": {"$gte": yesterday.isoformat()}
+    }) if "webhook_deliveries" in await db.list_collection_names() else 0
+    
+    failed_webhooks = await db.webhook_deliveries.count_documents({
+        "delivered_at": {"$gte": yesterday.isoformat()},
+        "status_code": {"$gte": 400}
+    }) if "webhook_deliveries" in await db.list_collection_names() else 0
+    
+    return {
+        "status": "healthy",
+        "last_24h": {
+            "transactions": recent_txns,
+            "webhooks_delivered": recent_webhooks,
+            "webhooks_failed": failed_webhooks
+        },
+        "services": {
+            "active": active,
+            "inactive": inactive,
+            "health_percent": round((active / (active + inactive) * 100) if (active + inactive) > 0 else 100, 1)
+        },
+        "uptime": "99.9%"  # Placeholder for demo
+    }
+
 @admin_router.get("/transactions")
 async def list_transactions(request: Request, limit: int = 50, skip: int = 0):
     """List recent transactions"""

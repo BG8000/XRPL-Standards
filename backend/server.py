@@ -3617,6 +3617,129 @@ async def get_platform_analytics(request: Request):
         }
     }
 
+# ============ ALERTS/EMAIL ROUTES ============
+
+alerts_router = APIRouter(prefix="/alerts", tags=["Alerts"])
+
+class AlertPreferencesUpdate(BaseModel):
+    tier_limit_alerts: Optional[bool] = None
+    rate_limit_alerts: Optional[bool] = None
+    payment_alerts: Optional[bool] = None
+    alert_threshold_percent: Optional[int] = None
+
+@alerts_router.get("/preferences")
+async def get_alert_preferences(request: Request):
+    """Get current user's alert preferences"""
+    user = await require_auth(request)
+    
+    prefs = await db.alert_preferences.find_one(
+        {"user_id": user.user_id},
+        {"_id": 0}
+    )
+    
+    if not prefs:
+        # Return defaults
+        prefs = {
+            "user_id": user.user_id,
+            "tier_limit_alerts": True,
+            "rate_limit_alerts": True,
+            "payment_alerts": True,
+            "alert_threshold_percent": 80
+        }
+    
+    return {
+        "preferences": prefs,
+        "email_enabled": EMAIL_ENABLED,
+        "email": user.email
+    }
+
+@alerts_router.put("/preferences")
+async def update_alert_preferences(request: Request, update: AlertPreferencesUpdate):
+    """Update user's alert preferences"""
+    user = await require_auth(request)
+    
+    # Build update dict with only provided fields
+    update_data = {k: v for k, v in update.dict().items() if v is not None}
+    
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No preferences to update")
+    
+    update_data["updated_at"] = datetime.now(timezone.utc).isoformat()
+    
+    await db.alert_preferences.update_one(
+        {"user_id": user.user_id},
+        {
+            "$set": update_data,
+            "$setOnInsert": {
+                "user_id": user.user_id,
+                "created_at": datetime.now(timezone.utc).isoformat()
+            }
+        },
+        upsert=True
+    )
+    
+    # Get updated prefs
+    prefs = await db.alert_preferences.find_one(
+        {"user_id": user.user_id},
+        {"_id": 0}
+    )
+    
+    return {"message": "Preferences updated", "preferences": prefs}
+
+@alerts_router.post("/test-email")
+async def test_email_alert(request: Request):
+    """Send a test email to verify email configuration"""
+    user = await require_auth(request)
+    
+    if not EMAIL_ENABLED:
+        return {
+            "status": "skipped",
+            "message": "Email notifications are disabled. Set RESEND_API_KEY to enable.",
+            "email_enabled": False
+        }
+    
+    # Send test email
+    test_content = EmailTemplates.base_template(
+        "Test Email Alert",
+        """
+        <p style="color: #ccc; line-height: 1.6;">
+            This is a test email from NEXUS AI Agent Marketplace.
+        </p>
+        <p style="color: #ccc; line-height: 1.6;">
+            If you received this email, your email notifications are configured correctly!
+        </p>
+        <div style="background-color: rgba(124, 58, 237, 0.1); border-radius: 8px; padding: 20px; margin-top: 20px;">
+            <p style="color: #7c3aed; margin: 0; font-weight: 600;">Email Notification Types:</p>
+            <ul style="color: #ccc; margin: 10px 0 0; padding-left: 20px;">
+                <li>Tier limit warnings (when agents approach daily limits)</li>
+                <li>Rate limit alerts (when agents hit rate limits)</li>
+                <li>Payment failure notifications</li>
+            </ul>
+        </div>
+        """,
+        "You can manage your alert preferences in the dashboard settings."
+    )
+    
+    result = await send_email_notification(
+        to_email=user.email,
+        subject="[NEXUS] ✅ Test Email - Notifications Working!",
+        html_content=test_content
+    )
+    
+    return result
+
+@alerts_router.get("/status")
+async def get_email_status(request: Request):
+    """Get email service status"""
+    user = await require_auth(request)
+    
+    return {
+        "email_enabled": EMAIL_ENABLED,
+        "sender_email": SENDER_EMAIL if EMAIL_ENABLED else None,
+        "user_email": user.email,
+        "note": "Set RESEND_API_KEY environment variable to enable email notifications" if not EMAIL_ENABLED else "Email notifications are enabled"
+    }
+
 # Include routers
 api_router.include_router(auth_router)
 api_router.include_router(services_router)

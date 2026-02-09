@@ -1425,18 +1425,28 @@ async def execute_tool(tool_request: MCPToolRequest):
     )
     
     if not is_valid:
-        # Send payment error notification
-        await ws_manager.notify_event(
-            WSEventType.ERROR,
-            service["provider_id"],
-            {
-                "error_type": "payment_invalid",
-                "agent_id": tool_request.agent_id,
-                "service_name": service["name"],
+        # Log behavior signal - invalid payment proof
+        await log_agent_behavior(
+            agent_id=tool_request.agent_id,
+            signal_type=AgentBehaviorSignal.INVALID_PROOF,
+            service_id=service["service_id"],
+            service_name=service["name"],
+            details={
                 "required_amount": service["price_per_request"],
-                "message": f"Invalid payment proof from agent"
-            }
+                "proof_provided": tool_request.payment_proof[:20] + "..." if tool_request.payment_proof else None
+            },
+            severity="error"
         )
+        
+        # Send payment alert
+        await send_payment_alert(
+            provider_id=service["provider_id"],
+            agent_id=tool_request.agent_id,
+            service_name=service["name"],
+            error_type="invalid_proof",
+            details={"required_amount": service["price_per_request"]}
+        )
+        
         return MCPToolResponse(
             success=False,
             error=f"Invalid payment proof. Required: {service['price_per_request']} credits"
@@ -1456,6 +1466,20 @@ async def execute_tool(tool_request: MCPToolRequest):
             "created_at": datetime.now(timezone.utc).isoformat()
         }
         await db.agent_balances.insert_one(agent_balance)
+        
+        # Log registration behavior
+        await log_agent_behavior(
+            agent_id=tool_request.agent_id,
+            signal_type=AgentBehaviorSignal.REGISTRATION,
+            service_id=service["service_id"],
+            service_name=service["name"],
+            details={
+                "initial_balance": 100.0,
+                "first_service": service["name"]
+            },
+            severity="info"
+        )
+        
         # Notify about new agent registration
         await ws_manager.notify_event(
             WSEventType.NEW_AGENT,
@@ -1467,6 +1491,7 @@ async def execute_tool(tool_request: MCPToolRequest):
                 "message": "New agent registered"
             }
         )
+    
     
     if agent_balance["balance"] < service["price_per_request"]:
         # Send insufficient balance error

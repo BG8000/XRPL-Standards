@@ -2809,7 +2809,7 @@ app.include_router(api_router)
 async def websocket_provider(websocket: WebSocket, session_token: str):
     """WebSocket endpoint for provider real-time notifications"""
     # Validate session
-    session = await db.sessions.find_one(
+    session = await db.user_sessions.find_one(
         {"session_token": session_token, "expires_at": {"$gt": datetime.now(timezone.utc).isoformat()}},
         {"_id": 0}
     )
@@ -2850,7 +2850,7 @@ async def websocket_provider(websocket: WebSocket, session_token: str):
 async def websocket_admin(websocket: WebSocket, session_token: str):
     """WebSocket endpoint for admin real-time notifications (all platform events)"""
     # Validate session
-    session = await db.sessions.find_one(
+    session = await db.user_sessions.find_one(
         {"session_token": session_token, "expires_at": {"$gt": datetime.now(timezone.utc).isoformat()}},
         {"_id": 0}
     )

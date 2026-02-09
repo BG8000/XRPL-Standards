@@ -571,7 +571,7 @@ class TestAlertFunctionsCallEmail:
         import subprocess
         import json
         
-        # Set agent balance to 0
+        # Set agent balance to 0 and reset daily usage
         mongo_script = f'''
         use('test_database');
         db.agent_balances.updateOne(
@@ -585,11 +585,11 @@ class TestAlertFunctionsCallEmail:
         '''
         subprocess.run(['mongosh', '--quiet', '--eval', mongo_script], capture_output=True)
         
-        # Make a request with insufficient balance
+        # Make a request with insufficient payment proof amount
         payment_proof = json.dumps({
             "proof_id": f"proof_pay_{int(time.time())}",
             "agent_id": self.agent_id,
-            "amount": 0.5,  # Less than required
+            "amount": 0.1,  # Less than required 1.0
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "signature": f"sig_pay_{int(time.time())}"
         })
@@ -604,9 +604,13 @@ class TestAlertFunctionsCallEmail:
             }
         )
         
-        # Should fail due to insufficient payment
-        assert response.status_code in [400, 402, 403], f"Expected payment failure, got {response.status_code}"
-        print(f"✓ Payment failure alert triggered (status: {response.status_code})")
+        # API returns 200 with success=False for payment failures
+        assert response.status_code == 200, f"Expected 200, got {response.status_code}"
+        data = response.json()
+        assert data["success"] == False, "Expected success=False for payment failure"
+        assert "Invalid payment proof" in data.get("error", "") or "payment" in data.get("error", "").lower(), \
+            f"Expected payment error message, got: {data.get('error')}"
+        print(f"✓ Payment failure alert triggered - error: {data.get('error')}")
 
 
 class TestEmailSkippedGracefully:

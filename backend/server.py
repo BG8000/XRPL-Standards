@@ -4181,6 +4181,7 @@ api_router.include_router(apikeys_router)
 api_router.include_router(tiers_router)
 api_router.include_router(analytics_router)
 api_router.include_router(alerts_router)
+api_router.include_router(x402_router)
 app.include_router(api_router)
 
 # ============ WEBSOCKET ENDPOINTS ============

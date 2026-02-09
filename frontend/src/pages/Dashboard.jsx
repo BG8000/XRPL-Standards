@@ -32,6 +32,10 @@ export default function Dashboard() {
   const [stats, setStats] = useState(null);
   const [recentServices, setRecentServices] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [sessionToken, setSessionToken] = useState(null);
+  
+  // WebSocket for real-time notifications
+  const { isConnected, events, clearEvents } = useWebSocket(sessionToken, false);
 
   useEffect(() => {
     const fetchData = async () => {

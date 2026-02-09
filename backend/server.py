@@ -1646,6 +1646,19 @@ async def execute_tool(tool_request: MCPToolRequest):
         }
     )
     
+    # Log successful tool execution
+    await log_agent_behavior(
+        agent_id=tool_request.agent_id,
+        signal_type=AgentBehaviorSignal.TOOL_SUCCESS,
+        service_id=service["service_id"],
+        service_name=service["name"],
+        details={
+            "transaction_id": transaction_id,
+            "response_time_ms": 50  # Mock response time
+        },
+        severity="info"
+    )
+    
     return MCPToolResponse(
         success=True,
         result=mock_result,

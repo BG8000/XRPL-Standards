@@ -146,6 +146,14 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] Services page translations: title, subtitle, empty state, buttons, toast messages
 - [x] Navigation updated on Dashboard, Services, MCP Registry pages with MCP Registry link
 - [x] Added 25+ new translation keys for services and MCP registry pages
+- [x] Popular Imports feature - Tiered indicators (Frequently Imported, Popular, Trending)
+- [x] /api/mcp-registry/popular-imports endpoint - Aggregates import frequency by providers
+- [x] Analytics page i18n - Complete internationalization with useTranslation hook
+- [x] Webhooks page i18n - Complete internationalization with LanguageSwitcher
+- [x] API Keys page i18n - Complete internationalization with all translations
+- [x] Admin Dashboard i18n - Complete internationalization including health banner
+- [x] All navigation items translate consistently across all 9 pages
+- [x] Added 60+ new translation keys for comprehensive Spanish language support
 
 ## API Endpoints
 ### Public

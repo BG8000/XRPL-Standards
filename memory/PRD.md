@@ -246,11 +246,13 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] Agent discovery and payment flow
 - [x] Dashboard i18n internationalization
 - [x] Alert Preferences UI page
+- [x] MCP Registry Browser Page
+- [x] Services page i18n internationalization
 
 ### P1 - Next Phase
 - [ ] Real payment integration (Stripe/crypto) for tier upgrades
-- [ ] Complete i18n for remaining pages (Services page has hardcoded text)
 - [ ] x402 payment configuration in service registration form
+- [ ] Complete i18n for remaining pages (Analytics, Webhooks, API Keys, Admin)
 
 ### P2 - Future
 - [ ] Provider payout management
@@ -258,7 +260,6 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [ ] Service versioning
 - [ ] Usage-based pricing tiers
 - [ ] SPA routing fix for direct URL access (server config)
-- [ ] MCP Registry browser page (browse/import MCP servers from frontend)
 
 ## Notes
 - Payment system is **MOCKED** for demonstration

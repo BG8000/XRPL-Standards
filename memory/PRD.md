@@ -168,6 +168,16 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - `GET /api/tiers/agent/{agent_id}/limits` - Check if agent is within limits
 - `POST /api/tiers/agent/{agent_id}/reset-usage` - Reset daily usage (admin)
 
+### x402 Protocol Integration
+- `GET /api/x402/ecosystem/tools` - Get x402.org ecosystem directory (clients, SDKs, wallets)
+- `GET /api/x402/ecosystem/networks` - Get supported x402 networks
+- `GET /api/x402/scan/trending` - Get trending services from x402scan
+- `GET /api/x402/scan/service/{service_id}` - Get x402scan verification info for service
+- `GET /api/x402/registry` - Get all x402-enabled marketplace services
+- `PUT /api/x402/service/{service_id}/x402-config` - Configure x402 settings for service
+- `POST /api/x402/import/trending` - Import trending x402scan services as listings
+- `GET /api/x402/payment-instructions/{service_id}` - Get x402 payment instructions
+
 ### Alerts/Email
 - `GET /api/alerts/status` - Get email service configuration status
 - `GET /api/alerts/preferences` - Get user's alert preferences

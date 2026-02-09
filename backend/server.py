@@ -1253,6 +1253,32 @@ async def execute_tool(tool_request: MCPToolRequest):
         }
     )
     
+    # Send real-time WebSocket notifications
+    await ws_manager.notify_event(
+        WSEventType.TOOL_USAGE,
+        service["provider_id"],
+        {
+            "transaction_id": transaction_id,
+            "service_id": service["service_id"],
+            "service_name": service["name"],
+            "agent_id": tool_request.agent_id,
+            "amount": total_amount,
+            "provider_amount": provider_amount
+        }
+    )
+    
+    await ws_manager.notify_event(
+        WSEventType.PAYMENT_RECEIVED,
+        service["provider_id"],
+        {
+            "transaction_id": transaction_id,
+            "service_name": service["name"],
+            "amount": total_amount,
+            "provider_amount": provider_amount,
+            "marketplace_fee": marketplace_fee
+        }
+    )
+    
     return MCPToolResponse(
         success=True,
         result=mock_result,

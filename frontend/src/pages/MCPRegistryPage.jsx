@@ -164,6 +164,31 @@ export default function MCPRegistryPage() {
     }
   };
 
+  // Get tier badge styling
+  const getTierBadge = (tier) => {
+    switch (tier) {
+      case "frequently_imported":
+        return {
+          icon: Star,
+          label: t("mcpRegistry.frequentlyImported"),
+          className: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30"
+        };
+      case "popular":
+        return {
+          icon: TrendingUp,
+          label: t("mcpRegistry.popular"),
+          className: "bg-blue-500/20 text-blue-400 border-blue-500/30"
+        };
+      case "trending":
+      default:
+        return {
+          icon: Flame,
+          label: t("mcpRegistry.trending"),
+          className: "bg-orange-500/20 text-orange-400 border-orange-500/30"
+        };
+    }
+  };
+
   // Filter servers based on search and category
   const filteredServers = servers.filter(server => {
     const matchesSearch = !searchQuery || 

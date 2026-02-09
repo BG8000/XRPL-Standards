@@ -589,6 +589,360 @@ async def send_payment_alert(
         payload=alert_data
     )
 
+# ============ EMAIL SERVICE ============
+
+class EmailTemplates:
+    """HTML email templates for alerts"""
+    
+    @staticmethod
+    def base_template(title: str, content: str, footer_text: str = "") -> str:
+        """Base HTML email template with consistent styling"""
+        return f"""
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #0a0a0f; color: #ffffff;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #0a0a0f; padding: 40px 20px;">
+        <tr>
+            <td align="center">
+                <table width="600" cellpadding="0" cellspacing="0" style="background-color: #13131a; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);">
+                    <!-- Header -->
+                    <tr>
+                        <td style="padding: 30px 40px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                            <table width="100%" cellpadding="0" cellspacing="0">
+                                <tr>
+                                    <td>
+                                        <span style="font-size: 24px; font-weight: bold; color: #7c3aed;">NEXUS</span>
+                                        <span style="font-size: 12px; color: #666; margin-left: 10px;">AI Agent Marketplace</span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                    <!-- Title -->
+                    <tr>
+                        <td style="padding: 30px 40px 20px;">
+                            <h1 style="margin: 0; font-size: 20px; font-weight: 600; color: #ffffff;">{title}</h1>
+                        </td>
+                    </tr>
+                    <!-- Content -->
+                    <tr>
+                        <td style="padding: 0 40px 30px;">
+                            {content}
+                        </td>
+                    </tr>
+                    <!-- Footer -->
+                    <tr>
+                        <td style="padding: 20px 40px; border-top: 1px solid rgba(255,255,255,0.1); text-align: center;">
+                            <p style="margin: 0; font-size: 12px; color: #666;">
+                                {footer_text if footer_text else "This is an automated alert from NEXUS AI Agent Marketplace."}
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>
+"""
+
+    @staticmethod
+    def tier_limit_alert(agent_id: str, service_name: str, limit_type: str, 
+                         current_value: float, limit_value: float, percent_used: float,
+                         tier_name: str, severity: str) -> str:
+        """Email template for tier limit warnings"""
+        severity_color = "#f59e0b" if severity == "warning" else "#ef4444"
+        severity_label = "WARNING" if severity == "warning" else "CRITICAL"
+        
+        content = f"""
+            <div style="background-color: rgba(245, 158, 11, 0.1); border-left: 4px solid {severity_color}; padding: 15px 20px; border-radius: 0 8px 8px 0; margin-bottom: 20px;">
+                <span style="color: {severity_color}; font-weight: 600; font-size: 12px;">{severity_label}</span>
+            </div>
+            
+            <p style="color: #ccc; line-height: 1.6; margin: 0 0 20px;">
+                An agent using your service is approaching their tier limit. Here are the details:
+            </p>
+            
+            <table width="100%" cellpadding="0" cellspacing="0" style="background-color: rgba(255,255,255,0.05); border-radius: 8px; margin-bottom: 20px;">
+                <tr>
+                    <td style="padding: 15px 20px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <span style="color: #888; font-size: 12px;">Agent ID</span><br>
+                        <span style="color: #fff; font-family: monospace; font-size: 14px;">{agent_id[:20]}...</span>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding: 15px 20px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <span style="color: #888; font-size: 12px;">Service</span><br>
+                        <span style="color: #fff; font-size: 14px;">{service_name}</span>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding: 15px 20px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <span style="color: #888; font-size: 12px;">Subscription Tier</span><br>
+                        <span style="color: #7c3aed; font-size: 14px; font-weight: 600;">{tier_name}</span>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding: 15px 20px;">
+                        <span style="color: #888; font-size: 12px;">{limit_type.replace('_', ' ').title()}</span><br>
+                        <span style="color: {severity_color}; font-size: 18px; font-weight: 600;">{percent_used:.1f}%</span>
+                        <span style="color: #888; font-size: 14px;"> used ({int(current_value)} / {int(limit_value)})</span>
+                    </td>
+                </tr>
+            </table>
+            
+            <p style="color: #888; font-size: 13px; line-height: 1.6;">
+                Consider reaching out to this agent about upgrading their subscription tier for higher limits.
+            </p>
+"""
+        return EmailTemplates.base_template("Tier Limit Alert", content)
+
+    @staticmethod
+    def rate_limit_alert(agent_id: str, service_name: str, limit_type: str, reset_time: str) -> str:
+        """Email template for rate limit alerts"""
+        content = f"""
+            <div style="background-color: rgba(245, 158, 11, 0.1); border-left: 4px solid #f59e0b; padding: 15px 20px; border-radius: 0 8px 8px 0; margin-bottom: 20px;">
+                <span style="color: #f59e0b; font-weight: 600; font-size: 12px;">RATE LIMIT HIT</span>
+            </div>
+            
+            <p style="color: #ccc; line-height: 1.6; margin: 0 0 20px;">
+                An agent has hit the rate limit on your service:
+            </p>
+            
+            <table width="100%" cellpadding="0" cellspacing="0" style="background-color: rgba(255,255,255,0.05); border-radius: 8px; margin-bottom: 20px;">
+                <tr>
+                    <td style="padding: 15px 20px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <span style="color: #888; font-size: 12px;">Agent ID</span><br>
+                        <span style="color: #fff; font-family: monospace; font-size: 14px;">{agent_id[:20]}...</span>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding: 15px 20px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <span style="color: #888; font-size: 12px;">Service</span><br>
+                        <span style="color: #fff; font-size: 14px;">{service_name}</span>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding: 15px 20px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <span style="color: #888; font-size: 12px;">Limit Type</span><br>
+                        <span style="color: #f59e0b; font-size: 14px;">{limit_type.title()} Limit</span>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding: 15px 20px;">
+                        <span style="color: #888; font-size: 12px;">Resets At</span><br>
+                        <span style="color: #fff; font-size: 14px;">{reset_time}</span>
+                    </td>
+                </tr>
+            </table>
+            
+            <p style="color: #888; font-size: 13px; line-height: 1.6;">
+                This may indicate high demand for your service. Consider adjusting rate limits if this happens frequently.
+            </p>
+"""
+        return EmailTemplates.base_template("Rate Limit Alert", content)
+
+    @staticmethod
+    def payment_failure_alert(agent_id: str, service_name: str, error_type: str, details: dict) -> str:
+        """Email template for payment failure alerts"""
+        detail_rows = ""
+        for key, value in details.items():
+            detail_rows += f"""
+                <tr>
+                    <td style="padding: 10px 20px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <span style="color: #888; font-size: 12px;">{key.replace('_', ' ').title()}</span><br>
+                        <span style="color: #fff; font-size: 14px;">{value}</span>
+                    </td>
+                </tr>
+"""
+        
+        content = f"""
+            <div style="background-color: rgba(239, 68, 68, 0.1); border-left: 4px solid #ef4444; padding: 15px 20px; border-radius: 0 8px 8px 0; margin-bottom: 20px;">
+                <span style="color: #ef4444; font-weight: 600; font-size: 12px;">PAYMENT FAILURE</span>
+            </div>
+            
+            <p style="color: #ccc; line-height: 1.6; margin: 0 0 20px;">
+                A payment failure occurred on your service:
+            </p>
+            
+            <table width="100%" cellpadding="0" cellspacing="0" style="background-color: rgba(255,255,255,0.05); border-radius: 8px; margin-bottom: 20px;">
+                <tr>
+                    <td style="padding: 15px 20px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <span style="color: #888; font-size: 12px;">Agent ID</span><br>
+                        <span style="color: #fff; font-family: monospace; font-size: 14px;">{agent_id[:20]}...</span>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding: 15px 20px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <span style="color: #888; font-size: 12px;">Service</span><br>
+                        <span style="color: #fff; font-size: 14px;">{service_name}</span>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding: 15px 20px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <span style="color: #888; font-size: 12px;">Error Type</span><br>
+                        <span style="color: #ef4444; font-size: 14px; font-weight: 600;">{error_type.replace('_', ' ').title()}</span>
+                    </td>
+                </tr>
+                {detail_rows}
+            </table>
+            
+            <p style="color: #888; font-size: 13px; line-height: 1.6;">
+                This agent may have insufficient balance or invalid payment credentials.
+            </p>
+"""
+        return EmailTemplates.base_template("Payment Failure Alert", content)
+
+
+async def send_email_notification(
+    to_email: str,
+    subject: str,
+    html_content: str
+) -> dict:
+    """
+    Send email notification using Resend.
+    Returns status dict with success/failure info.
+    """
+    if not EMAIL_ENABLED:
+        logger.info(f"Email disabled - would send to {to_email}: {subject}")
+        return {
+            "status": "skipped",
+            "message": "Email notifications disabled (no RESEND_API_KEY)",
+            "to": to_email,
+            "subject": subject
+        }
+    
+    try:
+        params = {
+            "from": SENDER_EMAIL,
+            "to": [to_email],
+            "subject": subject,
+            "html": html_content
+        }
+        
+        # Run sync SDK in thread to keep FastAPI non-blocking
+        email_result = await asyncio.to_thread(resend.Emails.send, params)
+        
+        logger.info(f"Email sent successfully to {to_email}: {subject}")
+        return {
+            "status": "success",
+            "message": f"Email sent to {to_email}",
+            "email_id": email_result.get("id") if isinstance(email_result, dict) else str(email_result)
+        }
+    except Exception as e:
+        logger.error(f"Failed to send email to {to_email}: {str(e)}")
+        return {
+            "status": "error",
+            "message": f"Failed to send email: {str(e)}",
+            "to": to_email
+        }
+
+
+async def send_tier_limit_email_alert(
+    provider_id: str,
+    agent_id: str,
+    service_name: str,
+    limit_type: str,
+    current_value: float,
+    limit_value: float,
+    tier_name: str
+):
+    """Send tier limit alert via email to provider."""
+    # Get provider email
+    user = await db.users.find_one({"user_id": provider_id}, {"_id": 0, "email": 1, "name": 1})
+    if not user or not user.get("email"):
+        logger.warning(f"Cannot send email alert: no email for provider {provider_id}")
+        return
+    
+    # Check alert preferences
+    prefs = await db.alert_preferences.find_one({"user_id": provider_id}, {"_id": 0})
+    if prefs and not prefs.get("tier_limit_alerts", True):
+        return
+    
+    percent_used = (current_value / limit_value * 100) if limit_value > 0 else 100
+    severity = "warning" if percent_used < 90 else "critical"
+    
+    html_content = EmailTemplates.tier_limit_alert(
+        agent_id=agent_id,
+        service_name=service_name,
+        limit_type=limit_type,
+        current_value=current_value,
+        limit_value=limit_value,
+        percent_used=percent_used,
+        tier_name=tier_name,
+        severity=severity
+    )
+    
+    await send_email_notification(
+        to_email=user["email"],
+        subject=f"[NEXUS] {'⚠️' if severity == 'warning' else '🚨'} Tier Limit Alert - {service_name}",
+        html_content=html_content
+    )
+
+
+async def send_rate_limit_email_alert(
+    provider_id: str,
+    agent_id: str,
+    service_name: str,
+    limit_type: str,
+    reset_time: str
+):
+    """Send rate limit alert via email to provider."""
+    user = await db.users.find_one({"user_id": provider_id}, {"_id": 0, "email": 1})
+    if not user or not user.get("email"):
+        return
+    
+    prefs = await db.alert_preferences.find_one({"user_id": provider_id}, {"_id": 0})
+    if prefs and not prefs.get("rate_limit_alerts", True):
+        return
+    
+    html_content = EmailTemplates.rate_limit_alert(
+        agent_id=agent_id,
+        service_name=service_name,
+        limit_type=limit_type,
+        reset_time=reset_time
+    )
+    
+    await send_email_notification(
+        to_email=user["email"],
+        subject=f"[NEXUS] ⚡ Rate Limit Hit - {service_name}",
+        html_content=html_content
+    )
+
+
+async def send_payment_failure_email_alert(
+    provider_id: str,
+    agent_id: str,
+    service_name: str,
+    error_type: str,
+    details: dict
+):
+    """Send payment failure alert via email to provider."""
+    user = await db.users.find_one({"user_id": provider_id}, {"_id": 0, "email": 1})
+    if not user or not user.get("email"):
+        return
+    
+    prefs = await db.alert_preferences.find_one({"user_id": provider_id}, {"_id": 0})
+    if prefs and not prefs.get("payment_alerts", True):
+        return
+    
+    html_content = EmailTemplates.payment_failure_alert(
+        agent_id=agent_id,
+        service_name=service_name,
+        error_type=error_type,
+        details=details
+    )
+    
+    await send_email_notification(
+        to_email=user["email"],
+        subject=f"[NEXUS] ❌ Payment Failure - {service_name}",
+        html_content=html_content
+    )
+
 
 # API Key scopes
 API_KEY_SCOPES = ["read", "execute", "manage"]

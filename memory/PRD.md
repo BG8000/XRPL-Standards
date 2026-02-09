@@ -158,7 +158,6 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] Agent discovery and payment flow
 
 ### P1 - Next Phase
-- [ ] Admin Dashboard implementation (platform-wide metrics)
 - [ ] Real payment integration (Stripe/crypto) for tier upgrades
 - [ ] Daily summary webhook (scheduled task)
 - [ ] Tier billing and subscription management UI

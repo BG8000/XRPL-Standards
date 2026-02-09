@@ -19,12 +19,27 @@
     "no": "No",
     "active": "Activo",
     "inactive": "Inactivo",
+    "pending": "Pendiente",
     "status": "Estado",
     "actions": "Acciones",
     "settings": "Configuración",
     "credits": "créditos",
     "calls": "llamadas",
-    "noData": "Sin datos disponibles"
+    "noData": "Sin datos disponibles",
+    "viewAll": "Ver Todo",
+    "configure": "Configurar",
+    "enable": "Habilitar",
+    "disable": "Deshabilitar",
+    "enabled": "Habilitado",
+    "disabled": "Deshabilitado",
+    "import": "Importar",
+    "export": "Exportar",
+    "filter": "Filtrar",
+    "sort": "Ordenar",
+    "clear": "Limpiar",
+    "apply": "Aplicar",
+    "verified": "Verificado",
+    "unverified": "No verificado"
   },
   "nav": {
     "dashboard": "Panel",
@@ -35,7 +50,10 @@
     "admin": "Admin",
     "toolRegistry": "Registro de Herramientas",
     "providerPortal": "Portal del Proveedor",
-    "adminPanel": "Panel de Admin"
+    "adminPanel": "Panel de Admin",
+    "x402Ecosystem": "Ecosistema x402",
+    "alertSettings": "Configuración de Alertas",
+    "mcpRegistry": "Registro MCP"
   },
   "landing": {
     "badge": "MERCADO NATIVO DE IA",
@@ -73,7 +91,15 @@
     "quickActions": "Acciones Rápidas",
     "registerService": "Registrar Nuevo Servicio",
     "viewAnalytics": "Ver Analíticas",
-    "manageWebhooks": "Gestionar Webhooks"
+    "manageWebhooks": "Gestionar Webhooks",
+    "noActivity": "Sin actividad reciente",
+    "activeServices": "Servicios Activos",
+    "pendingServices": "Servicios Pendientes",
+    "todayRequests": "Solicitudes de Hoy",
+    "todayRevenue": "Ingresos de Hoy",
+    "weeklyGrowth": "Crecimiento Semanal",
+    "topPerforming": "Mejor Rendimiento",
+    "recentTransactions": "Transacciones Recientes"
   },
   "services": {
     "title": "Mis Servicios",
@@ -95,7 +121,14 @@
     "confirmDelete": "¿Estás seguro de que deseas eliminar este servicio?",
     "perMinute": "solicitudes/minuto",
     "perHour": "solicitudes/hora",
-    "perDay": "solicitudes/día"
+    "perDay": "solicitudes/día",
+    "activateService": "Activar Servicio",
+    "deactivateService": "Desactivar Servicio",
+    "viewStats": "Ver Estadísticas",
+    "copyEndpoint": "Copiar Endpoint",
+    "totalCalls": "Llamadas Totales",
+    "avgResponseTime": "Tiempo de Respuesta Prom.",
+    "successRate": "Tasa de Éxito"
   },
   "analytics": {
     "title": "Analíticas",
@@ -115,7 +148,12 @@
     "period90": "Últimos 90 días",
     "noServicesYet": "Sin servicios aún",
     "noRevenueYet": "Sin datos de ingresos aún",
-    "noAgentsYet": "Sin actividad de agentes aún"
+    "noAgentsYet": "Sin actividad de agentes aún",
+    "exportData": "Exportar Datos",
+    "compareTimePeriods": "Comparar Períodos",
+    "dailyAverage": "Promedio Diario",
+    "peakHour": "Hora Pico",
+    "growthRate": "Tasa de Crecimiento"
   },
   "admin": {
     "title": "Admin de Plataforma",
@@ -143,7 +181,11 @@
     "time": "Hora",
     "txns24h": "Txns (24h)",
     "webhooksDelivered": "Webhooks",
-    "webhooksFailed": "Fallidos"
+    "webhooksFailed": "Fallidos",
+    "systemHealth": "Salud del Sistema",
+    "apiLatency": "Latencia de API",
+    "errorRate": "Tasa de Error",
+    "activeConnections": "Conexiones Activas"
   },
   "webhooks": {
     "title": "Webhooks",
@@ -161,7 +203,12 @@
     "eventServiceCalled": "Servicio Llamado",
     "eventPaymentReceived": "Pago Recibido",
     "eventStatusChanged": "Estado Cambiado",
-    "eventDailySummary": "Resumen Diario"
+    "eventDailySummary": "Resumen Diario",
+    "eventLimitWarning": "Advertencia de Límite",
+    "eventRateLimit": "Límite de Tasa",
+    "eventPaymentFailed": "Pago Fallido",
+    "deliveryStatus": "Estado de Entrega",
+    "retryDelivery": "Reintentar Entrega"
   },
   "apiKeys": {
     "title": "Claves API",
@@ -176,7 +223,11 @@
     "revoke": "Revocar",
     "scopeRead": "Lectura",
     "scopeExecute": "Ejecución",
-    "scopeManage": "Gestión"
+    "scopeManage": "Gestión",
+    "copyKey": "Copiar Clave",
+    "keyCreated": "Clave Creada",
+    "keyRevoked": "Clave Revocada",
+    "neverUsed": "Nunca Usada"
   },
   "registry": {
     "title": "Registro de Herramientas",
@@ -186,7 +237,12 @@
     "tools": "Herramientas",
     "perRequest": "por solicitud",
     "viewDetails": "Ver Detalles",
-    "noToolsFound": "No se encontraron herramientas que coincidan con tu criterio"
+    "noToolsFound": "No se encontraron herramientas que coincidan con tu criterio",
+    "sortByPrice": "Ordenar por Precio",
+    "sortByPopularity": "Ordenar por Popularidad",
+    "filterByCategory": "Filtrar por Categoría",
+    "mcpCompatible": "Compatible con MCP",
+    "x402Enabled": "x402 Habilitado"
   },
   "notifications": {
     "title": "Notificaciones",
@@ -198,13 +254,75 @@
     "newAgent": "Nuevo Agente",
     "connected": "Conectado a notificaciones en tiempo real",
     "disconnected": "Desconectado de notificaciones",
-    "reconnecting": "Reconectando..."
+    "reconnecting": "Reconectando...",
+    "markAllRead": "Marcar Todo Leído",
+    "clearAll": "Limpiar Todo",
+    "noNotifications": "Sin notificaciones"
+  },
+  "alerts": {
+    "title": "Configuración de Alertas",
+    "subtitle": "Configura cómo recibes alertas sobre la actividad de agentes",
+    "tierLimitAlerts": "Alertas de Límite de Nivel",
+    "tierLimitDesc": "Recibe notificaciones cuando los agentes se acercan a sus límites diarios de llamadas o gastos",
+    "rateLimitAlerts": "Alertas de Límite de Tasa",
+    "rateLimitDesc": "Recibe notificaciones cuando los agentes alcanzan límites por minuto/hora/día",
+    "paymentAlerts": "Alertas de Fallo de Pago",
+    "paymentDesc": "Recibe notificaciones sobre fallos de pago (pruebas inválidas, saldo insuficiente)",
+    "alertThreshold": "Umbral de Alerta",
+    "thresholdDesc": "Alertar cuando el agente alcance este porcentaje de su límite de nivel",
+    "emailNotifications": "Notificaciones por Email",
+    "websocketNotifications": "Notificaciones WebSocket",
+    "webhookNotifications": "Notificaciones Webhook",
+    "testEmail": "Enviar Email de Prueba",
+    "emailEnabled": "Email Habilitado",
+    "emailDisabled": "Email Deshabilitado",
+    "configureEmail": "Configura RESEND_API_KEY para habilitar alertas por email",
+    "deliveryMethods": "Métodos de Entrega de Alertas"
+  },
+  "x402": {
+    "title": "Ecosistema x402",
+    "subtitle": "Explora el ecosistema del protocolo de pago x402 y verifica servicios",
+    "ecosystemTools": "Herramientas del Ecosistema",
+    "supportedNetworks": "Redes Soportadas",
+    "trending": "Tendencias en x402scan",
+    "enabledServices": "Servicios con x402",
+    "clients": "Clientes",
+    "servers": "Servidores",
+    "wallets": "Billeteras",
+    "analyticsTools": "Analíticas",
+    "viewOnX402scan": "Ver en x402scan",
+    "configureX402": "Configurar x402",
+    "paymentInstructions": "Instrucciones de Pago",
+    "verified": "Verificado",
+    "network": "Red",
+    "asset": "Activo",
+    "paymentAddress": "Dirección de Pago"
+  },
+  "mcpRegistry": {
+    "title": "Registro MCP",
+    "subtitle": "Descubre e importa servidores MCP del registro oficial",
+    "browseServers": "Explorar Servidores",
+    "importServer": "Importar Servidor",
+    "suggestions": "Sugerencias",
+    "alreadyImported": "Ya Importado",
+    "prefillService": "Pre-llenar Servicio",
+    "connectionInfo": "Info de Conexión",
+    "packageType": "Tipo de Paquete",
+    "suggestedPrice": "Precio Sugerido",
+    "categories": "Categorías",
+    "refreshCache": "Actualizar Caché",
+    "lastUpdated": "Última Actualización",
+    "serverDetails": "Detalles del Servidor",
+    "version": "Versión"
   },
   "errors": {
     "generic": "Algo salió mal",
     "notFound": "No encontrado",
     "unauthorized": "Acceso no autorizado",
     "networkError": "Error de red. Por favor intenta de nuevo.",
-    "validationError": "Por favor verifica tu entrada"
+    "validationError": "Por favor verifica tu entrada",
+    "sessionExpired": "Sesión expirada. Por favor inicia sesión de nuevo.",
+    "rateLimited": "Demasiadas solicitudes. Por favor espera.",
+    "serverError": "Error del servidor. Por favor intenta más tarde."
   }
 }

@@ -178,7 +178,7 @@ export default function AdminDashboard() {
             </div>
             <div>
               <div className="font-chivo font-bold text-sm">NEXUS</div>
-              <div className="text-xs text-muted-foreground">Admin Panel</div>
+              <div className="text-xs text-muted-foreground">{t("admin.title")}</div>
             </div>
           </div>
         </div>
@@ -202,7 +202,7 @@ export default function AdminDashboard() {
             className="sidebar-link w-full text-destructive hover:text-destructive"
           >
             <LogOut className="w-5 h-5" />
-            <span>Sign Out</span>
+            <span>{t("common.signOut")}</span>
           </button>
         </div>
       </aside>
@@ -213,22 +213,23 @@ export default function AdminDashboard() {
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="font-chivo text-2xl font-bold tracking-tight uppercase">
-              Platform Admin
+              {t("admin.title")}
             </h1>
             <p className="text-muted-foreground text-sm">
-              Monitor marketplace activity and system health
+              {t("admin.subtitle")}
             </p>
           </div>
           <div className="flex items-center gap-4">
+            <LanguageSwitcher />
             <Select value={period} onValueChange={setPeriod}>
               <SelectTrigger className="w-40 bg-black/30 border-white/10" data-testid="period-select">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="glass border-white/10">
-                <SelectItem value="7">Last 7 days</SelectItem>
-                <SelectItem value="14">Last 14 days</SelectItem>
-                <SelectItem value="30">Last 30 days</SelectItem>
-                <SelectItem value="90">Last 90 days</SelectItem>
+                <SelectItem value="7">{t("analytics.last7Days")}</SelectItem>
+                <SelectItem value="14">{t("analytics.last14Days")}</SelectItem>
+                <SelectItem value="30">{t("analytics.last30Days")}</SelectItem>
+                <SelectItem value="90">{t("analytics.last90Days")}</SelectItem>
               </SelectContent>
             </Select>
             <Button 

@@ -16,6 +16,7 @@ import WebhooksPage from "./pages/WebhooksPage";
 import APIKeysPage from "./pages/APIKeysPage";
 import AnalyticsPage from "./pages/AnalyticsPage";
 import X402EcosystemPage from "./pages/X402EcosystemPage";
+import AlertPreferencesPage from "./pages/AlertPreferencesPage";
 
 // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;

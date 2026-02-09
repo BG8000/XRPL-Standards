@@ -245,7 +245,7 @@ export default function APIKeysPage() {
             </div>
             <div>
               <div className="font-chivo font-bold text-sm">NEXUS</div>
-              <div className="text-xs text-muted-foreground">Provider Portal</div>
+              <div className="text-xs text-muted-foreground">{t("nav.providerPortal")}</div>
             </div>
           </div>
         </div>
@@ -269,7 +269,7 @@ export default function APIKeysPage() {
             className="sidebar-link w-full text-destructive hover:text-destructive"
           >
             <LogOut className="w-5 h-5" />
-            <span>Sign Out</span>
+            <span>{t("common.signOut")}</span>
           </button>
         </div>
       </aside>
@@ -280,20 +280,23 @@ export default function APIKeysPage() {
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="font-chivo text-2xl font-bold tracking-tight uppercase">
-              API Keys
+              {t("apiKeys.title")}
             </h1>
             <p className="text-muted-foreground text-sm">
-              Manage API keys for programmatic access
+              {t("apiKeys.subtitle")}
             </p>
           </div>
-          <Button 
-            onClick={() => setCreateDialogOpen(true)}
-            className="rounded-full font-bold tracking-wide hover:shadow-[0_0_20px_rgba(124,58,237,0.5)] hover:scale-105 active:scale-95 transition-transform"
-            data-testid="create-apikey-btn"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Create API Key
-          </Button>
+          <div className="flex items-center gap-4">
+            <LanguageSwitcher />
+            <Button 
+              onClick={() => setCreateDialogOpen(true)}
+              className="rounded-full font-bold tracking-wide hover:shadow-[0_0_20px_rgba(124,58,237,0.5)] hover:scale-105 active:scale-95 transition-transform"
+              data-testid="create-apikey-btn"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              {t("apiKeys.createKey")}
+            </Button>
+          </div>
         </div>
 
         {/* API Keys List */}
@@ -301,9 +304,9 @@ export default function APIKeysPage() {
           <Card className="glass border-white/5">
             <CardContent className="py-16 text-center">
               <Key className="w-16 h-16 text-muted-foreground/30 mx-auto mb-4" />
-              <h3 className="font-chivo text-lg font-bold mb-2">No API Keys Yet</h3>
+              <h3 className="font-chivo text-lg font-bold mb-2">{t("apiKeys.noKeys")}</h3>
               <p className="text-muted-foreground text-sm mb-6 max-w-md mx-auto">
-                Create an API key to authenticate programmatic requests to the marketplace.
+                {t("apiKeys.noKeysDesc")}
               </p>
               <Button 
                 onClick={() => setCreateDialogOpen(true)}
@@ -311,7 +314,7 @@ export default function APIKeysPage() {
                 data-testid="empty-create-apikey-btn"
               >
                 <Plus className="w-4 h-4 mr-2" />
-                Create Your First API Key
+                {t("apiKeys.createFirstKey")}
               </Button>
             </CardContent>
           </Card>

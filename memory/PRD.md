@@ -143,6 +143,11 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - `GET /api/tiers/agent/{agent_id}/limits` - Check if agent is within limits
 - `POST /api/tiers/agent/{agent_id}/reset-usage` - Reset daily usage (admin)
 
+### WebSocket (Real-time Notifications)
+- `WS /ws/provider/{session_token}` - Provider real-time notifications
+- `WS /ws/admin/{session_token}` - Admin platform-wide notifications
+- Events: tool_usage, payment_received, error, limit_threshold, service_status, new_agent
+
 ### Admin Dashboard
 - `GET /api/admin/stats` - Platform statistics summary
 - `GET /api/admin/transactions` - Recent transaction list (paginated)

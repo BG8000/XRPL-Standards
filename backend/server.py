@@ -4484,8 +4484,16 @@ async def refresh_mcp_registry_cache(request: Request):
     user = await require_auth(request)
     
     result = await fetch_mcp_registry_servers(limit=100)
+    raw_servers = result.get("servers", [])
     
-    mcp_registry_cache["servers"] = result.get("servers", [])
+    # Map servers to flat structure
+    mapped_servers = []
+    for item in raw_servers:
+        server_data = item.get("server", item) if isinstance(item, dict) else item
+        mapped = map_mcp_server_to_service(server_data)
+        mapped_servers.append(mapped)
+    
+    mcp_registry_cache["servers"] = mapped_servers
     mcp_registry_cache["last_fetched"] = datetime.now(timezone.utc)
     
     return {

@@ -19,7 +19,8 @@ import {
   Key,
   BarChart3,
   Globe,
-  Bell
+  Bell,
+  Database
 } from "lucide-react";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { NotificationCenter } from "../components/NotificationCenter";

@@ -184,6 +184,14 @@ const AppRouter = () => {
       <Route path="/registry" element={<ToolRegistry />} />
       <Route path="/x402" element={<X402EcosystemPage />} />
       <Route path="/alerts" element={<AlertPreferencesPage />} />
+      <Route 
+        path="/mcp-registry" 
+        element={
+          <ProtectedRoute>
+            <MCPRegistryPage />
+          </ProtectedRoute>
+        }
+      />
     </Routes>
   );
 };

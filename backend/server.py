@@ -1123,9 +1123,39 @@ async def execute_tool(tool_request: MCPToolRequest):
         service["price_per_request"]
     )
     if not tier_allowed:
+        # Send limit exceeded notification
+        await ws_manager.notify_event(
+            WSEventType.LIMIT_THRESHOLD,
+            service["provider_id"],
+            {
+                "agent_id": tool_request.agent_id,
+                "service_name": service["name"],
+                "limit_type": tier_info.get("exceeded", "unknown"),
+                "tier": tier_info.get("tier_display_name", "unknown"),
+                "message": tier_info.get("message", "Tier limit exceeded"),
+                "severity": "error"
+            }
+        )
         return MCPToolResponse(
             success=False,
             error=tier_info.get("message", "Tier limit exceeded. Upgrade your subscription for higher limits.")
+        )
+    
+    # Check if approaching tier limits (80% threshold warning)
+    if tier_info.get("daily_calls_remaining", 100) < tier_info.get("daily_call_limit", 100) * 0.2:
+        await ws_manager.notify_event(
+            WSEventType.LIMIT_THRESHOLD,
+            service["provider_id"],
+            {
+                "agent_id": tool_request.agent_id,
+                "service_name": service["name"],
+                "limit_type": "daily_calls",
+                "remaining": tier_info.get("daily_calls_remaining", 0),
+                "limit": tier_info.get("daily_call_limit", 0),
+                "tier": tier_info.get("tier_display_name", "unknown"),
+                "severity": "warning",
+                "message": f"Agent approaching daily call limit ({tier_info.get('daily_calls_remaining', 0)} calls remaining)"
+            }
         )
     
     # Check rate limits (adjusted by tier)
@@ -1134,6 +1164,19 @@ async def execute_tool(tool_request: MCPToolRequest):
         exceeded_type = rate_info.get('exceeded', 'minute')
         reset_key = f"reset_{exceeded_type}"
         reset_time = rate_info.get(reset_key, 'unknown')
+        # Send rate limit exceeded notification
+        await ws_manager.notify_event(
+            WSEventType.LIMIT_THRESHOLD,
+            service["provider_id"],
+            {
+                "agent_id": tool_request.agent_id,
+                "service_name": service["name"],
+                "limit_type": f"rate_{exceeded_type}",
+                "reset_time": str(reset_time),
+                "severity": "error",
+                "message": f"Rate limit exceeded ({exceeded_type} limit)"
+            }
+        )
         return MCPToolResponse(
             success=False,
             error=f"Rate limit exceeded ({exceeded_type} limit). Retry after: {reset_time}",

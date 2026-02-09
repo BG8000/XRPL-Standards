@@ -65,7 +65,7 @@ export default function MyServices() {
       }
     } catch (error) {
       console.error("Error fetching services:", error);
-      toast.error("Failed to load services");
+      toast.error(t("services.failedToLoad"));
     } finally {
       setLoading(false);
     }
@@ -82,10 +82,10 @@ export default function MyServices() {
         setServices(prev => prev.map(s => 
           s.service_id === serviceId ? { ...s, status: data.status } : s
         ));
-        toast.success(`Service ${data.status === 'active' ? 'activated' : 'deactivated'}`);
+        toast.success(data.status === 'active' ? t("services.activated") : t("services.deactivated"));
       }
     } catch (error) {
-      toast.error("Failed to update status");
+      toast.error(t("services.failedToUpdate"));
     }
   };
 
@@ -99,10 +99,10 @@ export default function MyServices() {
       });
       if (res.ok) {
         setServices(prev => prev.filter(s => s.service_id !== deleteDialog.service.service_id));
-        toast.success("Service deleted");
+        toast.success(t("services.deleted"));
       }
     } catch (error) {
-      toast.error("Failed to delete service");
+      toast.error(t("services.failedToDelete"));
     } finally {
       setDeleteDialog({ open: false, service: null });
     }

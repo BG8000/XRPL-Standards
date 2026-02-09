@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
@@ -23,7 +24,10 @@ import {
   Users,
   DollarSign,
   Activity,
-  RefreshCw
+  RefreshCw,
+  Globe,
+  Bell,
+  Database
 } from "lucide-react";
 import {
   LineChart,
@@ -42,6 +46,7 @@ import {
   Cell
 } from "recharts";
 import { format, parseISO } from "date-fns";
+import { LanguageSwitcher } from "../components/LanguageSwitcher";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;

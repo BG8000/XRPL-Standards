@@ -4478,6 +4478,59 @@ async def get_mcp_categories():
         ]
     }
 
+@mcp_registry_router.get("/popular-imports")
+async def get_popular_imports(limit: int = 10):
+    """
+    Get popular MCP server imports based on aggregate import frequency.
+    Returns tiered indicators (frequently_imported, popular, trending) rather than exact counts.
+    This is meant as a discovery signal, not a social popularity metric.
+    """
+    # Aggregate import counts from services collection
+    pipeline = [
+        {"$match": {"mcp_server_name": {"$exists": True, "$ne": None}}},
+        {"$group": {
+            "_id": "$mcp_server_name",
+            "import_count": {"$sum": 1},
+            "sample_service": {"$first": {
+                "name": "$name",
+                "description": "$description",
+                "category": "$category",
+                "tags": "$tags"
+            }}
+        }},
+        {"$sort": {"import_count": -1}},
+        {"$limit": limit}
+    ]
+    
+    results = await db.services.aggregate(pipeline).to_list(length=limit)
+    
+    # Convert to tiered indicators
+    popular_imports = []
+    for idx, item in enumerate(results):
+        count = item.get("import_count", 0)
+        
+        # Determine tier based on relative position and count
+        if count >= 5 or idx == 0:
+            tier = "frequently_imported"
+        elif count >= 2:
+            tier = "popular"
+        else:
+            tier = "trending"
+        
+        popular_imports.append({
+            "mcp_server_name": item["_id"],
+            "tier": tier,
+            "name": item.get("sample_service", {}).get("name", item["_id"]),
+            "description": item.get("sample_service", {}).get("description", ""),
+            "category": item.get("sample_service", {}).get("category", "general"),
+            "tags": item.get("sample_service", {}).get("tags", [])
+        })
+    
+    return {
+        "popular_imports": popular_imports,
+        "total_unique_imports": len(results)
+    }
+
 @mcp_registry_router.post("/refresh-cache")
 async def refresh_mcp_registry_cache(request: Request):
     """Force refresh the MCP Registry cache"""

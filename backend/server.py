@@ -608,6 +608,15 @@ async def send_payment_alert(
         event_type="payment.failed",
         payload=alert_data
     )
+    
+    # Email alert
+    await send_payment_failure_email_alert(
+        provider_id=provider_id,
+        agent_id=agent_id,
+        service_name=service_name,
+        error_type=error_type,
+        details=details
+    )
 
 # ============ EMAIL SERVICE ============
 

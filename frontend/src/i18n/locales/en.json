@@ -361,7 +361,12 @@
     "importToMarketplace": "Import to Marketplace",
     "configureAfterImport": "Configure endpoint and pricing, then activate",
     "serverName": "Server Name",
-    "description": "Description"
+    "description": "Description",
+    "popularImports": "Popular Imports",
+    "popularImportsSubtitle": "Discover servers frequently imported by other providers",
+    "frequentlyImported": "Frequently Imported",
+    "popular": "Popular",
+    "trending": "Trending"
   },
   "errors": {
     "generic": "Something went wrong",

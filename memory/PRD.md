@@ -165,6 +165,8 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - `GET /api/admin/top-agents` - Agents ranked by spending (with tier)
 - `GET /api/admin/system-health` - System status and 24h metrics
 - `GET /api/admin/provider-stats` - Current provider stats
+- `GET /api/admin/agent-behavior-logs` - Agent behavior signals for reputation analysis
+- `GET /api/admin/agent-reputation-preview/{agent_id}` - Preview mock reputation score
 
 ### Analytics
 - `GET /api/analytics/provider/overview` - Provider statistics summary

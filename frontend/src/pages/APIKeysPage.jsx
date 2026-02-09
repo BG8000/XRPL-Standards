@@ -190,11 +190,11 @@ export default function APIKeysPage() {
       });
 
       if (res.ok) {
-        toast.success(activate ? "API key activated" : "API key deactivated");
+        toast.success(activate ? t("apiKeys.keyActivated") : t("apiKeys.keyDeactivated"));
         fetchAPIKeys();
       }
     } catch (error) {
-      toast.error("Failed to update API key");
+      toast.error(t("errors.networkError"));
     }
   };
 

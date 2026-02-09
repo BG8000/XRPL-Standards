@@ -66,6 +66,7 @@ const EVENT_DESCRIPTIONS = {
 
 export default function WebhooksPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [webhooks, setWebhooks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);

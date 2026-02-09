@@ -18,6 +18,9 @@ import {
   Key,
   BarChart3
 } from "lucide-react";
+import { LanguageSwitcher } from "../components/LanguageSwitcher";
+import { NotificationCenter } from "../components/NotificationCenter";
+import { useWebSocket } from "../hooks/useWebSocket";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;

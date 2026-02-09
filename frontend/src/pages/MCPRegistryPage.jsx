@@ -73,9 +73,10 @@ export default function MCPRegistryPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [serversRes, categoriesRes] = await Promise.all([
+      const [serversRes, categoriesRes, popularRes] = await Promise.all([
         fetch(`${API}/mcp-registry/servers?limit=100`, { credentials: "include" }),
-        fetch(`${API}/mcp-registry/categories`, { credentials: "include" })
+        fetch(`${API}/mcp-registry/categories`, { credentials: "include" }),
+        fetch(`${API}/mcp-registry/popular-imports?limit=6`, { credentials: "include" })
       ]);
 
       if (serversRes.ok) {
@@ -90,6 +91,11 @@ export default function MCPRegistryPage() {
       if (categoriesRes.ok) {
         const data = await categoriesRes.json();
         setCategories(data.categories || []);
+      }
+
+      if (popularRes.ok) {
+        const data = await popularRes.json();
+        setPopularImports(data.popular_imports || []);
       }
     } catch (error) {
       console.error("Error fetching MCP registry:", error);

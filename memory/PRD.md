@@ -124,6 +124,20 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] x402 payment instructions endpoint (protocol-compliant)
 - [x] Import trending services as marketplace listings
 - [x] x402 Ecosystem frontend page with tabs (Ecosystem, Trending, Services)
+- [x] MCP Registry integration (official registry.modelcontextprotocol.io)
+- [x] MCP Registry endpoints: /servers, /servers/{name}, /suggestions, /categories
+- [x] MCP server import functionality with category mapping
+- [x] 1-hour caching for MCP Registry API calls
+- [x] Alert Preferences UI page (/alerts) - fully functional
+- [x] Toggle switches for tier limit, rate limit, payment alerts
+- [x] Alert threshold slider (50-95%)
+- [x] Test email button and email status banner
+- [x] Delivery methods display (Email, WebSocket, Webhooks)
+
+## What's Been Implemented (Dec 2025)
+- [x] Dashboard i18n - All static text internationalized with react-i18next
+- [x] Dashboard translations: Quick Actions, Your Services, Recent Transactions
+- [x] Added translation keys for Dashboard-specific text (12 new keys)
 
 ## API Endpoints
 ### Public
@@ -222,11 +236,13 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] Core marketplace functionality
 - [x] Provider registration and service management
 - [x] Agent discovery and payment flow
+- [x] Dashboard i18n internationalization
+- [x] Alert Preferences UI page
 
 ### P1 - Next Phase
 - [ ] Real payment integration (Stripe/crypto) for tier upgrades
-- [ ] Full i18n translation of all Dashboard static text
-- [ ] Alert preferences UI page in dashboard
+- [ ] Complete i18n for remaining pages (Services page has hardcoded text)
+- [ ] x402 payment configuration in service registration form
 
 ### P2 - Future
 - [ ] Provider payout management
@@ -234,8 +250,12 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [ ] Service versioning
 - [ ] Usage-based pricing tiers
 - [ ] SPA routing fix for direct URL access (server config)
+- [ ] MCP Registry browser page (browse/import MCP servers from frontend)
 
 ## Notes
 - Payment system is **MOCKED** for demonstration
+- Email notifications are **MOCKED** (no RESEND_API_KEY configured)
+- x402scan trending data is **MOCKED** (hardcoded sample data)
+- GPT-5.2 AI Enhancement uses **Emergent LLM Key** integration
 - Emergent LLM Key available for GPT-5.2 integration
 - All MongoDB queries exclude `_id` field

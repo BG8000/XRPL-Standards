@@ -1814,6 +1814,118 @@ async def generate_proof(request: Request):
 
 # ============ ADMIN ROUTES ============
 
+@admin_router.get("/agent-behavior-logs")
+async def get_agent_behavior_logs(
+    request: Request,
+    agent_id: Optional[str] = None,
+    signal_type: Optional[str] = None,
+    severity: Optional[str] = None,
+    days: int = 7,
+    limit: int = 100
+):
+    """
+    Get agent behavior logs for reputation analysis (admin endpoint).
+    This data can be used to derive trust scores and risk indicators.
+    """
+    user = await require_auth(request)
+    
+    # Build query
+    query = {}
+    
+    if agent_id:
+        query["agent_id"] = agent_id
+    if signal_type:
+        query["signal_type"] = signal_type
+    if severity:
+        query["severity"] = severity
+    
+    # Time filter
+    start_date = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+    query["timestamp"] = {"$gte": start_date}
+    
+    # Get logs
+    logs = await db.agent_behavior_logs.find(
+        query,
+        {"_id": 0}
+    ).sort("timestamp", -1).limit(limit).to_list(limit)
+    
+    # Get summary stats
+    pipeline = [
+        {"$match": query},
+        {
+            "$group": {
+                "_id": "$signal_type",
+                "count": {"$sum": 1},
+                "total_impact": {"$sum": "$reputation_impact.score_delta"}
+            }
+        }
+    ]
+    stats = await db.agent_behavior_logs.aggregate(pipeline).to_list(50)
+    
+    return {
+        "logs": logs,
+        "summary": {s["_id"]: {"count": s["count"], "total_impact": s["total_impact"]} for s in stats},
+        "query": {
+            "agent_id": agent_id,
+            "signal_type": signal_type,
+            "severity": severity,
+            "days": days
+        }
+    }
+
+@admin_router.get("/agent-reputation-preview/{agent_id}")
+async def get_agent_reputation_preview(agent_id: str, request: Request):
+    """
+    Preview what an agent's reputation score might look like based on behavior logs.
+    NOTE: This is for preview purposes only - reputation scoring is not enforced in MVP.
+    """
+    user = await require_auth(request)
+    
+    # Get all behavior logs for agent
+    logs = await db.agent_behavior_logs.find(
+        {"agent_id": agent_id},
+        {"_id": 0, "signal_type": 1, "reputation_impact": 1, "timestamp": 1, "severity": 1}
+    ).to_list(1000)
+    
+    if not logs:
+        return {
+            "agent_id": agent_id,
+            "reputation_score": None,
+            "message": "No behavior data available for this agent",
+            "signals_count": 0
+        }
+    
+    # Calculate mock reputation score
+    base_score = 50  # Start at neutral
+    total_delta = sum(log.get("reputation_impact", {}).get("score_delta", 0) for log in logs)
+    calculated_score = max(0, min(100, base_score + total_delta))
+    
+    # Category breakdown
+    categories = {}
+    for log in logs:
+        cat = log.get("reputation_impact", {}).get("category", "unknown")
+        if cat not in categories:
+            categories[cat] = {"count": 0, "impact": 0}
+        categories[cat]["count"] += 1
+        categories[cat]["impact"] += log.get("reputation_impact", {}).get("score_delta", 0)
+    
+    # Severity breakdown
+    severity_counts = {"info": 0, "warning": 0, "error": 0}
+    for log in logs:
+        sev = log.get("severity", "info")
+        if sev in severity_counts:
+            severity_counts[sev] += 1
+    
+    return {
+        "agent_id": agent_id,
+        "reputation_score": calculated_score,
+        "score_interpretation": "excellent" if calculated_score >= 80 else "good" if calculated_score >= 60 else "fair" if calculated_score >= 40 else "poor",
+        "signals_count": len(logs),
+        "category_breakdown": categories,
+        "severity_breakdown": severity_counts,
+        "note": "This is a preview only. Reputation scoring is not enforced in the MVP."
+    }
+
 @admin_router.get("/stats")
 async def get_admin_stats(request: Request):
     """Get platform statistics"""

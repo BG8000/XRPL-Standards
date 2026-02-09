@@ -99,6 +99,15 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] English (canonical) and Spanish UI translations
 - [x] LanguageSwitcher component with localStorage persistence
 - [x] All MCP tools, schemas, API definitions remain in English
+- [x] Agent Behavior Logging system (foundation for future reputation)
+- [x] Signal types: PAYMENT_SUCCESS, PAYMENT_FAILED, INSUFFICIENT_BALANCE, RATE_LIMIT_HIT, TIER_LIMIT_HIT, TIER_LIMIT_WARNING, TOOL_SUCCESS, REGISTRATION, TIER_UPGRADE, TIER_DOWNGRADE
+- [x] reputation_impact field with score_delta and category for future scoring
+- [x] Admin endpoint /api/admin/agent-behavior-logs with filters
+- [x] Admin endpoint /api/admin/agent-reputation-preview/{agent_id} for mock score preview
+- [x] Tier limit alerts at 80% threshold (WebSocket + webhook)
+- [x] Rate limit alerts via webhook (agent.rate_limit event)
+- [x] Payment failure alerts via webhook (payment.failed event)
+- [x] Alert functions: send_tier_limit_alert, send_rate_limit_alert, send_payment_alert
 
 ## API Endpoints
 ### Public

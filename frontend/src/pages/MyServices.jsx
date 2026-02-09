@@ -172,7 +172,7 @@ export default function MyServices() {
             className="sidebar-link w-full text-destructive hover:text-destructive"
           >
             <LogOut className="w-5 h-5" />
-            <span>Sign Out</span>
+            <span>{t("common.signOut")}</span>
           </button>
         </div>
       </aside>
@@ -183,20 +183,23 @@ export default function MyServices() {
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="font-chivo text-2xl font-bold tracking-tight uppercase">
-              My Services
+              {t("services.title")}
             </h1>
             <p className="text-muted-foreground text-sm">
-              Manage your registered APIs
+              {t("services.manageApis")}
             </p>
           </div>
-          <Button 
-            onClick={() => navigate('/services/new')}
-            className="rounded-full font-bold tracking-wide hover:shadow-[0_0_20px_rgba(124,58,237,0.5)] hover:scale-105 active:scale-95 transition-transform"
-            data-testid="new-service-btn"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            New Service
-          </Button>
+          <div className="flex items-center gap-4">
+            <LanguageSwitcher />
+            <Button 
+              onClick={() => navigate('/services/new')}
+              className="rounded-full font-bold tracking-wide hover:shadow-[0_0_20px_rgba(124,58,237,0.5)] hover:scale-105 active:scale-95 transition-transform"
+              data-testid="new-service-btn"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              {t("services.newService")}
+            </Button>
+          </div>
         </div>
 
         {/* Services Grid */}
@@ -204,9 +207,9 @@ export default function MyServices() {
           <Card className="glass border-white/5">
             <CardContent className="py-16 text-center">
               <Box className="w-16 h-16 text-muted-foreground/30 mx-auto mb-4" />
-              <h3 className="font-chivo text-lg font-bold mb-2">No Services Yet</h3>
+              <h3 className="font-chivo text-lg font-bold mb-2">{t("services.noServicesYet")}</h3>
               <p className="text-muted-foreground text-sm mb-6 max-w-md mx-auto">
-                Register your first API to start earning. AI agents will be able to discover and pay to use your service.
+                {t("services.registerFirstDescription")}
               </p>
               <Button 
                 onClick={() => navigate('/services/new')}
@@ -214,7 +217,7 @@ export default function MyServices() {
                 data-testid="empty-new-service-btn"
               >
                 <Plus className="w-4 h-4 mr-2" />
-                Register Your First API
+                {t("services.registerFirstApi")}
               </Button>
             </CardContent>
           </Card>

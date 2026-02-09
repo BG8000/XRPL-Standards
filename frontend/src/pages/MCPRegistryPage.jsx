@@ -27,7 +27,10 @@ import {
   Settings,
   Bell,
   Server,
-  Info
+  Info,
+  TrendingUp,
+  Star,
+  Flame
 } from "lucide-react";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import {
@@ -54,6 +57,7 @@ export default function MCPRegistryPage() {
   const { t } = useTranslation();
   const [servers, setServers] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [popularImports, setPopularImports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");

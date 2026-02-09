@@ -8,11 +8,12 @@ import logging
 import uuid
 import httpx
 from pathlib import Path
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, EmailStr
 from typing import List, Optional, Any, Dict
 from datetime import datetime, timezone, timedelta
 import json
 import asyncio
+import resend
 
 # Load environment variables first
 ROOT_DIR = Path(__file__).parent

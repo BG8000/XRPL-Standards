@@ -2698,6 +2698,88 @@ api_router.include_router(tiers_router)
 api_router.include_router(analytics_router)
 app.include_router(api_router)
 
+# ============ WEBSOCKET ENDPOINTS ============
+
+@app.websocket("/ws/provider/{session_token}")
+async def websocket_provider(websocket: WebSocket, session_token: str):
+    """WebSocket endpoint for provider real-time notifications"""
+    # Validate session
+    session = await db.sessions.find_one(
+        {"session_token": session_token, "expires_at": {"$gt": datetime.now(timezone.utc).isoformat()}},
+        {"_id": 0}
+    )
+    
+    if not session:
+        await websocket.close(code=4001, reason="Invalid or expired session")
+        return
+        
+    user_id = session["user_id"]
+    await ws_manager.connect_provider(websocket, user_id)
+    
+    try:
+        # Send initial connection confirmation
+        await websocket.send_json({
+            "type": "connected",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "data": {"message": "Connected to real-time notifications", "user_id": user_id}
+        })
+        
+        # Keep connection alive and listen for pings
+        while True:
+            try:
+                data = await asyncio.wait_for(websocket.receive_text(), timeout=30.0)
+                if data == "ping":
+                    await websocket.send_text("pong")
+            except asyncio.TimeoutError:
+                # Send ping to keep connection alive
+                try:
+                    await websocket.send_text("ping")
+                except Exception:
+                    break
+    except WebSocketDisconnect:
+        pass
+    finally:
+        ws_manager.disconnect_provider(websocket, user_id)
+
+@app.websocket("/ws/admin/{session_token}")
+async def websocket_admin(websocket: WebSocket, session_token: str):
+    """WebSocket endpoint for admin real-time notifications (all platform events)"""
+    # Validate session
+    session = await db.sessions.find_one(
+        {"session_token": session_token, "expires_at": {"$gt": datetime.now(timezone.utc).isoformat()}},
+        {"_id": 0}
+    )
+    
+    if not session:
+        await websocket.close(code=4001, reason="Invalid or expired session")
+        return
+    
+    await ws_manager.connect_admin(websocket)
+    
+    try:
+        # Send initial connection confirmation
+        await websocket.send_json({
+            "type": "connected",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "data": {"message": "Connected to admin real-time feed"}
+        })
+        
+        # Keep connection alive
+        while True:
+            try:
+                data = await asyncio.wait_for(websocket.receive_text(), timeout=30.0)
+                if data == "ping":
+                    await websocket.send_text("pong")
+            except asyncio.TimeoutError:
+                try:
+                    await websocket.send_text("ping")
+                except Exception:
+                    break
+    except WebSocketDisconnect:
+        pass
+    finally:
+        ws_manager.disconnect_admin(websocket)
+
 # CORS middleware
 app.add_middleware(
     CORSMiddleware,

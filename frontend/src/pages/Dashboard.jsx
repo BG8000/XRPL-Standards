@@ -204,7 +204,7 @@ export default function Dashboard() {
           <Card className="glass border-white/5 card-hover" data-testid="stat-services">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Active Services
+                {t("dashboard.activeServices")}
               </CardTitle>
               <Box className="w-4 h-4 text-primary" />
             </CardHeader>
@@ -213,7 +213,7 @@ export default function Dashboard() {
                 {stats?.services_count || 0}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                Registered APIs
+                {t("services.title")}
               </p>
             </CardContent>
           </Card>
@@ -221,7 +221,7 @@ export default function Dashboard() {
           <Card className="glass border-white/5 card-hover" data-testid="stat-requests">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Total Requests
+                {t("dashboard.totalRequests")}
               </CardTitle>
               <Activity className="w-4 h-4 text-secondary" />
             </CardHeader>
@@ -230,7 +230,7 @@ export default function Dashboard() {
                 {stats?.total_requests || 0}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                API calls processed
+                {t("common.calls")}
               </p>
             </CardContent>
           </Card>
@@ -238,7 +238,7 @@ export default function Dashboard() {
           <Card className="glass border-white/5 card-hover" data-testid="stat-revenue">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Total Revenue
+                {t("dashboard.totalRevenue")}
               </CardTitle>
               <DollarSign className="w-4 h-4 text-green-500" />
             </CardHeader>
@@ -247,7 +247,7 @@ export default function Dashboard() {
                 {(stats?.total_revenue || 0).toFixed(2)}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                Credits earned (90% share)
+                {t("common.credits")} (90%)
               </p>
             </CardContent>
           </Card>
@@ -259,7 +259,7 @@ export default function Dashboard() {
           <Card className="glass border-white/5" data-testid="quick-actions">
             <CardHeader>
               <CardTitle className="font-chivo text-lg uppercase tracking-tight">
-                Quick Actions
+                {t("dashboard.quickActions")}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">

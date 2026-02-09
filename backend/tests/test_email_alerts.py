@@ -578,6 +578,10 @@ class TestAlertFunctionsCallEmail:
             {{agent_id: '{self.agent_id}'}},
             {{$set: {{balance: 0.0}}}}
         );
+        db.agent_subscriptions.updateOne(
+            {{agent_id: '{self.agent_id}'}},
+            {{$set: {{daily_calls_used: 0, daily_spend_used: 0.0}}}}
+        );
         '''
         subprocess.run(['mongosh', '--quiet', '--eval', mongo_script], capture_output=True)
         

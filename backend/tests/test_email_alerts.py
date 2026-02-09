@@ -472,8 +472,8 @@ class TestAlertFunctionsCallEmail:
             tier_name: 'sandbox',
             daily_calls_used: 0,
             daily_spend_used: 0.0,
-            daily_reset_at: new Date(Date.now() + 24*60*60*1000),
-            created_at: new Date()
+            daily_reset_at: new Date(Date.now() + 24*60*60*1000).toISOString(),
+            created_at: new Date().toISOString()
         }});
         '''
         

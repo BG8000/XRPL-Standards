@@ -31,6 +31,15 @@ db = client[os.environ['DB_NAME']]
 MARKETPLACE_FEE_PERCENT = 10  # 10% marketplace fee
 EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY', '')
 
+# Email Configuration (Resend)
+RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '')
+SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
+EMAIL_ENABLED = bool(RESEND_API_KEY)
+
+# Initialize Resend
+if EMAIL_ENABLED:
+    resend.api_key = RESEND_API_KEY
+
 # Create the main app
 app = FastAPI(title="AI Agent Marketplace", version="1.0.0")
 

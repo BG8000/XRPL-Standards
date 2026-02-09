@@ -3754,6 +3754,421 @@ async def get_email_status(request: Request):
         "note": "Set RESEND_API_KEY environment variable to enable email notifications" if not EMAIL_ENABLED else "Email notifications are enabled"
     }
 
+# ============ X402 PROTOCOL INTEGRATION ============
+
+# x402 Ecosystem Tools (from x402.org)
+X402_ECOSYSTEM_TOOLS = {
+    "clients": [
+        {
+            "name": "x402 TypeScript Client",
+            "description": "Official TypeScript SDK for x402 client integration",
+            "url": "https://github.com/coinbase/x402",
+            "type": "sdk",
+            "languages": ["TypeScript", "JavaScript"],
+            "networks": ["base-mainnet", "ethereum", "polygon"]
+        },
+        {
+            "name": "x402 Go Client",
+            "description": "Go SDK for x402 payment flows",
+            "url": "https://github.com/coinbase/x402",
+            "type": "sdk",
+            "languages": ["Go"],
+            "networks": ["base-mainnet", "ethereum"]
+        }
+    ],
+    "servers": [
+        {
+            "name": "Express Middleware",
+            "description": "x402 payment middleware for Express.js servers",
+            "url": "https://www.npmjs.com/package/@x402/express-middleware",
+            "type": "middleware",
+            "frameworks": ["Express", "Node.js"]
+        },
+        {
+            "name": "Hono Middleware",
+            "description": "x402 payment middleware for Hono framework",
+            "url": "https://www.npmjs.com/package/@x402/hono-middleware",
+            "type": "middleware",
+            "frameworks": ["Hono", "Cloudflare Workers"]
+        }
+    ],
+    "wallets": [
+        {
+            "name": "Coinbase Wallet",
+            "description": "Self-custody wallet with x402 support",
+            "url": "https://www.coinbase.com/wallet",
+            "type": "wallet",
+            "networks": ["base-mainnet", "ethereum", "polygon", "solana"]
+        },
+        {
+            "name": "MetaMask",
+            "description": "Popular browser wallet for EVM chains",
+            "url": "https://metamask.io",
+            "type": "wallet",
+            "networks": ["base-mainnet", "ethereum", "polygon"]
+        }
+    ],
+    "analytics": [
+        {
+            "name": "x402scan",
+            "description": "Ecosystem explorer and analytics for x402 payments",
+            "url": "https://x402scan.com",
+            "type": "analytics",
+            "features": ["Transaction tracking", "Server activity", "Usage analytics"]
+        },
+        {
+            "name": "x402 Index",
+            "description": "Directory of x402-enabled services and APIs",
+            "url": "https://x402index.com",
+            "type": "directory",
+            "features": ["Service discovery", "Pricing info", "Category filtering"]
+        }
+    ]
+}
+
+# Supported x402 networks
+X402_NETWORKS = {
+    "base-mainnet": {"name": "Base", "chain_id": 8453, "explorer": "https://basescan.org"},
+    "base-sepolia": {"name": "Base Sepolia (Testnet)", "chain_id": 84532, "explorer": "https://sepolia.basescan.org"},
+    "ethereum": {"name": "Ethereum", "chain_id": 1, "explorer": "https://etherscan.io"},
+    "polygon": {"name": "Polygon", "chain_id": 137, "explorer": "https://polygonscan.com"}
+}
+
+# Mock x402scan trending data (in production, fetch from x402scan API)
+async def get_x402scan_trending():
+    """Get trending services from x402scan (mocked for MVP)"""
+    # In production, this would fetch from x402scan.com API
+    # For now, return mock trending data
+    return [
+        {
+            "resource_id": "x402_res_ai_image_gen",
+            "name": "AI Image Generator",
+            "description": "Generate images using AI models",
+            "price_usd": 0.05,
+            "network": "base-mainnet",
+            "payment_address": "0x1234...5678",
+            "24h_transactions": 1250,
+            "24h_volume_usd": 62.50,
+            "trending_rank": 1,
+            "verified": True,
+            "x402scan_url": f"{X402_SCAN_BASE_URL}/resource/x402_res_ai_image_gen"
+        },
+        {
+            "resource_id": "x402_res_llm_api",
+            "name": "LLM API Access",
+            "description": "Pay-per-token LLM inference",
+            "price_usd": 0.001,
+            "network": "base-mainnet",
+            "payment_address": "0xabcd...ef01",
+            "24h_transactions": 8500,
+            "24h_volume_usd": 85.00,
+            "trending_rank": 2,
+            "verified": True,
+            "x402scan_url": f"{X402_SCAN_BASE_URL}/resource/x402_res_llm_api"
+        },
+        {
+            "resource_id": "x402_res_data_feed",
+            "name": "Real-time Data Feed",
+            "description": "Premium market data feed",
+            "price_usd": 0.10,
+            "network": "base-mainnet",
+            "payment_address": "0x9876...5432",
+            "24h_transactions": 450,
+            "24h_volume_usd": 45.00,
+            "trending_rank": 3,
+            "verified": True,
+            "x402scan_url": f"{X402_SCAN_BASE_URL}/resource/x402_res_data_feed"
+        }
+    ]
+
+@x402_router.get("/ecosystem/tools")
+async def get_ecosystem_tools(category: Optional[str] = None):
+    """
+    Get x402 ecosystem tools from x402.org directory.
+    Returns recommended clients, SDKs, wallets, and analytics tools.
+    """
+    if category and category in X402_ECOSYSTEM_TOOLS:
+        return {
+            "category": category,
+            "tools": X402_ECOSYSTEM_TOOLS[category],
+            "source": X402_ECOSYSTEM_URL
+        }
+    
+    return {
+        "categories": list(X402_ECOSYSTEM_TOOLS.keys()),
+        "tools": X402_ECOSYSTEM_TOOLS,
+        "source": X402_ECOSYSTEM_URL,
+        "note": "Official x402.org ecosystem directory"
+    }
+
+@x402_router.get("/ecosystem/networks")
+async def get_supported_networks():
+    """Get supported x402 networks and their configurations"""
+    return {
+        "networks": X402_NETWORKS,
+        "default": "base-mainnet",
+        "note": "x402 supports EVM chains with stablecoin payments"
+    }
+
+@x402_router.get("/scan/trending")
+async def get_trending_services():
+    """
+    Get trending x402 services from x402scan.
+    Returns top services by transaction volume and activity.
+    """
+    trending = await get_x402scan_trending()
+    
+    return {
+        "trending": trending,
+        "source": X402_SCAN_BASE_URL,
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "note": "Trending data from x402scan ecosystem explorer"
+    }
+
+@x402_router.get("/scan/service/{service_id}")
+async def get_x402scan_service_info(service_id: str):
+    """
+    Get x402scan verification and analytics for a marketplace service.
+    """
+    service = await db.services.find_one(
+        {"service_id": service_id},
+        {"_id": 0}
+    )
+    
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    
+    # Build x402scan links
+    x402_info = {
+        "service_id": service_id,
+        "service_name": service["name"],
+        "x402_enabled": service.get("x402_enabled", False),
+        "x402_resource_id": service.get("x402_resource_id"),
+        "x402_payment_address": service.get("x402_payment_address"),
+        "x402_network": service.get("x402_network", "base-mainnet"),
+        "x402_asset": service.get("x402_asset", "USDC"),
+        "x402scan_verified": service.get("x402scan_verified", False),
+        "links": {
+            "x402scan_resource": f"{X402_SCAN_BASE_URL}/resource/{service.get('x402_resource_id')}" if service.get("x402_resource_id") else None,
+            "x402scan_address": f"{X402_SCAN_BASE_URL}/address/{service.get('x402_payment_address')}" if service.get("x402_payment_address") else None,
+            "network_explorer": X402_NETWORKS.get(service.get("x402_network", "base-mainnet"), {}).get("explorer")
+        }
+    }
+    
+    # Mock analytics (in production, fetch from x402scan API)
+    if service.get("x402_enabled"):
+        x402_info["analytics"] = {
+            "24h_transactions": service.get("total_requests", 0) % 100,  # Mock
+            "24h_volume_usd": round(service.get("total_revenue", 0) * 0.1, 2),  # Mock
+            "total_transactions": service.get("total_requests", 0),
+            "total_volume_usd": round(service.get("total_revenue", 0), 2)
+        }
+    
+    return x402_info
+
+@x402_router.put("/service/{service_id}/x402-config")
+async def configure_x402_service(service_id: str, request: Request):
+    """
+    Configure x402 protocol settings for a service.
+    Enables x402 payment verification layer.
+    """
+    user = await require_auth(request)
+    body = await request.json()
+    
+    # Verify ownership
+    service = await db.services.find_one(
+        {"service_id": service_id, "provider_id": user.user_id},
+        {"_id": 0}
+    )
+    
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found or not owned by you")
+    
+    # Validate network
+    network = body.get("x402_network", "base-mainnet")
+    if network not in X402_NETWORKS:
+        raise HTTPException(status_code=400, detail=f"Invalid network. Supported: {list(X402_NETWORKS.keys())}")
+    
+    # Generate x402 resource ID if not provided
+    x402_resource_id = body.get("x402_resource_id") or f"x402_res_{service_id}"
+    
+    update_data = {
+        "x402_enabled": body.get("x402_enabled", True),
+        "x402_resource_id": x402_resource_id,
+        "x402_payment_address": body.get("x402_payment_address"),
+        "x402_network": network,
+        "x402_asset": body.get("x402_asset", "USDC"),
+        "x402scan_url": f"{X402_SCAN_BASE_URL}/resource/{x402_resource_id}"
+    }
+    
+    await db.services.update_one(
+        {"service_id": service_id},
+        {"$set": update_data}
+    )
+    
+    return {
+        "message": "x402 configuration updated",
+        "service_id": service_id,
+        "x402_config": update_data
+    }
+
+@x402_router.post("/import/trending")
+async def import_trending_to_marketplace(request: Request):
+    """
+    Import trending x402scan services as marketplace listings.
+    Creates structured listings with pricing, MCP tooling, and payment flows.
+    Admin/provider endpoint.
+    """
+    user = await require_auth(request)
+    
+    trending = await get_x402scan_trending()
+    imported = []
+    
+    for item in trending:
+        # Check if already exists
+        existing = await db.services.find_one(
+            {"x402_resource_id": item["resource_id"]},
+            {"_id": 0, "service_id": 1}
+        )
+        
+        if existing:
+            imported.append({
+                "resource_id": item["resource_id"],
+                "status": "already_exists",
+                "service_id": existing["service_id"]
+            })
+            continue
+        
+        # Create new marketplace listing
+        service_id = f"svc_{uuid.uuid4().hex[:16]}"
+        new_service = {
+            "service_id": service_id,
+            "provider_id": user.user_id,
+            "provider_name": user.name,
+            "name": item["name"],
+            "description": item["description"],
+            "endpoint_url": f"https://api.example.com/{item['resource_id']}",  # Placeholder
+            "input_schema": {"type": "object", "properties": {}},
+            "output_schema": {"type": "object", "properties": {}},
+            "price_per_request": item["price_usd"],
+            "category": "imported",
+            "tags": ["x402", "imported", "trending"],
+            "status": "pending",  # Needs review
+            "total_requests": 0,
+            "total_revenue": 0.0,
+            # x402 fields
+            "x402_enabled": True,
+            "x402_resource_id": item["resource_id"],
+            "x402_payment_address": item["payment_address"],
+            "x402_network": item["network"],
+            "x402_asset": "USDC",
+            "x402scan_verified": item["verified"],
+            "x402scan_url": item["x402scan_url"],
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "imported_from": "x402scan",
+            "import_data": {
+                "24h_transactions": item["24h_transactions"],
+                "24h_volume_usd": item["24h_volume_usd"],
+                "trending_rank": item["trending_rank"]
+            }
+        }
+        
+        await db.services.insert_one(new_service)
+        imported.append({
+            "resource_id": item["resource_id"],
+            "status": "imported",
+            "service_id": service_id,
+            "name": item["name"]
+        })
+    
+    return {
+        "message": f"Processed {len(trending)} trending services",
+        "imported": imported,
+        "note": "Imported services have 'pending' status and need review"
+    }
+
+@x402_router.get("/registry")
+async def get_x402_enabled_services(
+    category: Optional[str] = None,
+    network: Optional[str] = None,
+    verified_only: bool = False
+):
+    """
+    Get all x402-enabled services in the marketplace.
+    Filterable by category, network, and verification status.
+    """
+    query = {"x402_enabled": True, "status": "active"}
+    
+    if category:
+        query["category"] = category
+    if network:
+        query["x402_network"] = network
+    if verified_only:
+        query["x402scan_verified"] = True
+    
+    services = await db.services.find(
+        query,
+        {"_id": 0}
+    ).to_list(100)
+    
+    # Add x402scan links
+    for svc in services:
+        svc["x402scan_links"] = {
+            "resource": f"{X402_SCAN_BASE_URL}/resource/{svc.get('x402_resource_id')}" if svc.get("x402_resource_id") else None,
+            "address": f"{X402_SCAN_BASE_URL}/address/{svc.get('x402_payment_address')}" if svc.get("x402_payment_address") else None
+        }
+    
+    return {
+        "services": services,
+        "count": len(services),
+        "filters": {
+            "category": category,
+            "network": network,
+            "verified_only": verified_only
+        }
+    }
+
+@x402_router.get("/payment-instructions/{service_id}")
+async def get_x402_payment_instructions(service_id: str):
+    """
+    Get x402 payment instructions for a service.
+    Returns the payment details needed for x402 protocol flow.
+    """
+    service = await db.services.find_one(
+        {"service_id": service_id, "status": "active"},
+        {"_id": 0}
+    )
+    
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    
+    if not service.get("x402_enabled"):
+        raise HTTPException(status_code=400, detail="Service does not support x402 payments")
+    
+    network_config = X402_NETWORKS.get(service.get("x402_network", "base-mainnet"), {})
+    
+    return {
+        "x402_version": "1",
+        "scheme": "exact",
+        "network": service.get("x402_network", "base-mainnet"),
+        "payment_details": {
+            "recipient": service.get("x402_payment_address"),
+            "amount": str(service["price_per_request"]),
+            "asset": service.get("x402_asset", "USDC"),
+            "chain_id": network_config.get("chain_id")
+        },
+        "service": {
+            "id": service_id,
+            "name": service["name"],
+            "endpoint": service["endpoint_url"]
+        },
+        "verification": {
+            "x402scan_url": service.get("x402scan_url"),
+            "verified": service.get("x402scan_verified", False)
+        },
+        "note": "Use this data to construct x402 payment header"
+    }
+
 # Include routers
 api_router.include_router(auth_router)
 api_router.include_router(services_router)

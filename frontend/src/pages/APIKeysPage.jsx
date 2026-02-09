@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../components/ui/card";
 import { Input } from "../components/ui/input";
@@ -14,14 +15,19 @@ import {
   Webhook,
   Key,
   Plus,
-  Trash2,
   Copy,
   Check,
+  Power,
+  Trash2,
+  Shield,
+  BarChart3,
+  Globe,
+  Bell,
+  Database,
   Eye,
   EyeOff,
   Loader2,
   AlertCircle,
-  Shield,
   Activity
 } from "lucide-react";
 import {
@@ -44,6 +50,7 @@ import {
 } from "../components/ui/alert-dialog";
 import { Checkbox } from "../components/ui/checkbox";
 import { toast } from "sonner";
+import { LanguageSwitcher } from "../components/LanguageSwitcher";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;

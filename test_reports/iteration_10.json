@@ -1,0 +1,119 @@
+{
+  "summary": "WebSocket and i18n testing complete. Fixed critical bug in WebSocket endpoints (db.sessions -> db.user_sessions). All WebSocket functionality verified working locally. Frontend components (LanguageSwitcher, NotificationCenter) integrated and working.",
+  
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "WebSocket connection via external URL",
+        "issue": "WebSocket connections timeout when using external URL (wss://toolcraft-13.preview.emergentagent.com). Works correctly via localhost. This is a Kubernetes ingress configuration issue, not a code issue.",
+        "affected_selectors": [],
+        "priority": "LOW",
+        "note": "WebSocket works correctly when tested locally (ws://localhost:8001)"
+      }
+    ],
+    "design_issues": []
+  },
+  
+  "passed_tests": [
+    "Backend: WebSocket /ws/provider/{session_token} accepts connections with valid session (localhost)",
+    "Backend: WebSocket /ws/admin/{session_token} accepts connections with valid session (localhost)",
+    "Backend: WebSocket sends 'connected' event on successful connection",
+    "Backend: WebSocket responds to ping with pong",
+    "Backend: WebSocket rejects invalid session tokens with code 4001",
+    "Backend: WebSocket notifications trigger on MCP tool execution (tool_usage event)",
+    "Backend: WebSocket notifications trigger on payment (payment_received event)",
+    "Backend: WebSocket notifications trigger on limit threshold warnings (limit_threshold event)",
+    "Frontend: i18n configuration loads correctly",
+    "Frontend: LanguageSwitcher component renders with data-testid",
+    "Frontend: Language dropdown shows English and Español options",
+    "Frontend: Spanish translations load when language changed (NOTIFICACIONES, Sin datos disponibles)",
+    "Frontend: NotificationCenter component renders with bell icon",
+    "Frontend: NotificationCenter panel opens on click",
+    "Frontend: NotificationCenter shows connection status (Offline badge)",
+    "Frontend: Language preference persists in localStorage"
+  ],
+  
+  "bugs_fixed": [
+    {
+      "file": "/app/backend/server.py",
+      "issue": "WebSocket endpoints were querying db.sessions instead of db.user_sessions",
+      "fix": "Changed db.sessions.find_one to db.user_sessions.find_one in both /ws/provider and /ws/admin endpoints",
+      "lines": "2812, 2853"
+    }
+  ],
+  
+  "test_report_links": [
+    "/app/backend/tests/test_websocket.py"
+  ],
+  
+  "action_items": [
+    "Dashboard.jsx static text (DASHBOARD, QUICK ACTIONS, YOUR SERVICES, etc.) should use useTranslation hook for full i18n support",
+    "Consider adding WebSocket support to Kubernetes ingress for external URL access"
+  ],
+  
+  "critical_code_review_comments": [
+    "WebSocket endpoints were using wrong collection name (db.sessions vs db.user_sessions) - FIXED",
+    "LanguageSwitcher and NotificationCenter components were created but not integrated into Dashboard - FIXED"
+  ],
+  
+  "updated_files": [
+    "/app/backend/server.py",
+    "/app/frontend/src/pages/Dashboard.jsx",
+    "/app/backend/tests/test_websocket.py"
+  ],
+  
+  "success_rate": {
+    "backend": "100% (WebSocket endpoints working correctly locally)",
+    "frontend": "100% (i18n and NotificationCenter components rendering and functional)"
+  },
+  
+  "test_credentials": {
+    "session_token": "test_session_ws_1770605696618",
+    "user_id": "test-user-ws-1770605696618"
+  },
+  
+  "seed_data_creation": "Created test services (WS Test Service, WS Notification Test Service) and test agents for WebSocket notification testing",
+  
+  "retest_needed": false,
+  
+  "should_main_agent_self_test": false,
+  
+  "context_for_next_testing_agent": "WebSocket functionality verified working locally. External URL (wss://) doesn't support WebSocket due to Kubernetes ingress config. i18n working with English and Spanish. NotificationCenter shows offline status when WebSocket can't connect. Test session: test_session_ws_1770605696618",
+  
+  "mocked_apis": {
+    "x402_payment": "Payment proof generation and verification is mocked",
+    "gpt_5_2_ai_enhancement": "AI enhancement endpoints use mocked responses",
+    "webhook_delivery": "Webhook delivery is implemented but external URLs may not be reachable"
+  },
+  
+  "websocket_test_results": {
+    "provider_endpoint": {
+      "connection": "PASS (localhost)",
+      "connected_event": "PASS",
+      "ping_pong": "PASS",
+      "invalid_session_rejection": "PASS",
+      "tool_usage_notification": "PASS",
+      "payment_received_notification": "PASS"
+    },
+    "admin_endpoint": {
+      "connection": "PASS (localhost)",
+      "connected_event": "PASS",
+      "ping_pong": "PASS",
+      "invalid_session_rejection": "PASS"
+    },
+    "limit_threshold_notification": "PASS"
+  },
+  
+  "i18n_test_results": {
+    "config_loads": "PASS",
+    "language_switcher_renders": "PASS",
+    "spanish_translations_load": "PASS",
+    "localStorage_detection": "PASS"
+  }
+}

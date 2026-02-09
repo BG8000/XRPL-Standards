@@ -55,6 +55,12 @@ webhook_router = APIRouter(prefix="/webhooks", tags=["Webhooks"])
 apikeys_router = APIRouter(prefix="/apikeys", tags=["API Keys"])
 tiers_router = APIRouter(prefix="/tiers", tags=["Subscription Tiers"])
 analytics_router = APIRouter(prefix="/analytics", tags=["Analytics"])
+x402_router = APIRouter(prefix="/x402", tags=["x402 Protocol"])
+
+# x402 Ecosystem Configuration
+X402_INDEX_API = "https://x402index.com/api"
+X402_SCAN_BASE_URL = "https://x402scan.com"
+X402_ECOSYSTEM_URL = "https://www.x402.org/ecosystem"
 
 # Configure logging
 logging.basicConfig(

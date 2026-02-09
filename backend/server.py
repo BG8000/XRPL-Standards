@@ -1319,39 +1319,67 @@ async def execute_tool(tool_request: MCPToolRequest):
         service["price_per_request"]
     )
     if not tier_allowed:
-        # Send limit exceeded notification
-        await ws_manager.notify_event(
-            WSEventType.LIMIT_THRESHOLD,
-            service["provider_id"],
-            {
-                "agent_id": tool_request.agent_id,
-                "service_name": service["name"],
-                "limit_type": tier_info.get("exceeded", "unknown"),
-                "tier": tier_info.get("tier_display_name", "unknown"),
-                "message": tier_info.get("message", "Tier limit exceeded"),
-                "severity": "error"
-            }
+        # Log behavior signal
+        await log_agent_behavior(
+            agent_id=tool_request.agent_id,
+            signal_type=AgentBehaviorSignal.TIER_LIMIT_HIT,
+            service_id=service["service_id"],
+            service_name=service["name"],
+            details={
+                "exceeded": tier_info.get("exceeded"),
+                "tier": tier_info.get("tier_display_name"),
+                "daily_calls_used": tier_info.get("daily_calls_used"),
+                "daily_spend_used": tier_info.get("daily_spend_used")
+            },
+            severity="warning"
         )
+        
+        # Send alert
+        await send_tier_limit_alert(
+            provider_id=service["provider_id"],
+            agent_id=tool_request.agent_id,
+            service_name=service["name"],
+            limit_type=tier_info.get("exceeded", "unknown"),
+            current_value=tier_info.get("daily_calls_used", 0) if tier_info.get("exceeded") == "daily_calls" else tier_info.get("daily_spend_used", 0),
+            limit_value=tier_info.get("daily_call_limit", 0) if tier_info.get("exceeded") == "daily_calls" else tier_info.get("daily_spend_cap", 0),
+            tier_name=tier_info.get("tier_display_name", "unknown")
+        )
+        
         return MCPToolResponse(
             success=False,
             error=tier_info.get("message", "Tier limit exceeded. Upgrade your subscription for higher limits.")
         )
     
     # Check if approaching tier limits (80% threshold warning)
-    if tier_info.get("daily_calls_remaining", 100) < tier_info.get("daily_call_limit", 100) * 0.2:
-        await ws_manager.notify_event(
-            WSEventType.LIMIT_THRESHOLD,
-            service["provider_id"],
-            {
-                "agent_id": tool_request.agent_id,
-                "service_name": service["name"],
+    daily_calls_limit = tier_info.get("daily_call_limit", 100)
+    daily_calls_used = tier_info.get("daily_calls_used", 0)
+    daily_calls_remaining = tier_info.get("daily_calls_remaining", 100)
+    
+    if daily_calls_remaining < daily_calls_limit * 0.2 and daily_calls_remaining > 0:
+        # Log warning
+        await log_agent_behavior(
+            agent_id=tool_request.agent_id,
+            signal_type=AgentBehaviorSignal.TIER_LIMIT_WARNING,
+            service_id=service["service_id"],
+            service_name=service["name"],
+            details={
                 "limit_type": "daily_calls",
-                "remaining": tier_info.get("daily_calls_remaining", 0),
-                "limit": tier_info.get("daily_call_limit", 0),
-                "tier": tier_info.get("tier_display_name", "unknown"),
-                "severity": "warning",
-                "message": f"Agent approaching daily call limit ({tier_info.get('daily_calls_remaining', 0)} calls remaining)"
-            }
+                "remaining": daily_calls_remaining,
+                "limit": daily_calls_limit,
+                "percent_used": round((daily_calls_used / daily_calls_limit * 100), 1)
+            },
+            severity="warning"
+        )
+        
+        # Send tier limit alert
+        await send_tier_limit_alert(
+            provider_id=service["provider_id"],
+            agent_id=tool_request.agent_id,
+            service_name=service["name"],
+            limit_type="daily_calls",
+            current_value=daily_calls_used,
+            limit_value=daily_calls_limit,
+            tier_name=tier_info.get("tier_display_name", "unknown")
         )
     
     # Check rate limits (adjusted by tier)
@@ -1360,23 +1388,35 @@ async def execute_tool(tool_request: MCPToolRequest):
         exceeded_type = rate_info.get('exceeded', 'minute')
         reset_key = f"reset_{exceeded_type}"
         reset_time = rate_info.get(reset_key, 'unknown')
-        # Send rate limit exceeded notification
-        await ws_manager.notify_event(
-            WSEventType.LIMIT_THRESHOLD,
-            service["provider_id"],
-            {
-                "agent_id": tool_request.agent_id,
-                "service_name": service["name"],
-                "limit_type": f"rate_{exceeded_type}",
-                "reset_time": str(reset_time),
-                "severity": "error",
-                "message": f"Rate limit exceeded ({exceeded_type} limit)"
-            }
+        
+        # Log behavior signal
+        await log_agent_behavior(
+            agent_id=tool_request.agent_id,
+            signal_type=AgentBehaviorSignal.RATE_LIMIT_HIT,
+            service_id=service["service_id"],
+            service_name=service["name"],
+            details={
+                "exceeded_type": exceeded_type,
+                "reset_time": str(reset_time)
+            },
+            severity="warning"
         )
+        
+        # Send rate limit alert
+        await send_rate_limit_alert(
+            provider_id=service["provider_id"],
+            agent_id=tool_request.agent_id,
+            service_id=service["service_id"],
+            service_name=service["name"],
+            limit_type=exceeded_type,
+            reset_time=str(reset_time)
+        )
+        
         return MCPToolResponse(
             success=False,
             error=f"Rate limit exceeded ({exceeded_type} limit). Retry after: {reset_time}",
         )
+    
     
     # Verify payment proof
     is_valid, proof = verify_payment_proof(

@@ -320,6 +320,53 @@ export default function MCPRegistryPage() {
           </div>
         </div>
 
+        {/* Popular Imports Section */}
+        {popularImports.length > 0 && (
+          <div className="mb-8" data-testid="popular-imports-section">
+            <div className="flex items-center gap-2 mb-4">
+              <Star className="w-5 h-5 text-yellow-400" />
+              <h2 className="font-chivo text-lg font-bold uppercase tracking-tight">
+                {t("mcpRegistry.popularImports")}
+              </h2>
+            </div>
+            <p className="text-muted-foreground text-sm mb-4">
+              {t("mcpRegistry.popularImportsSubtitle")}
+            </p>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+              {popularImports.map((item) => {
+                const tierInfo = getTierBadge(item.tier);
+                const TierIcon = tierInfo.icon;
+                return (
+                  <div
+                    key={item.mcp_server_name}
+                    className="p-3 rounded-lg glass border border-white/5 hover:border-primary/30 transition-colors cursor-pointer"
+                    onClick={() => {
+                      const server = servers.find(s => s.mcp_server_name === item.mcp_server_name || s.name === item.mcp_server_name);
+                      if (server) {
+                        setImportDialog({ open: true, server });
+                      }
+                    }}
+                    data-testid={`popular-import-${item.mcp_server_name}`}
+                  >
+                    <div className="flex items-center gap-2 mb-2">
+                      <TierIcon className="w-4 h-4" style={{ color: tierInfo.className.includes('yellow') ? '#facc15' : tierInfo.className.includes('blue') ? '#60a5fa' : '#fb923c' }} />
+                      <Badge variant="outline" className={`text-xs ${tierInfo.className}`}>
+                        {tierInfo.label}
+                      </Badge>
+                    </div>
+                    <div className="font-medium text-sm truncate" title={item.name}>
+                      {item.name}
+                    </div>
+                    <div className="text-xs text-muted-foreground truncate mt-1">
+                      {item.category}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Search and Filters */}
         <div className="flex gap-4 mb-8">
           <div className="relative flex-1">

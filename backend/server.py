@@ -140,6 +140,80 @@ class WSEventType:
     SERVICE_STATUS = "service_status"
     NEW_AGENT = "new_agent"
 
+# ============ AGENT BEHAVIOR LOGGING (Foundation for Reputation) ============
+
+class AgentBehaviorSignal:
+    """Signal types for agent behavior logging - foundation for future reputation system"""
+    PAYMENT_SUCCESS = "payment_success"
+    PAYMENT_FAILED = "payment_failed"
+    INSUFFICIENT_BALANCE = "insufficient_balance"
+    RATE_LIMIT_HIT = "rate_limit_hit"
+    TIER_LIMIT_HIT = "tier_limit_hit"
+    TIER_LIMIT_WARNING = "tier_limit_warning"  # Approaching limit (80%)
+    API_ERROR = "api_error"
+    INVALID_PROOF = "invalid_proof"
+    TOOL_SUCCESS = "tool_success"
+    TOOL_FAILURE = "tool_failure"
+    REGISTRATION = "registration"
+    TIER_UPGRADE = "tier_upgrade"
+    TIER_DOWNGRADE = "tier_downgrade"
+
+async def log_agent_behavior(
+    agent_id: str,
+    signal_type: str,
+    service_id: Optional[str] = None,
+    service_name: Optional[str] = None,
+    details: Optional[dict] = None,
+    severity: str = "info"  # info, warning, error
+):
+    """
+    Log agent behavior signal for future reputation analysis.
+    
+    This data can later be used to derive:
+    - Trust scores based on payment reliability
+    - Risk indicators from error patterns
+    - Usage patterns for rate limit optimization
+    - Trustworthiness for privileged access tiers
+    """
+    log_entry = {
+        "log_id": f"abl_{uuid.uuid4().hex[:16]}",
+        "agent_id": agent_id,
+        "signal_type": signal_type,
+        "service_id": service_id,
+        "service_name": service_name,
+        "details": details or {},
+        "severity": severity,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        # Fields for future reputation calculation
+        "reputation_impact": get_reputation_impact(signal_type),
+        "processed_for_reputation": False  # Flag for future batch processing
+    }
+    
+    await db.agent_behavior_logs.insert_one(log_entry)
+    logger.info(f"Agent behavior logged: {agent_id} - {signal_type}")
+
+def get_reputation_impact(signal_type: str) -> dict:
+    """
+    Define reputation impact weights for each signal type.
+    These weights will be used when reputation scoring is implemented.
+    """
+    impact_map = {
+        AgentBehaviorSignal.PAYMENT_SUCCESS: {"score_delta": 1, "category": "reliability"},
+        AgentBehaviorSignal.PAYMENT_FAILED: {"score_delta": -5, "category": "reliability"},
+        AgentBehaviorSignal.INSUFFICIENT_BALANCE: {"score_delta": -2, "category": "reliability"},
+        AgentBehaviorSignal.RATE_LIMIT_HIT: {"score_delta": -1, "category": "compliance"},
+        AgentBehaviorSignal.TIER_LIMIT_HIT: {"score_delta": -1, "category": "compliance"},
+        AgentBehaviorSignal.TIER_LIMIT_WARNING: {"score_delta": 0, "category": "usage"},
+        AgentBehaviorSignal.API_ERROR: {"score_delta": 0, "category": "technical"},
+        AgentBehaviorSignal.INVALID_PROOF: {"score_delta": -10, "category": "security"},
+        AgentBehaviorSignal.TOOL_SUCCESS: {"score_delta": 1, "category": "usage"},
+        AgentBehaviorSignal.TOOL_FAILURE: {"score_delta": 0, "category": "technical"},
+        AgentBehaviorSignal.REGISTRATION: {"score_delta": 0, "category": "lifecycle"},
+        AgentBehaviorSignal.TIER_UPGRADE: {"score_delta": 5, "category": "commitment"},
+        AgentBehaviorSignal.TIER_DOWNGRADE: {"score_delta": -2, "category": "commitment"},
+    }
+    return impact_map.get(signal_type, {"score_delta": 0, "category": "unknown"})
+
 # ============ PYDANTIC MODELS ============
 
 class User(BaseModel):

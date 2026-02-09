@@ -320,19 +320,19 @@ export default function MyServices() {
       <AlertDialog open={deleteDialog.open} onOpenChange={(open) => setDeleteDialog({ ...deleteDialog, open })}>
         <AlertDialogContent className="glass border-white/10">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-chivo">Delete Service</AlertDialogTitle>
+            <AlertDialogTitle className="font-chivo">{t("services.deleteService")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete "{deleteDialog.service?.name}"? This action cannot be undone.
+              {t("services.confirmDeleteMessage", { name: deleteDialog.service?.name })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-full">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-full">{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction 
               onClick={handleDelete}
               className="rounded-full bg-destructive hover:bg-destructive/90"
               data-testid="confirm-delete-btn"
             >
-              Delete
+              {t("common.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

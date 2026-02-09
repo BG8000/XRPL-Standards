@@ -1494,19 +1494,32 @@ async def execute_tool(tool_request: MCPToolRequest):
     
     
     if agent_balance["balance"] < service["price_per_request"]:
-        # Send insufficient balance error
-        await ws_manager.notify_event(
-            WSEventType.ERROR,
-            service["provider_id"],
-            {
-                "error_type": "insufficient_balance",
-                "agent_id": tool_request.agent_id,
-                "service_name": service["name"],
+        # Log behavior signal - insufficient balance
+        await log_agent_behavior(
+            agent_id=tool_request.agent_id,
+            signal_type=AgentBehaviorSignal.INSUFFICIENT_BALANCE,
+            service_id=service["service_id"],
+            service_name=service["name"],
+            details={
                 "required": service["price_per_request"],
                 "available": agent_balance["balance"],
-                "message": f"Agent has insufficient balance"
+                "shortfall": service["price_per_request"] - agent_balance["balance"]
+            },
+            severity="warning"
+        )
+        
+        # Send payment alert
+        await send_payment_alert(
+            provider_id=service["provider_id"],
+            agent_id=tool_request.agent_id,
+            service_name=service["name"],
+            error_type="insufficient_balance",
+            details={
+                "required": service["price_per_request"],
+                "available": agent_balance["balance"]
             }
         )
+        
         return MCPToolResponse(
             success=False,
             error=f"Insufficient balance. Required: {service['price_per_request']}, Available: {agent_balance['balance']}"
@@ -1540,6 +1553,20 @@ async def execute_tool(tool_request: MCPToolRequest):
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.transactions.insert_one(transaction)
+    
+    # Log successful payment behavior
+    await log_agent_behavior(
+        agent_id=tool_request.agent_id,
+        signal_type=AgentBehaviorSignal.PAYMENT_SUCCESS,
+        service_id=service["service_id"],
+        service_name=service["name"],
+        details={
+            "transaction_id": transaction_id,
+            "amount": total_amount,
+            "new_balance": new_balance
+        },
+        severity="info"
+    )
     
     # Update service stats
     await db.services.update_one(

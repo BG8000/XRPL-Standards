@@ -53,6 +53,93 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+# ============ WEBSOCKET MANAGER ============
+
+class ConnectionManager:
+    """Manages WebSocket connections for real-time notifications"""
+    
+    def __init__(self):
+        # Map of user_id -> list of WebSocket connections
+        self.provider_connections: Dict[str, List[WebSocket]] = {}
+        # Admin connections (see all events)
+        self.admin_connections: List[WebSocket] = []
+        
+    async def connect_provider(self, websocket: WebSocket, user_id: str):
+        """Connect a provider to receive their service events"""
+        await websocket.accept()
+        if user_id not in self.provider_connections:
+            self.provider_connections[user_id] = []
+        self.provider_connections[user_id].append(websocket)
+        logger.info(f"Provider {user_id} connected via WebSocket")
+        
+    async def connect_admin(self, websocket: WebSocket):
+        """Connect an admin to receive all platform events"""
+        await websocket.accept()
+        self.admin_connections.append(websocket)
+        logger.info("Admin connected via WebSocket")
+        
+    def disconnect_provider(self, websocket: WebSocket, user_id: str):
+        """Disconnect a provider"""
+        if user_id in self.provider_connections:
+            if websocket in self.provider_connections[user_id]:
+                self.provider_connections[user_id].remove(websocket)
+            if not self.provider_connections[user_id]:
+                del self.provider_connections[user_id]
+        logger.info(f"Provider {user_id} disconnected from WebSocket")
+        
+    def disconnect_admin(self, websocket: WebSocket):
+        """Disconnect an admin"""
+        if websocket in self.admin_connections:
+            self.admin_connections.remove(websocket)
+        logger.info("Admin disconnected from WebSocket")
+        
+    async def send_to_provider(self, user_id: str, event: dict):
+        """Send event to specific provider"""
+        if user_id in self.provider_connections:
+            disconnected = []
+            for connection in self.provider_connections[user_id]:
+                try:
+                    await connection.send_json(event)
+                except Exception:
+                    disconnected.append(connection)
+            for conn in disconnected:
+                self.disconnect_provider(conn, user_id)
+                
+    async def broadcast_to_admins(self, event: dict):
+        """Broadcast event to all admin connections"""
+        disconnected = []
+        for connection in self.admin_connections:
+            try:
+                await connection.send_json(event)
+            except Exception:
+                disconnected.append(connection)
+        for conn in disconnected:
+            self.disconnect_admin(conn)
+            
+    async def notify_event(self, event_type: str, provider_id: str, data: dict):
+        """Send notification to provider and all admins"""
+        event = {
+            "type": event_type,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "data": data
+        }
+        # Send to specific provider
+        await self.send_to_provider(provider_id, event)
+        # Also send to all admins
+        await self.broadcast_to_admins({**event, "provider_id": provider_id})
+
+# Global WebSocket manager
+ws_manager = ConnectionManager()
+
+# Event types for WebSocket notifications
+class WSEventType:
+    TOOL_USAGE = "tool_usage"
+    PAYMENT_RECEIVED = "payment_received"
+    ERROR = "error"
+    LIMIT_THRESHOLD = "limit_threshold"
+    SERVICE_STATUS = "service_status"
+    NEW_AGENT = "new_agent"
+
 # ============ PYDANTIC MODELS ============
 
 class User(BaseModel):

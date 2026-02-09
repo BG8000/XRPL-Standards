@@ -191,12 +191,12 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 
 ### P1 - Next Phase
 - [ ] Real payment integration (Stripe/crypto) for tier upgrades
-- [ ] Usage alerts when approaching tier limits (email/webhook)
+- [ ] Email notification support for alerts (requires email service integration)
 - [ ] Full i18n translation of all Dashboard static text
 
 ### P2 - Future
 - [ ] Provider payout management
-- [ ] Agent reputation system
+- [ ] Agent reputation system (derive scores from logged behavior signals)
 - [ ] Service versioning
 - [ ] Usage-based pricing tiers
 - [ ] SPA routing fix for direct URL access (server config)

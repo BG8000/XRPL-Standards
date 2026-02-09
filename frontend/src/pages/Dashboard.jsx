@@ -96,12 +96,14 @@ export default function Dashboard() {
   };
 
   const navItems = [
-    { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard", active: true },
-    { icon: Box, label: "My Services", path: "/services" },
-    { icon: BarChart3, label: "Analytics", path: "/analytics" },
-    { icon: Webhook, label: "Webhooks", path: "/webhooks" },
-    { icon: Key, label: "API Keys", path: "/api-keys" },
-    { icon: Settings, label: "Admin", path: "/admin" },
+    { icon: LayoutDashboard, label: t("nav.dashboard"), path: "/dashboard", active: true },
+    { icon: Box, label: t("nav.myServices"), path: "/services" },
+    { icon: BarChart3, label: t("nav.analytics"), path: "/analytics" },
+    { icon: Webhook, label: t("nav.webhooks"), path: "/webhooks" },
+    { icon: Key, label: t("nav.apiKeys"), path: "/api-keys" },
+    { icon: Globe, label: t("nav.x402Ecosystem"), path: "/x402" },
+    { icon: Bell, label: t("nav.alertSettings"), path: "/alerts" },
+    { icon: Settings, label: t("nav.admin"), path: "/admin" },
   ];
 
   if (loading) {

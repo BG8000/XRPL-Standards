@@ -267,6 +267,14 @@ class Service(BaseModel):
     status: str = "active"  # active, inactive, pending
     total_requests: int = 0
     total_revenue: float = 0.0
+    # x402 Protocol Identifiers
+    x402_enabled: bool = False
+    x402_resource_id: Optional[str] = None  # Unique x402 resource identifier
+    x402_payment_address: Optional[str] = None  # Blockchain payment address
+    x402_network: str = "base-mainnet"  # EVM network (base-mainnet, ethereum, polygon)
+    x402_asset: str = "USDC"  # Payment asset (USDC, EURC)
+    x402scan_verified: bool = False  # Verified on x402scan
+    x402scan_url: Optional[str] = None  # Link to x402scan page
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class Transaction(BaseModel):

@@ -569,6 +569,15 @@ async def send_rate_limit_alert(
         event_type="agent.rate_limit",
         payload=alert_data
     )
+    
+    # Email alert
+    await send_rate_limit_email_alert(
+        provider_id=provider_id,
+        agent_id=agent_id,
+        service_name=service_name,
+        limit_type=limit_type,
+        reset_time=reset_time
+    )
 
 async def send_payment_alert(
     provider_id: str,

@@ -99,7 +99,21 @@
     "todayRevenue": "Ingresos de Hoy",
     "weeklyGrowth": "Crecimiento Semanal",
     "topPerforming": "Mejor Rendimiento",
-    "recentTransactions": "Transacciones Recientes"
+    "recentTransactions": "Transacciones Recientes",
+    "registerNewApi": "Registrar Nueva API",
+    "addServiceToMarketplace": "Agregar un nuevo servicio al mercado",
+    "manageServices": "Gestionar Servicios",
+    "editOrDeactivate": "Editar o desactivar tus APIs",
+    "viewToolRegistry": "Ver Registro de Herramientas",
+    "browseAllTools": "Explorar todas las herramientas del mercado",
+    "yourServices": "Tus Servicios",
+    "noServicesYet": "Sin servicios aún",
+    "registerFirstApi": "Registra tu primera API",
+    "service": "Servicio",
+    "agent": "Agente",
+    "amount": "Monto",
+    "yourShare": "Tu Parte",
+    "time": "Hora"
   },
   "services": {
     "title": "Mis Servicios",

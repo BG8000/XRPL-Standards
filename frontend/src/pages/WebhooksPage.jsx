@@ -295,7 +295,7 @@ export default function WebhooksPage() {
             </div>
             <div>
               <div className="font-chivo font-bold text-sm">NEXUS</div>
-              <div className="text-xs text-muted-foreground">Provider Portal</div>
+              <div className="text-xs text-muted-foreground">{t("nav.providerPortal")}</div>
             </div>
           </div>
         </div>
@@ -319,7 +319,7 @@ export default function WebhooksPage() {
             className="sidebar-link w-full text-destructive hover:text-destructive"
           >
             <LogOut className="w-5 h-5" />
-            <span>Sign Out</span>
+            <span>{t("common.signOut")}</span>
           </button>
         </div>
       </aside>
@@ -330,14 +330,16 @@ export default function WebhooksPage() {
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="font-chivo text-2xl font-bold tracking-tight uppercase">
-              Webhooks
+              {t("webhooks.title")}
             </h1>
             <p className="text-muted-foreground text-sm">
-              Get notified when your services are used
+              {t("webhooks.subtitle")}
             </p>
           </div>
-          <Button 
-            onClick={() => setCreateDialogOpen(true)}
+          <div className="flex items-center gap-4">
+            <LanguageSwitcher />
+            <Button 
+              onClick={() => setCreateDialogOpen(true)}
             className="rounded-full font-bold tracking-wide hover:shadow-[0_0_20px_rgba(124,58,237,0.5)] hover:scale-105 active:scale-95 transition-transform"
             data-testid="create-webhook-btn"
           >

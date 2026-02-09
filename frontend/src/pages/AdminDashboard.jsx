@@ -239,7 +239,7 @@ export default function AdminDashboard() {
               data-testid="refresh-btn"
             >
               <RefreshCw className="w-4 h-4 mr-2" />
-              Refresh
+              {t("common.refresh")}
             </Button>
           </div>
         </div>
@@ -259,25 +259,25 @@ export default function AdminDashboard() {
               </div>
               <div>
                 <div className="font-chivo font-bold uppercase text-sm">
-                  System Status: {systemHealth.status}
+                  {t("admin.systemStatus")}: {systemHealth.status === 'healthy' ? t("admin.healthy") : t("admin.unhealthy")}
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  {systemHealth.services?.health_percent}% services active · {systemHealth.uptime} uptime
+                  {systemHealth.services?.health_percent}% {t("admin.servicesActive")} · {systemHealth.uptime} {t("admin.uptime")}
                 </div>
               </div>
             </div>
             <div className="flex items-center gap-6 text-sm">
               <div className="text-center">
                 <div className="font-bold text-lg">{systemHealth.last_24h?.transactions || 0}</div>
-                <div className="text-xs text-muted-foreground">Txns (24h)</div>
+                <div className="text-xs text-muted-foreground">{t("admin.txns24h")}</div>
               </div>
               <div className="text-center">
                 <div className="font-bold text-lg text-green-400">{systemHealth.last_24h?.webhooks_delivered || 0}</div>
-                <div className="text-xs text-muted-foreground">Webhooks</div>
+                <div className="text-xs text-muted-foreground">{t("admin.webhooksDelivered")}</div>
               </div>
               <div className="text-center">
                 <div className="font-bold text-lg text-red-400">{systemHealth.last_24h?.webhooks_failed || 0}</div>
-                <div className="text-xs text-muted-foreground">Failed</div>
+                <div className="text-xs text-muted-foreground">{t("admin.webhooksFailed")}</div>
               </div>
             </div>
           </div>
@@ -288,7 +288,7 @@ export default function AdminDashboard() {
           <Card className="glass border-white/5 card-hover" data-testid="stat-total-services">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Total Services
+                {t("admin.totalServices")}
               </CardTitle>
               <Box className="w-4 h-4 text-primary" />
             </CardHeader>
@@ -297,7 +297,7 @@ export default function AdminDashboard() {
                 {stats?.services?.total || 0}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                <span className="text-green-400">{stats?.services?.active || 0}</span> active
+                <span className="text-green-400">{stats?.services?.active || 0}</span> {t("common.active").toLowerCase()}
               </p>
             </CardContent>
           </Card>
@@ -305,7 +305,7 @@ export default function AdminDashboard() {
           <Card className="glass border-white/5 card-hover" data-testid="stat-total-txns">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Total Transactions
+                {t("admin.totalTransactions")}
               </CardTitle>
               <Activity className="w-4 h-4 text-secondary" />
             </CardHeader>

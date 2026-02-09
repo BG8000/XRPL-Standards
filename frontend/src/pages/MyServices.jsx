@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
@@ -17,7 +18,10 @@ import {
   ExternalLink,
   Webhook,
   Key,
-  BarChart3
+  BarChart3,
+  Globe,
+  Bell,
+  Database
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -36,6 +40,7 @@ import {
   AlertDialogTitle,
 } from "../components/ui/alert-dialog";
 import { toast } from "sonner";
+import { LanguageSwitcher } from "../components/LanguageSwitcher";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;

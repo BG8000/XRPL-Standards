@@ -157,6 +157,12 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - `GET /api/tiers/agent/{agent_id}/limits` - Check if agent is within limits
 - `POST /api/tiers/agent/{agent_id}/reset-usage` - Reset daily usage (admin)
 
+### Alerts/Email
+- `GET /api/alerts/status` - Get email service configuration status
+- `GET /api/alerts/preferences` - Get user's alert preferences
+- `PUT /api/alerts/preferences` - Update alert preferences
+- `POST /api/alerts/test-email` - Send test email to verify configuration
+
 ### WebSocket (Real-time Notifications)
 - `WS /ws/provider/{session_token}` - Provider real-time notifications
 - `WS /ws/admin/{session_token}` - Admin platform-wide notifications

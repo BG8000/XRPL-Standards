@@ -1189,6 +1189,18 @@ async def execute_tool(tool_request: MCPToolRequest):
     )
     
     if not is_valid:
+        # Send payment error notification
+        await ws_manager.notify_event(
+            WSEventType.ERROR,
+            service["provider_id"],
+            {
+                "error_type": "payment_invalid",
+                "agent_id": tool_request.agent_id,
+                "service_name": service["name"],
+                "required_amount": service["price_per_request"],
+                "message": f"Invalid payment proof from agent"
+            }
+        )
         return MCPToolResponse(
             success=False,
             error=f"Invalid payment proof. Required: {service['price_per_request']} credits"
@@ -1208,8 +1220,32 @@ async def execute_tool(tool_request: MCPToolRequest):
             "created_at": datetime.now(timezone.utc).isoformat()
         }
         await db.agent_balances.insert_one(agent_balance)
+        # Notify about new agent registration
+        await ws_manager.notify_event(
+            WSEventType.NEW_AGENT,
+            service["provider_id"],
+            {
+                "agent_id": tool_request.agent_id,
+                "initial_balance": 100.0,
+                "first_service": service["name"],
+                "message": "New agent registered"
+            }
+        )
     
     if agent_balance["balance"] < service["price_per_request"]:
+        # Send insufficient balance error
+        await ws_manager.notify_event(
+            WSEventType.ERROR,
+            service["provider_id"],
+            {
+                "error_type": "insufficient_balance",
+                "agent_id": tool_request.agent_id,
+                "service_name": service["name"],
+                "required": service["price_per_request"],
+                "available": agent_balance["balance"],
+                "message": f"Agent has insufficient balance"
+            }
+        )
         return MCPToolResponse(
             success=False,
             error=f"Insufficient balance. Required: {service['price_per_request']}, Available: {agent_balance['balance']}"

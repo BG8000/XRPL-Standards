@@ -56,11 +56,16 @@ apikeys_router = APIRouter(prefix="/apikeys", tags=["API Keys"])
 tiers_router = APIRouter(prefix="/tiers", tags=["Subscription Tiers"])
 analytics_router = APIRouter(prefix="/analytics", tags=["Analytics"])
 x402_router = APIRouter(prefix="/x402", tags=["x402 Protocol"])
+mcp_registry_router = APIRouter(prefix="/mcp-registry", tags=["MCP Registry"])
 
 # x402 Ecosystem Configuration
 X402_INDEX_API = "https://x402index.com/api"
 X402_SCAN_BASE_URL = "https://x402scan.com"
 X402_ECOSYSTEM_URL = "https://www.x402.org/ecosystem"
+
+# MCP Registry Configuration
+MCP_REGISTRY_BASE_URL = "https://registry.modelcontextprotocol.io"
+MCP_REGISTRY_API_VERSION = "v0.1"
 
 # Configure logging
 logging.basicConfig(

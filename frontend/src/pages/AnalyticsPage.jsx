@@ -55,6 +55,7 @@ const CHART_COLORS = ["#7C3AED", "#06B6D4", "#10B981", "#F59E0B", "#EF4444"];
 
 export default function AnalyticsPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
   const [period, setPeriod] = useState("30");
   const [overview, setOverview] = useState(null);

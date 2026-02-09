@@ -215,11 +215,15 @@ export default function APIKeysPage() {
   };
 
   const navItems = [
-    { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
-    { icon: Box, label: "My Services", path: "/services" },
-    { icon: Webhook, label: "Webhooks", path: "/webhooks" },
-    { icon: Key, label: "API Keys", path: "/api-keys", active: true },
-    { icon: Settings, label: "Admin", path: "/admin" },
+    { icon: LayoutDashboard, label: t("nav.dashboard"), path: "/dashboard" },
+    { icon: Box, label: t("nav.myServices"), path: "/services" },
+    { icon: BarChart3, label: t("nav.analytics"), path: "/analytics" },
+    { icon: Webhook, label: t("nav.webhooks"), path: "/webhooks" },
+    { icon: Key, label: t("nav.apiKeys"), path: "/api-keys", active: true },
+    { icon: Globe, label: t("nav.x402Ecosystem"), path: "/x402" },
+    { icon: Database, label: t("nav.mcpRegistry"), path: "/mcp-registry" },
+    { icon: Bell, label: t("nav.alertSettings"), path: "/alerts" },
+    { icon: Settings, label: t("nav.admin"), path: "/admin" },
   ];
 
   if (loading) {

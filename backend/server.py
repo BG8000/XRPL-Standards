@@ -491,7 +491,7 @@ async def send_tier_limit_alert(
 ):
     """
     Send alert to provider when an agent approaches tier limits.
-    Uses both WebSocket notifications and webhooks.
+    Uses WebSocket notifications, webhooks, and email.
     """
     percent_used = (current_value / limit_value * 100) if limit_value > 0 else 100
     
@@ -520,6 +520,17 @@ async def send_tier_limit_alert(
         provider_id=provider_id,
         event_type="agent.limit_warning",
         payload=alert_data
+    )
+    
+    # Send email alert
+    await send_tier_limit_email_alert(
+        provider_id=provider_id,
+        agent_id=agent_id,
+        service_name=service_name,
+        limit_type=limit_type,
+        current_value=current_value,
+        limit_value=limit_value,
+        tier_name=tier_name
     )
     
     # Log for analytics

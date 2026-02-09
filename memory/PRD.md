@@ -90,6 +90,15 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] Top Agents by Spending with tier badges
 - [x] Recent Transactions table with pagination
 - [x] Admin endpoints: activity-timeline, top-services, top-agents, system-health
+- [x] Real-time WebSocket notifications for providers and admins
+- [x] WebSocket ConnectionManager for managing connections
+- [x] Events: tool_usage, payment_received, error, limit_threshold, new_agent
+- [x] NotificationCenter component with live event feed
+- [x] useWebSocket React hook for frontend integration
+- [x] i18n localization support with react-i18next
+- [x] English (canonical) and Spanish UI translations
+- [x] LanguageSwitcher component with localStorage persistence
+- [x] All MCP tools, schemas, API definitions remain in English
 
 ## API Endpoints
 ### Public

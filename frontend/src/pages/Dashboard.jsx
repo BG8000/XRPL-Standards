@@ -175,14 +175,22 @@ export default function Dashboard() {
               Welcome back, {user?.name?.split(' ')[0] || 'Provider'}
             </p>
           </div>
-          <Button 
-            onClick={() => navigate('/services/new')}
-            className="rounded-full font-bold tracking-wide hover:shadow-[0_0_20px_rgba(124,58,237,0.5)] hover:scale-105 active:scale-95 transition-transform"
-            data-testid="new-service-btn"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            New Service
-          </Button>
+          <div className="flex items-center gap-4">
+            <LanguageSwitcher />
+            <NotificationCenter 
+              isConnected={isConnected} 
+              events={events} 
+              onClear={clearEvents} 
+            />
+            <Button 
+              onClick={() => navigate('/services/new')}
+              className="rounded-full font-bold tracking-wide hover:shadow-[0_0_20px_rgba(124,58,237,0.5)] hover:scale-105 active:scale-95 transition-transform"
+              data-testid="new-service-btn"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              New Service
+            </Button>
+          </div>
         </div>
 
         {/* Stats Grid */}

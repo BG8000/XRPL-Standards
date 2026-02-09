@@ -138,6 +138,14 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] Dashboard i18n - All static text internationalized with react-i18next
 - [x] Dashboard translations: Quick Actions, Your Services, Recent Transactions
 - [x] Added translation keys for Dashboard-specific text (12 new keys)
+- [x] MCP Registry Browser Page (/mcp-registry) - Browse and import MCP servers
+- [x] MCP Registry features: search, category filter, import to marketplace, cache refresh
+- [x] MCP Registry connected to official registry.modelcontextprotocol.io
+- [x] Backend fix: MCP servers now mapped to flat structure for frontend
+- [x] Services page i18n - All static text internationalized
+- [x] Services page translations: title, subtitle, empty state, buttons, toast messages
+- [x] Navigation updated on Dashboard, Services, MCP Registry pages with MCP Registry link
+- [x] Added 25+ new translation keys for services and MCP registry pages
 
 ## API Endpoints
 ### Public

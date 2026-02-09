@@ -411,7 +411,12 @@
     "importToMarketplace": "Importar al Mercado",
     "configureAfterImport": "Configura el endpoint y precio, luego activa",
     "serverName": "Nombre del Servidor",
-    "description": "Descripción"
+    "description": "Descripción",
+    "popularImports": "Importaciones Populares",
+    "popularImportsSubtitle": "Descubre servidores importados frecuentemente por otros proveedores",
+    "frequentlyImported": "Importado Frecuentemente",
+    "popular": "Popular",
+    "trending": "Tendencia"
   },
   "errors": {
     "generic": "Algo salió mal",

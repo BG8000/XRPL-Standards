@@ -113,6 +113,17 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] Alert preferences system (tier_limit_alerts, rate_limit_alerts, payment_alerts)
 - [x] Alerts router: /api/alerts/status, /api/alerts/preferences, /api/alerts/test-email
 - [x] Graceful email skip when RESEND_API_KEY not configured
+- [x] x402scan analytics integration
+- [x] x402.org ecosystem directory integration
+- [x] Service model extended with x402 fields (x402_enabled, x402_resource_id, x402_payment_address, x402_network, x402_asset)
+- [x] x402 ecosystem tools: clients, servers, wallets, analytics
+- [x] x402 supported networks: base-mainnet, base-sepolia, ethereum, polygon
+- [x] Mock x402scan trending data ingestion
+- [x] x402-enabled service registry with filters
+- [x] x402 service configuration endpoint
+- [x] x402 payment instructions endpoint (protocol-compliant)
+- [x] Import trending services as marketplace listings
+- [x] x402 Ecosystem frontend page with tabs (Ecosystem, Trending, Services)
 
 ## API Endpoints
 ### Public

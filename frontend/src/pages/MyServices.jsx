@@ -47,6 +47,7 @@ const API = `${BACKEND_URL}/api`;
 
 export default function MyServices() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [deleteDialog, setDeleteDialog] = useState({ open: false, service: null });

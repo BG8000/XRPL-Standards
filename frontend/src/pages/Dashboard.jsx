@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { 
@@ -16,7 +17,9 @@ import {
   ChevronRight,
   Webhook,
   Key,
-  BarChart3
+  BarChart3,
+  Globe,
+  Bell
 } from "lucide-react";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { NotificationCenter } from "../components/NotificationCenter";
@@ -28,6 +31,7 @@ const API = `${BACKEND_URL}/api`;
 export default function Dashboard() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { t } = useTranslation();
   const [user, setUser] = useState(location.state?.user || null);
   const [stats, setStats] = useState(null);
   const [recentServices, setRecentServices] = useState([]);

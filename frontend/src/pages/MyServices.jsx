@@ -284,15 +284,15 @@ export default function MyServices() {
                   
                   <div className="space-y-3">
                     <div className="flex items-center justify-between text-sm">
-                      <span className="text-muted-foreground">Price</span>
-                      <span className="font-mono text-primary">{service.price_per_request} credits</span>
+                      <span className="text-muted-foreground">{t("services.priceLabel")}</span>
+                      <span className="font-mono text-primary">{service.price_per_request} {t("common.credits")}</span>
                     </div>
                     <div className="flex items-center justify-between text-sm">
-                      <span className="text-muted-foreground">Requests</span>
+                      <span className="text-muted-foreground">{t("services.requests")}</span>
                       <span className="font-mono">{service.total_requests}</span>
                     </div>
                     <div className="flex items-center justify-between text-sm">
-                      <span className="text-muted-foreground">Revenue</span>
+                      <span className="text-muted-foreground">{t("services.revenue")}</span>
                       <span className="font-mono text-green-400">{service.total_revenue.toFixed(2)}</span>
                     </div>
                   </div>

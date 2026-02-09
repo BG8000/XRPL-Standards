@@ -125,7 +125,7 @@ export default function Dashboard() {
             </div>
             <div>
               <div className="font-chivo font-bold text-sm">NEXUS</div>
-              <div className="text-xs text-muted-foreground">Provider Portal</div>
+              <div className="text-xs text-muted-foreground">{t("nav.providerPortal")}</div>
             </div>
           </div>
         </div>

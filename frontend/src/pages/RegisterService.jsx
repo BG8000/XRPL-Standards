@@ -298,6 +298,11 @@ export default function RegisterService() {
           requests_per_hour: parseInt(formData.rate_limits.requests_per_hour) || 1000,
           requests_per_day: parseInt(formData.rate_limits.requests_per_day) || 10000
         },
+        // Sandbox Mode (Try Before You Buy)
+        sandbox_enabled: formData.sandbox_enabled || false,
+        sandbox_call_limit: parseInt(formData.sandbox_call_limit) || 10,
+        sandbox_rate_limit: parseInt(formData.sandbox_rate_limit) || 5,
+        sandbox_endpoints: formData.sandbox_endpoints || [],
         // Tier 1: Developer Integrations
         github_repo_url: formData.github_repo_url || null,
         github_metadata: formData.github_metadata || null,

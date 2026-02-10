@@ -189,9 +189,38 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - Frontend: 100% (All UI components verified)
 - Test Report: /app/test_reports/iteration_19.json
 
+## Sandbox Mode - Try Before You Buy (Dec 2025) - VERIFIED ✅
+### Features
+- [x] Optional sandbox mode per service - providers can enable/disable
+- [x] Preset call limits: 5, 10, 25, 50 free calls per agent
+- [x] Sandbox rate limiting: 1, 3, 5, 10 calls/minute presets
+- [x] Separate tracking from paid usage (sandbox_usage collection)
+- [x] Sandbox logs for analytics (sandbox_logs collection)
+- [x] No revenue/fees generated for sandbox calls
+
+### Sandbox API Endpoints
+- [x] GET /api/sandbox/config - Returns preset options for providers
+- [x] GET /api/sandbox/services - Lists all sandbox-enabled services
+- [x] GET /api/sandbox/usage/{service_id}/{agent_id} - Check remaining free calls
+- [x] POST /api/sandbox/execute - Execute tool in sandbox mode (free, rate-limited)
+- [x] GET /api/sandbox/stats/{service_id} - Provider analytics for sandbox usage
+
+### UI Components
+- [x] Sandbox Mode section in RegisterService form with toggle
+- [x] Call limit preset buttons (5, 10, 25, 50 calls)
+- [x] Rate limit preset buttons (1/min, 3/min, 5/min, 10/min)
+- [x] Sandbox Preview showing settings summary
+- [x] "Try Free" badge on Tool Registry for sandbox-enabled services
+- [x] Free call count display on service cards
+
+### Testing Status
+- Backend: 100% (18 tests passed)
+- Frontend: 100% (All UI components verified)
+- Test Report: /app/test_reports/iteration_20.json
+
 ## API Endpoints
 ### Public
-- `GET /api/mcp/tools` - List all MCP tools
+- `GET /api/mcp/tools` - List all MCP tools (includes sandbox_enabled field)
 - `GET /api/agent/discover` - Agent tool discovery
 - `POST /api/agent/register` - Register new agent (100 starting credits)
 - `GET /api/agent/balance/{agent_id}` - Check agent balance

@@ -261,6 +261,23 @@ class ServiceCreate(BaseModel):
     category: str = "general"
     tags: List[str] = []
     rate_limits: Optional[Dict[str, int]] = None  # {requests_per_minute, requests_per_hour, requests_per_day}
+    # Tier 1: Developer Integrations
+    github_repo_url: Optional[str] = None
+    github_metadata: Optional[Dict[str, Any]] = None  # {stars, forks, last_updated, license, language, is_manual}
+    openapi_spec_url: Optional[str] = None
+    openapi_spec: Optional[Dict[str, Any]] = None  # Stored OpenAPI/Swagger spec
+    postman_collection_url: Optional[str] = None
+    postman_collection_id: Optional[str] = None
+    # Tier 2: AI Agent Ecosystem
+    mcp_server_name: Optional[str] = None
+    mcp_compatible: bool = False
+    langchain_compatible: bool = False
+    langchain_snippet: Optional[str] = None
+    llamaindex_compatible: bool = False
+    llamaindex_snippet: Optional[str] = None
+    huggingface_model_id: Optional[str] = None
+    huggingface_space_id: Optional[str] = None
+    huggingface_metadata: Optional[Dict[str, Any]] = None
 
 class Service(BaseModel):
     service_id: str
@@ -286,6 +303,24 @@ class Service(BaseModel):
     x402_asset: str = "USDC"  # Payment asset (USDC, EURC)
     x402scan_verified: bool = False  # Verified on x402scan
     x402scan_url: Optional[str] = None  # Link to x402scan page
+    # Tier 1: Developer Integrations
+    github_repo_url: Optional[str] = None
+    github_metadata: Optional[Dict[str, Any]] = None  # {stars, forks, last_updated, license, language, is_manual}
+    github_metadata_updated_at: Optional[datetime] = None
+    openapi_spec_url: Optional[str] = None
+    openapi_spec: Optional[Dict[str, Any]] = None
+    postman_collection_url: Optional[str] = None
+    postman_collection_id: Optional[str] = None
+    # Tier 2: AI Agent Ecosystem
+    mcp_server_name: Optional[str] = None
+    mcp_compatible: bool = False
+    langchain_compatible: bool = False
+    langchain_snippet: Optional[str] = None
+    llamaindex_compatible: bool = False
+    llamaindex_snippet: Optional[str] = None
+    huggingface_model_id: Optional[str] = None
+    huggingface_space_id: Optional[str] = None
+    huggingface_metadata: Optional[Dict[str, Any]] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class Transaction(BaseModel):

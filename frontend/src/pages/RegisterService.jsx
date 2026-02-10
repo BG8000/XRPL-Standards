@@ -691,6 +691,26 @@ export default function RegisterService() {
               </CardContent>
             </Card>
 
+            {/* External Integrations */}
+            <Card className="glass border-white/5">
+              <CardHeader>
+                <CardTitle className="font-chivo text-lg uppercase tracking-tight flex items-center gap-2">
+                  <Link2 className="w-5 h-5 text-primary" />
+                  External Integrations
+                </CardTitle>
+                <CardDescription>
+                  Connect to developer ecosystems and AI agent frameworks for visibility and adoption
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <IntegrationsSection 
+                  formData={formData} 
+                  setFormData={setFormData}
+                  isEditing={isEditing}
+                />
+              </CardContent>
+            </Card>
+
             {/* Submit */}
             <div className="flex justify-end gap-4">
               <Button 

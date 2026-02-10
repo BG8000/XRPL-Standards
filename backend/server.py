@@ -59,10 +59,22 @@ x402_router = APIRouter(prefix="/x402", tags=["x402 Protocol"])
 mcp_registry_router = APIRouter(prefix="/mcp-registry", tags=["MCP Registry"])
 integrations_router = APIRouter(prefix="/integrations", tags=["External Integrations"])
 sandbox_router = APIRouter(prefix="/sandbox", tags=["Sandbox Mode"])
+acp_router = APIRouter(prefix="/acp", tags=["Agent Communication Protocol"])
+a2a_router = APIRouter(prefix="/a2a", tags=["Agent-to-Agent Protocol"])
+anp_router = APIRouter(prefix="/anp", tags=["Agent Network Protocol"])
+agui_router = APIRouter(prefix="/agui", tags=["Agent-User Interaction Protocol"])
 
 # Sandbox Mode Configuration
 SANDBOX_CALL_LIMITS = [5, 10, 25, 50]  # Preset options for providers
 SANDBOX_DEFAULT_RATE_LIMIT = 5  # Calls per minute
+
+# Protocol Configuration
+ACP_CAPABILITIES = ["health", "validate", "describe", "negotiate", "ping"]
+ACP_DEFAULT_TIMEOUT = 10  # seconds
+A2A_MAX_CHAIN_DEPTH = 5  # Maximum agent-to-agent call chain depth
+A2A_CALLABLE_BY_OPTIONS = ["any", "verified", "allowlist"]
+ANP_EVENT_TYPES = ["availability", "update", "deprecation", "discovery"]
+AGUI_INTERACTION_TYPES = ["approval", "monitoring", "notification", "preview"]
 
 # x402 Ecosystem Configuration
 X402_INDEX_API = "https://x402index.com/api"

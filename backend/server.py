@@ -4598,6 +4598,452 @@ async def refresh_mcp_registry_cache(request: Request):
         "refreshed_at": mcp_registry_cache["last_fetched"].isoformat()
     }
 
+# ============ EXTERNAL INTEGRATIONS ROUTER ============
+
+# Cache for GitHub metadata to avoid rate limiting
+github_metadata_cache: Dict[str, Dict[str, Any]] = {}
+
+def parse_github_url(url: str) -> Optional[Dict[str, str]]:
+    """Parse GitHub URL to extract owner and repo"""
+    if not url:
+        return None
+    patterns = [
+        r'github\.com/([^/]+)/([^/]+?)(?:\.git)?(?:/.*)?$',
+        r'github\.com/([^/]+)/([^/]+)$'
+    ]
+    import re
+    for pattern in patterns:
+        match = re.search(pattern, url)
+        if match:
+            return {"owner": match.group(1), "repo": match.group(2).rstrip('.git')}
+    return None
+
+@integrations_router.get("/github/metadata")
+async def fetch_github_metadata(repo_url: str):
+    """
+    Fetch GitHub repository metadata with caching.
+    Returns live data when available, indicates if manual entry is needed.
+    """
+    parsed = parse_github_url(repo_url)
+    if not parsed:
+        return {"success": False, "error": "Invalid GitHub URL", "requires_manual": True}
+    
+    cache_key = f"{parsed['owner']}/{parsed['repo']}"
+    now = datetime.now(timezone.utc)
+    
+    # Check cache
+    if cache_key in github_metadata_cache:
+        cached = github_metadata_cache[cache_key]
+        cache_age = (now - cached["cached_at"]).total_seconds()
+        if cache_age < GITHUB_METADATA_CACHE_SECONDS:
+            return {
+                "success": True,
+                "metadata": cached["data"],
+                "is_cached": True,
+                "cache_age_seconds": int(cache_age),
+                "is_manual": False
+            }
+    
+    # Fetch from GitHub API
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                f"{GITHUB_API_BASE}/repos/{parsed['owner']}/{parsed['repo']}",
+                headers={"Accept": "application/vnd.github.v3+json"},
+                timeout=10.0
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                metadata = {
+                    "owner": parsed["owner"],
+                    "repo": parsed["repo"],
+                    "full_name": data.get("full_name"),
+                    "description": data.get("description"),
+                    "stars": data.get("stargazers_count", 0),
+                    "forks": data.get("forks_count", 0),
+                    "watchers": data.get("watchers_count", 0),
+                    "open_issues": data.get("open_issues_count", 0),
+                    "language": data.get("language"),
+                    "license": data.get("license", {}).get("spdx_id") if data.get("license") else None,
+                    "topics": data.get("topics", []),
+                    "last_updated": data.get("updated_at"),
+                    "created_at": data.get("created_at"),
+                    "default_branch": data.get("default_branch", "main"),
+                    "html_url": data.get("html_url"),
+                    "is_manual": False
+                }
+                
+                # Cache the result
+                github_metadata_cache[cache_key] = {
+                    "data": metadata,
+                    "cached_at": now
+                }
+                
+                return {
+                    "success": True,
+                    "metadata": metadata,
+                    "is_cached": False,
+                    "is_manual": False
+                }
+            
+            elif response.status_code == 404:
+                return {
+                    "success": False,
+                    "error": "Repository not found or private",
+                    "requires_manual": True
+                }
+            elif response.status_code == 403:
+                return {
+                    "success": False,
+                    "error": "GitHub API rate limited",
+                    "requires_manual": True
+                }
+            else:
+                return {
+                    "success": False,
+                    "error": f"GitHub API error: {response.status_code}",
+                    "requires_manual": True
+                }
+    except Exception as e:
+        logger.error(f"GitHub API error: {e}")
+        return {
+            "success": False,
+            "error": "Failed to connect to GitHub API",
+            "requires_manual": True
+        }
+
+@integrations_router.get("/github/readme")
+async def fetch_github_readme(repo_url: str):
+    """Fetch README content from GitHub for importing listing info"""
+    parsed = parse_github_url(repo_url)
+    if not parsed:
+        return {"success": False, "error": "Invalid GitHub URL"}
+    
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                f"{GITHUB_API_BASE}/repos/{parsed['owner']}/{parsed['repo']}/readme",
+                headers={"Accept": "application/vnd.github.v3+json"},
+                timeout=10.0
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                # Decode base64 content
+                import base64
+                content = base64.b64decode(data.get("content", "")).decode("utf-8")
+                
+                # Extract title and description from README
+                lines = content.split("\n")
+                title = None
+                description = []
+                in_description = False
+                
+                for line in lines[:30]:  # Only check first 30 lines
+                    line = line.strip()
+                    if line.startswith("# ") and not title:
+                        title = line[2:].strip()
+                        in_description = True
+                    elif in_description and line and not line.startswith("#"):
+                        description.append(line)
+                        if len(description) >= 3:
+                            break
+                
+                return {
+                    "success": True,
+                    "title": title,
+                    "description": " ".join(description)[:500],
+                    "raw_content": content[:2000]  # First 2000 chars
+                }
+            else:
+                return {"success": False, "error": "README not found"}
+    except Exception as e:
+        logger.error(f"GitHub README error: {e}")
+        return {"success": False, "error": str(e)}
+
+@integrations_router.post("/openapi/validate")
+async def validate_openapi_spec(request: Request):
+    """Validate an OpenAPI specification from URL or direct JSON"""
+    body = await request.json()
+    spec_url = body.get("spec_url")
+    spec_json = body.get("spec_json")
+    
+    spec = None
+    
+    if spec_url:
+        try:
+            async with httpx.AsyncClient() as client:
+                response = await client.get(spec_url, timeout=15.0)
+                if response.status_code == 200:
+                    content_type = response.headers.get("content-type", "")
+                    if "yaml" in content_type or spec_url.endswith((".yaml", ".yml")):
+                        import yaml
+                        spec = yaml.safe_load(response.text)
+                    else:
+                        spec = response.json()
+                else:
+                    return {"success": False, "error": f"Failed to fetch spec: {response.status_code}"}
+        except Exception as e:
+            return {"success": False, "error": f"Failed to fetch spec: {str(e)}"}
+    elif spec_json:
+        spec = spec_json
+    else:
+        return {"success": False, "error": "Provide spec_url or spec_json"}
+    
+    # Validate OpenAPI structure
+    try:
+        validation_result = {
+            "is_valid": True,
+            "openapi_version": spec.get("openapi") or spec.get("swagger"),
+            "info": spec.get("info", {}),
+            "endpoints_count": 0,
+            "endpoints": [],
+            "warnings": []
+        }
+        
+        # Check required fields
+        if not validation_result["openapi_version"]:
+            validation_result["is_valid"] = False
+            validation_result["warnings"].append("Missing openapi/swagger version")
+        
+        if not spec.get("info", {}).get("title"):
+            validation_result["warnings"].append("Missing info.title")
+        
+        # Count and list endpoints
+        paths = spec.get("paths", {})
+        for path, methods in paths.items():
+            if isinstance(methods, dict):
+                for method, details in methods.items():
+                    if method.lower() in ["get", "post", "put", "patch", "delete", "options", "head"]:
+                        validation_result["endpoints_count"] += 1
+                        validation_result["endpoints"].append({
+                            "path": path,
+                            "method": method.upper(),
+                            "summary": details.get("summary") or details.get("operationId", ""),
+                            "description": details.get("description", "")[:200]
+                        })
+        
+        if validation_result["endpoints_count"] == 0:
+            validation_result["warnings"].append("No endpoints found in spec")
+        
+        return {
+            "success": True,
+            "validation": validation_result,
+            "spec": spec  # Return full spec for storage
+        }
+    except Exception as e:
+        return {"success": False, "error": f"Invalid OpenAPI structure: {str(e)}"}
+
+@integrations_router.get("/huggingface/model")
+async def fetch_huggingface_model(model_id: str):
+    """Fetch Hugging Face model metadata"""
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                f"{HUGGINGFACE_API_BASE}/models/{model_id}",
+                timeout=10.0
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                return {
+                    "success": True,
+                    "metadata": {
+                        "model_id": data.get("modelId") or data.get("id"),
+                        "author": data.get("author"),
+                        "pipeline_tag": data.get("pipeline_tag"),
+                        "tags": data.get("tags", []),
+                        "downloads": data.get("downloads", 0),
+                        "likes": data.get("likes", 0),
+                        "library_name": data.get("library_name"),
+                        "last_modified": data.get("lastModified"),
+                        "url": f"https://huggingface.co/{model_id}"
+                    }
+                }
+            elif response.status_code == 404:
+                return {"success": False, "error": "Model not found"}
+            else:
+                return {"success": False, "error": f"API error: {response.status_code}"}
+    except Exception as e:
+        logger.error(f"Hugging Face API error: {e}")
+        return {"success": False, "error": str(e)}
+
+@integrations_router.get("/huggingface/space")
+async def fetch_huggingface_space(space_id: str):
+    """Fetch Hugging Face Space metadata"""
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                f"{HUGGINGFACE_API_BASE}/spaces/{space_id}",
+                timeout=10.0
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                return {
+                    "success": True,
+                    "metadata": {
+                        "space_id": data.get("id"),
+                        "author": data.get("author"),
+                        "sdk": data.get("sdk"),
+                        "tags": data.get("tags", []),
+                        "likes": data.get("likes", 0),
+                        "last_modified": data.get("lastModified"),
+                        "url": f"https://huggingface.co/spaces/{space_id}"
+                    }
+                }
+            elif response.status_code == 404:
+                return {"success": False, "error": "Space not found"}
+            else:
+                return {"success": False, "error": f"API error: {response.status_code}"}
+    except Exception as e:
+        logger.error(f"Hugging Face Space API error: {e}")
+        return {"success": False, "error": str(e)}
+
+@integrations_router.get("/compatibility-badges")
+async def get_compatibility_badges(service_id: str):
+    """Get all compatibility badges for a service"""
+    service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    
+    badges = []
+    
+    # GitHub badge
+    if service.get("github_repo_url"):
+        github_meta = service.get("github_metadata", {})
+        badges.append({
+            "type": "github",
+            "label": "GitHub",
+            "url": service["github_repo_url"],
+            "stars": github_meta.get("stars"),
+            "is_manual": github_meta.get("is_manual", False)
+        })
+    
+    # OpenAPI badge
+    if service.get("openapi_spec") or service.get("openapi_spec_url"):
+        badges.append({
+            "type": "openapi",
+            "label": "OpenAPI",
+            "has_interactive_docs": bool(service.get("openapi_spec"))
+        })
+    
+    # Postman badge
+    if service.get("postman_collection_url"):
+        badges.append({
+            "type": "postman",
+            "label": "Postman Collection",
+            "url": service["postman_collection_url"]
+        })
+    
+    # MCP badge
+    if service.get("mcp_compatible") or service.get("mcp_server_name"):
+        badges.append({
+            "type": "mcp",
+            "label": "MCP Compatible",
+            "server_name": service.get("mcp_server_name")
+        })
+    
+    # LangChain badge
+    if service.get("langchain_compatible"):
+        badges.append({
+            "type": "langchain",
+            "label": "LangChain",
+            "has_snippet": bool(service.get("langchain_snippet"))
+        })
+    
+    # LlamaIndex badge
+    if service.get("llamaindex_compatible"):
+        badges.append({
+            "type": "llamaindex",
+            "label": "LlamaIndex",
+            "has_snippet": bool(service.get("llamaindex_snippet"))
+        })
+    
+    # Hugging Face badge
+    if service.get("huggingface_model_id") or service.get("huggingface_space_id"):
+        badges.append({
+            "type": "huggingface",
+            "label": "Hugging Face",
+            "model_id": service.get("huggingface_model_id"),
+            "space_id": service.get("huggingface_space_id")
+        })
+    
+    # x402 badge
+    if service.get("x402_enabled"):
+        badges.append({
+            "type": "x402",
+            "label": "x402 Payments",
+            "network": service.get("x402_network"),
+            "verified": service.get("x402scan_verified", False)
+        })
+    
+    return {"badges": badges, "total": len(badges)}
+
+@integrations_router.post("/generate-snippets")
+async def generate_framework_snippets(request: Request):
+    """Generate usage snippets for LangChain and LlamaIndex"""
+    body = await request.json()
+    service_name = body.get("service_name", "my_service")
+    endpoint_url = body.get("endpoint_url", "https://api.example.com")
+    description = body.get("description", "API service")
+    
+    langchain_snippet = f'''from langchain.tools import Tool
+from langchain.agents import initialize_agent
+import requests
+
+def call_{service_name.lower().replace(" ", "_").replace("-", "_")}(query: str) -> str:
+    """
+    {description}
+    """
+    response = requests.post(
+        "{endpoint_url}",
+        json={{"input": query}},
+        headers={{"Authorization": "Bearer YOUR_API_KEY"}}
+    )
+    return response.json()
+
+{service_name.lower().replace(" ", "_")}_tool = Tool(
+    name="{service_name}",
+    func=call_{service_name.lower().replace(" ", "_").replace("-", "_")},
+    description="{description}"
+)
+
+# Use with an agent
+# agent = initialize_agent([{service_name.lower().replace(" ", "_")}_tool], llm, agent="zero-shot-react-description")
+'''
+
+    llamaindex_snippet = f'''from llama_index.tools import FunctionTool
+import requests
+
+def {service_name.lower().replace(" ", "_").replace("-", "_")}_fn(query: str) -> str:
+    """
+    {description}
+    """
+    response = requests.post(
+        "{endpoint_url}",
+        json={{"input": query}},
+        headers={{"Authorization": "Bearer YOUR_API_KEY"}}
+    )
+    return response.json()
+
+{service_name.lower().replace(" ", "_")}_tool = FunctionTool.from_defaults(
+    fn={service_name.lower().replace(" ", "_").replace("-", "_")}_fn,
+    name="{service_name}",
+    description="{description}"
+)
+
+# Use with a query engine or agent
+# from llama_index.agent import ReActAgent
+# agent = ReActAgent.from_tools([{service_name.lower().replace(" ", "_")}_tool], llm=llm)
+'''
+
+    return {
+        "langchain_snippet": langchain_snippet,
+        "llamaindex_snippet": llamaindex_snippet
+    }
+
 # Include routers
 api_router.include_router(auth_router)
 api_router.include_router(services_router)
@@ -4612,6 +5058,7 @@ api_router.include_router(analytics_router)
 api_router.include_router(alerts_router)
 api_router.include_router(x402_router)
 api_router.include_router(mcp_registry_router)
+api_router.include_router(integrations_router)
 app.include_router(api_router)
 
 # ============ WEBSOCKET ENDPOINTS ============

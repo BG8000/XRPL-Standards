@@ -287,7 +287,23 @@ export default function RegisterService() {
           requests_per_minute: parseInt(formData.rate_limits.requests_per_minute) || 60,
           requests_per_hour: parseInt(formData.rate_limits.requests_per_hour) || 1000,
           requests_per_day: parseInt(formData.rate_limits.requests_per_day) || 10000
-        }
+        },
+        // Tier 1: Developer Integrations
+        github_repo_url: formData.github_repo_url || null,
+        github_metadata: formData.github_metadata || null,
+        openapi_spec_url: formData.openapi_spec_url || null,
+        openapi_spec: formData.openapi_spec || null,
+        postman_collection_url: formData.postman_collection_url || null,
+        // Tier 2: AI Agent Ecosystem
+        mcp_compatible: formData.mcp_compatible || false,
+        mcp_server_name: formData.mcp_server_name || null,
+        langchain_compatible: formData.langchain_compatible || false,
+        langchain_snippet: formData.langchain_snippet || null,
+        llamaindex_compatible: formData.llamaindex_compatible || false,
+        llamaindex_snippet: formData.llamaindex_snippet || null,
+        huggingface_model_id: formData.huggingface_model_id || null,
+        huggingface_space_id: formData.huggingface_space_id || null,
+        huggingface_metadata: formData.huggingface_metadata || null
       };
 
       const url = isEditing ? `${API}/services/${serviceId}` : `${API}/services/`;

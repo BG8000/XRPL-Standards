@@ -58,6 +58,11 @@ analytics_router = APIRouter(prefix="/analytics", tags=["Analytics"])
 x402_router = APIRouter(prefix="/x402", tags=["x402 Protocol"])
 mcp_registry_router = APIRouter(prefix="/mcp-registry", tags=["MCP Registry"])
 integrations_router = APIRouter(prefix="/integrations", tags=["External Integrations"])
+sandbox_router = APIRouter(prefix="/sandbox", tags=["Sandbox Mode"])
+
+# Sandbox Mode Configuration
+SANDBOX_CALL_LIMITS = [5, 10, 25, 50]  # Preset options for providers
+SANDBOX_DEFAULT_RATE_LIMIT = 5  # Calls per minute
 
 # x402 Ecosystem Configuration
 X402_INDEX_API = "https://x402index.com/api"

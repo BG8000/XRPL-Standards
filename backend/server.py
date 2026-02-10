@@ -308,6 +308,12 @@ class Service(BaseModel):
     status: str = "active"  # active, inactive, pending
     total_requests: int = 0
     total_revenue: float = 0.0
+    # Sandbox Mode (Try Before You Buy)
+    sandbox_enabled: bool = False
+    sandbox_call_limit: int = 10  # Preset: 5, 10, 25, 50
+    sandbox_rate_limit: int = 5  # Calls per minute in sandbox mode
+    sandbox_endpoints: List[str] = []  # Empty = all endpoints, otherwise specific list
+    sandbox_total_uses: int = 0  # Total sandbox calls across all agents
     # x402 Protocol Identifiers
     x402_enabled: bool = False
     x402_resource_id: Optional[str] = None  # Unique x402 resource identifier

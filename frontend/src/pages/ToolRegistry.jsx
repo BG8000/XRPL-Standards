@@ -12,7 +12,8 @@ import {
   Copy,
   Check,
   ExternalLink,
-  Zap
+  Zap,
+  FlaskConical
 } from "lucide-react";
 import { toast } from "sonner";
 import { IntegrationBadges } from "../components/IntegrationBadges";

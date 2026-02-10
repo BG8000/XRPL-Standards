@@ -156,6 +156,39 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] Resend email integration configured and working
 - [x] Test email sent successfully to verified email address
 
+## Developer Ecosystem Integrations (Dec 2025) - VERIFIED ✅
+### Tier 1 Integrations (External Service Linking)
+- [x] GitHub Repository Integration - Fetch metadata (stars, forks, language, license)
+- [x] GitHub README import - Extract title and description for service
+- [x] OpenAPI/Swagger Specification - Validate and display API endpoints
+- [x] Postman Collection URL - Link Postman documentation
+
+### Tier 2 Integrations (AI Framework Ecosystem)
+- [x] MCP Compatible toggle - Mark services as MCP-ready
+- [x] LangChain Compatible toggle - For Python AI framework users
+- [x] LlamaIndex Compatible toggle - For RAG applications
+- [x] Hugging Face Model ID - Link to HF models
+- [x] Hugging Face Space ID - Link to HF Spaces
+- [x] Code snippet generation - Auto-generate LangChain/LlamaIndex usage examples
+
+### Integration API Endpoints
+- [x] GET /api/integrations/github/metadata - Fetch repo stars, forks, language
+- [x] GET /api/integrations/github/readme - Extract README content
+- [x] POST /api/integrations/openapi/validate - Validate OpenAPI specs
+- [x] GET /api/integrations/huggingface/model - Fetch HF model metadata
+- [x] GET /api/integrations/huggingface/space - Fetch HF space metadata
+- [x] POST /api/integrations/generate-snippets - Generate framework code snippets
+
+### UI Components
+- [x] IntegrationsSection component in RegisterService form
+- [x] IntegrationBadges component on Tool Registry page
+- [x] OpenAPIViewer component for Swagger UI rendering
+
+### Testing Status
+- Backend: 100% (12 tests passed)
+- Frontend: 100% (All UI components verified)
+- Test Report: /app/test_reports/iteration_19.json
+
 ## API Endpoints
 ### Public
 - `GET /api/mcp/tools` - List all MCP tools

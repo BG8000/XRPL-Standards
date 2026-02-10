@@ -62,7 +62,23 @@ export default function RegisterService() {
       requests_per_minute: 60,
       requests_per_hour: 1000,
       requests_per_day: 10000
-    }
+    },
+    // Tier 1: Developer Integrations
+    github_repo_url: "",
+    github_metadata: null,
+    openapi_spec_url: "",
+    openapi_spec: null,
+    postman_collection_url: "",
+    // Tier 2: AI Agent Ecosystem
+    mcp_compatible: false,
+    mcp_server_name: "",
+    langchain_compatible: false,
+    langchain_snippet: "",
+    llamaindex_compatible: false,
+    llamaindex_snippet: "",
+    huggingface_model_id: "",
+    huggingface_space_id: "",
+    huggingface_metadata: null
   });
 
   useEffect(() => {

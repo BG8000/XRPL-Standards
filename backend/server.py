@@ -279,6 +279,26 @@ class ServiceCreate(BaseModel):
     sandbox_call_limit: int = 10  # Preset: 5, 10, 25, 50
     sandbox_rate_limit: int = 5  # Calls per minute in sandbox mode
     sandbox_endpoints: List[str] = []  # Empty = all endpoints, otherwise specific list
+    # ACP - Agent Communication Protocol
+    acp_enabled: bool = False
+    acp_endpoint: Optional[str] = None  # Provider's ACP messaging endpoint
+    acp_capabilities: List[str] = []  # ["health", "validate", "describe", "negotiate"]
+    acp_version: str = "1.0"
+    # A2A - Agent-to-Agent Protocol
+    a2a_enabled: bool = False
+    a2a_endpoint: Optional[str] = None  # Provider's A2A interface endpoint
+    a2a_callable_by: List[str] = []  # ["any", "verified", "specific_agent_ids"]
+    a2a_can_call: List[str] = []  # Service IDs this service can call
+    a2a_workflow_metadata: Optional[Dict[str, Any]] = None  # Example workflow descriptions
+    # ANP - Agent Network Protocol (Federation-ready)
+    anp_enabled: bool = False
+    anp_network_id: Optional[str] = None  # Unique network identifier for federation
+    anp_broadcast_events: List[str] = []  # ["availability", "updates", "deprecation"]
+    # AG-UI - Agent-User Interaction Protocol
+    agui_enabled: bool = False
+    agui_endpoint: Optional[str] = None  # Human oversight endpoint
+    agui_requires_approval: bool = False  # Requires human approval before execution
+    agui_preview_url: Optional[str] = None  # Preview/demo URL
     # Tier 1: Developer Integrations
     github_repo_url: Optional[str] = None
     github_metadata: Optional[Dict[str, Any]] = None  # {stars, forks, last_updated, license, language, is_manual}

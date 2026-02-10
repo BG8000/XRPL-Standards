@@ -1758,7 +1758,17 @@ async def list_mcp_tools():
             },
             "provider": svc["provider_name"],
             "category": svc["category"],
-            "tags": svc["tags"]
+            "tags": svc["tags"],
+            # Integration fields for badges
+            "github_repo_url": svc.get("github_repo_url"),
+            "github_metadata": svc.get("github_metadata"),
+            "openapi_spec_url": svc.get("openapi_spec_url"),
+            "postman_collection_url": svc.get("postman_collection_url"),
+            "mcp_compatible": svc.get("mcp_compatible", False),
+            "langchain_compatible": svc.get("langchain_compatible", False),
+            "llamaindex_compatible": svc.get("llamaindex_compatible", False),
+            "huggingface_model_id": svc.get("huggingface_model_id"),
+            "huggingface_space_id": svc.get("huggingface_space_id")
         }
         tools.append(tool)
     

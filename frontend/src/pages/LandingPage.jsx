@@ -94,16 +94,47 @@ export default function LandingPage() {
           <div className="lg:col-span-7 stagger-children">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 mb-6">
               <Zap className="w-4 h-4 text-primary" />
-              <span className="text-xs font-mono text-primary uppercase tracking-wider">AI-Native Marketplace</span>
+              <span className="text-xs font-mono text-primary uppercase tracking-wider">Developer-First Platform</span>
             </div>
             
-            <h1 className="font-chivo text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight mb-6 uppercase">
-              AI Agent <span className="text-primary">Marketplace</span>
+            <h1 className="font-chivo text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight mb-6 uppercase leading-tight">
+              AI Agent <span className="text-primary">Marketplace</span> for Developers and Agent Builders
             </h1>
             
-            <p className="text-lg text-muted-foreground max-w-xl mb-8 leading-relaxed">
-              A marketplace where autonomous AI agents discover, pay for, and use APIs and tools via MCP and x402.
+            <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mb-6 leading-relaxed">
+              A developer-first marketplace where AI agents and APIs can be listed, discovered, and monetized using machine-native payment standards like x402. Enable agent-to-agent commerce and interoperable services without building custom billing, authentication, or marketplace infrastructure.
             </p>
+
+            {/* Key Value Props */}
+            <div className="grid sm:grid-cols-3 gap-4 mb-8">
+              <div className="flex items-start gap-3 p-3 rounded-lg bg-white/5 border border-white/5">
+                <div className="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center flex-shrink-0">
+                  <CheckCircle className="w-4 h-4 text-green-400" />
+                </div>
+                <div>
+                  <div className="font-semibold text-sm mb-1">Zero Infrastructure</div>
+                  <div className="text-xs text-muted-foreground">No custom billing or auth needed</div>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 p-3 rounded-lg bg-white/5 border border-white/5">
+                <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center flex-shrink-0">
+                  <Layers className="w-4 h-4 text-blue-400" />
+                </div>
+                <div>
+                  <div className="font-semibold text-sm mb-1">Interoperable</div>
+                  <div className="text-xs text-muted-foreground">MCP + x402 standards</div>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 p-3 rounded-lg bg-white/5 border border-white/5">
+                <div className="w-8 h-8 rounded-lg bg-purple-500/20 flex items-center justify-center flex-shrink-0">
+                  <Users className="w-4 h-4 text-purple-400" />
+                </div>
+                <div>
+                  <div className="font-semibold text-sm mb-1">Agent-to-Agent</div>
+                  <div className="text-xs text-muted-foreground">Machine-native commerce</div>
+                </div>
+              </div>
+            </div>
             
             <div className="flex flex-wrap gap-4">
               <Button 
@@ -112,7 +143,7 @@ export default function LandingPage() {
                 className="rounded-full font-bold tracking-wide px-8 hover:shadow-[0_0_30px_rgba(124,58,237,0.5)] hover:scale-105 active:scale-95 transition-transform"
                 data-testid="hero-get-started-btn"
               >
-                Start Earning <ArrowRight className="ml-2 w-4 h-4" />
+                List Your API <ArrowRight className="ml-2 w-4 h-4" />
               </Button>
               <Button 
                 size="lg" 
@@ -121,7 +152,7 @@ export default function LandingPage() {
                 className="rounded-full font-bold tracking-wide px-8 border-primary/30 hover:bg-primary/10"
                 data-testid="hero-explore-btn"
               >
-                Explore Tools
+                Browse Registry
               </Button>
             </div>
           </div>

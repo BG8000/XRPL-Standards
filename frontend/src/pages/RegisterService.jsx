@@ -111,6 +111,11 @@ export default function RegisterService() {
             requests_per_hour: 1000,
             requests_per_day: 10000
           },
+          // Sandbox Mode
+          sandbox_enabled: data.sandbox_enabled || false,
+          sandbox_call_limit: data.sandbox_call_limit || 10,
+          sandbox_rate_limit: data.sandbox_rate_limit || 5,
+          sandbox_endpoints: data.sandbox_endpoints || [],
           // Tier 1: Developer Integrations
           github_repo_url: data.github_repo_url || "",
           github_metadata: data.github_metadata || null,

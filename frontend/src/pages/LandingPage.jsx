@@ -98,12 +98,11 @@ export default function LandingPage() {
             </div>
             
             <h1 className="font-chivo text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight mb-6 uppercase">
-              APIs for <span className="text-primary">Autonomous</span> Agents
+              AI Agent <span className="text-primary">Marketplace</span>
             </h1>
             
             <p className="text-lg text-muted-foreground max-w-xl mb-8 leading-relaxed">
-              The marketplace where AI agents discover, pay for, and use your APIs on demand. 
-              No contracts, no manual setup — just machine-to-machine commerce.
+              A marketplace where autonomous AI agents discover, pay for, and use APIs and tools via MCP and x402.
             </p>
             
             <div className="flex flex-wrap gap-4">

@@ -9,7 +9,9 @@ import {
   ChevronRight,
   Layers,
   Cpu,
-  Wallet
+  Wallet,
+  CheckCircle,
+  Users
 } from "lucide-react";
 
 // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH

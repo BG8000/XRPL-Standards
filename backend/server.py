@@ -339,6 +339,35 @@ class Service(BaseModel):
     sandbox_rate_limit: int = 5  # Calls per minute in sandbox mode
     sandbox_endpoints: List[str] = []  # Empty = all endpoints, otherwise specific list
     sandbox_total_uses: int = 0  # Total sandbox calls across all agents
+    # ACP - Agent Communication Protocol
+    acp_enabled: bool = False
+    acp_endpoint: Optional[str] = None
+    acp_capabilities: List[str] = []
+    acp_version: str = "1.0"
+    acp_message_count: int = 0
+    acp_success_count: int = 0
+    acp_last_health_check: Optional[str] = None
+    acp_health_status: str = "unknown"  # healthy, degraded, unhealthy, unknown
+    # A2A - Agent-to-Agent Protocol
+    a2a_enabled: bool = False
+    a2a_endpoint: Optional[str] = None
+    a2a_callable_by: List[str] = []
+    a2a_can_call: List[str] = []
+    a2a_workflow_metadata: Optional[Dict[str, Any]] = None
+    a2a_call_count: int = 0
+    a2a_called_by_count: int = 0
+    # ANP - Agent Network Protocol (Federation-ready)
+    anp_enabled: bool = False
+    anp_network_id: Optional[str] = None
+    anp_broadcast_events: List[str] = []
+    anp_last_broadcast: Optional[str] = None
+    anp_discovery_count: int = 0
+    # AG-UI - Agent-User Interaction Protocol
+    agui_enabled: bool = False
+    agui_endpoint: Optional[str] = None
+    agui_requires_approval: bool = False
+    agui_preview_url: Optional[str] = None
+    agui_interaction_count: int = 0
     # x402 Protocol Identifiers
     x402_enabled: bool = False
     x402_resource_id: Optional[str] = None  # Unique x402 resource identifier

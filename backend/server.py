@@ -57,6 +57,7 @@ tiers_router = APIRouter(prefix="/tiers", tags=["Subscription Tiers"])
 analytics_router = APIRouter(prefix="/analytics", tags=["Analytics"])
 x402_router = APIRouter(prefix="/x402", tags=["x402 Protocol"])
 mcp_registry_router = APIRouter(prefix="/mcp-registry", tags=["MCP Registry"])
+integrations_router = APIRouter(prefix="/integrations", tags=["External Integrations"])
 
 # x402 Ecosystem Configuration
 X402_INDEX_API = "https://x402index.com/api"
@@ -66,6 +67,13 @@ X402_ECOSYSTEM_URL = "https://www.x402.org/ecosystem"
 # MCP Registry Configuration
 MCP_REGISTRY_BASE_URL = "https://registry.modelcontextprotocol.io"
 MCP_REGISTRY_API_VERSION = "v0.1"
+
+# GitHub API Configuration
+GITHUB_API_BASE = "https://api.github.com"
+GITHUB_METADATA_CACHE_SECONDS = 3600  # 1 hour cache
+
+# Hugging Face API Configuration
+HUGGINGFACE_API_BASE = "https://huggingface.co/api"
 
 # Configure logging
 logging.basicConfig(

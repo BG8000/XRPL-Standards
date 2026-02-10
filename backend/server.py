@@ -269,6 +269,11 @@ class ServiceCreate(BaseModel):
     category: str = "general"
     tags: List[str] = []
     rate_limits: Optional[Dict[str, int]] = None  # {requests_per_minute, requests_per_hour, requests_per_day}
+    # Sandbox Mode (Try Before You Buy)
+    sandbox_enabled: bool = False
+    sandbox_call_limit: int = 10  # Preset: 5, 10, 25, 50
+    sandbox_rate_limit: int = 5  # Calls per minute in sandbox mode
+    sandbox_endpoints: List[str] = []  # Empty = all endpoints, otherwise specific list
     # Tier 1: Developer Integrations
     github_repo_url: Optional[str] = None
     github_metadata: Optional[Dict[str, Any]] = None  # {stars, forks, last_updated, license, language, is_manual}

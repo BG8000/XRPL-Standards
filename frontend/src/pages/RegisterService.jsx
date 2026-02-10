@@ -713,6 +713,130 @@ export default function RegisterService() {
               </CardContent>
             </Card>
 
+            {/* Sandbox Mode (Try Before You Buy) */}
+            <Card className="glass border-white/5">
+              <CardHeader>
+                <CardTitle className="font-chivo text-lg uppercase tracking-tight flex items-center gap-2">
+                  <FlaskConical className="w-5 h-5 text-green-400" />
+                  Sandbox Mode
+                  <span className="text-xs font-normal text-green-400 bg-green-400/10 px-2 py-0.5 rounded-full ml-2">
+                    Try Before You Buy
+                  </span>
+                </CardTitle>
+                <CardDescription>
+                  Let agents test your service with limited free calls before committing to paid usage
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Enable Toggle */}
+                <div className="flex items-center justify-between p-4 rounded-lg bg-black/30 border border-white/5">
+                  <div className="flex items-center gap-3">
+                    <Zap className="w-5 h-5 text-green-400" />
+                    <div>
+                      <p className="font-medium">Enable Sandbox Mode</p>
+                      <p className="text-xs text-muted-foreground">
+                        Allow agents to try your service for free
+                      </p>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={formData.sandbox_enabled}
+                    onCheckedChange={(checked) => 
+                      setFormData(prev => ({ ...prev, sandbox_enabled: checked }))
+                    }
+                    data-testid="sandbox-enabled-toggle"
+                  />
+                </div>
+
+                {/* Sandbox Settings (shown when enabled) */}
+                {formData.sandbox_enabled && (
+                  <div className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-200">
+                    {/* Info Banner */}
+                    <div className="flex items-start gap-2 p-3 rounded-lg bg-green-400/10 border border-green-400/20">
+                      <Info className="w-4 h-4 text-green-400 mt-0.5 flex-shrink-0" />
+                      <p className="text-xs text-green-400/90">
+                        Sandbox calls are free, rate-limited, and tracked separately from paid usage. 
+                        Once an agent exhausts their sandbox limit, they're prompted to upgrade to paid access.
+                      </p>
+                    </div>
+
+                    {/* Call Limit Preset */}
+                    <div className="space-y-2">
+                      <Label className="text-sm">Free Calls Per Agent</Label>
+                      <div className="flex gap-2">
+                        {SANDBOX_CALL_LIMITS.map((limit) => (
+                          <Button
+                            key={limit}
+                            type="button"
+                            variant={formData.sandbox_call_limit === limit ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => setFormData(prev => ({ ...prev, sandbox_call_limit: limit }))}
+                            className={`rounded-full ${
+                              formData.sandbox_call_limit === limit
+                                ? "bg-green-500 hover:bg-green-600"
+                                : "border-white/10 hover:bg-white/5"
+                            }`}
+                            data-testid={`sandbox-limit-${limit}`}
+                          >
+                            {limit} calls
+                          </Button>
+                        ))}
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Each agent gets this many free calls to evaluate your service
+                      </p>
+                    </div>
+
+                    {/* Sandbox Rate Limit */}
+                    <div className="space-y-2">
+                      <Label className="text-sm">Sandbox Rate Limit</Label>
+                      <div className="flex gap-2">
+                        {SANDBOX_RATE_LIMITS.map((rate) => (
+                          <Button
+                            key={rate}
+                            type="button"
+                            variant={formData.sandbox_rate_limit === rate ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => setFormData(prev => ({ ...prev, sandbox_rate_limit: rate }))}
+                            className={`rounded-full ${
+                              formData.sandbox_rate_limit === rate
+                                ? "bg-green-500 hover:bg-green-600"
+                                : "border-white/10 hover:bg-white/5"
+                            }`}
+                            data-testid={`sandbox-rate-${rate}`}
+                          >
+                            {rate}/min
+                          </Button>
+                        ))}
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Calls per minute for sandbox users (lower than paid to prevent abuse)
+                      </p>
+                    </div>
+
+                    {/* Preview */}
+                    <div className="p-4 rounded-lg bg-black/50 border border-white/5">
+                      <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Sandbox Preview</p>
+                      <div className="grid grid-cols-3 gap-4 text-center">
+                        <div>
+                          <p className="text-2xl font-bold text-green-400">{formData.sandbox_call_limit}</p>
+                          <p className="text-xs text-muted-foreground">Free Calls</p>
+                        </div>
+                        <div>
+                          <p className="text-2xl font-bold text-yellow-400">{formData.sandbox_rate_limit}/min</p>
+                          <p className="text-xs text-muted-foreground">Rate Limit</p>
+                        </div>
+                        <div>
+                          <p className="text-2xl font-bold text-primary">{formData.price_per_request}</p>
+                          <p className="text-xs text-muted-foreground">Paid Price</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
             {/* External Integrations */}
             <Card className="glass border-white/5">
               <CardHeader>

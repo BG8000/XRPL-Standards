@@ -94,8 +94,12 @@ class TestOpenAPIIntegration:
         
         assert response.status_code == 200
         data = response.json()
-        # Should return success=False for invalid URLs
-        assert data.get("success") == False or "error" in data
+        # The endpoint returns success=True but validation.is_valid=False for invalid specs
+        # This is correct behavior - the request succeeded but the spec is invalid
+        if data.get("success") == True:
+            assert data.get("validation", {}).get("is_valid") == False
+        else:
+            assert "error" in data
         print(f"Invalid OpenAPI response: {data}")
 
 

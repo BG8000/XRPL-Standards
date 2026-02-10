@@ -23,9 +23,11 @@ import {
   Sparkles,
   Wand2,
   Loader2,
-  Gauge
+  Gauge,
+  Link2
 } from "lucide-react";
 import { toast } from "sonner";
+import { IntegrationsSection } from "../components/IntegrationsSection";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;

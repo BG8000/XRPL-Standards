@@ -5093,6 +5093,226 @@ def {service_name.lower().replace(" ", "_").replace("-", "_")}_fn(query: str) ->
         "llamaindex_snippet": llamaindex_snippet
     }
 
+# ============ SANDBOX MODE ROUTER ============
+
+@sandbox_router.get("/config")
+async def get_sandbox_config():
+    """Get sandbox configuration options for providers"""
+    return {
+        "call_limit_presets": SANDBOX_CALL_LIMITS,
+        "default_rate_limit": SANDBOX_DEFAULT_RATE_LIMIT,
+        "description": "Sandbox mode allows agents to try your service for free with limited calls"
+    }
+
+@sandbox_router.get("/services")
+async def list_sandbox_services():
+    """List all services with sandbox mode enabled"""
+    services = await db.services.find(
+        {"status": "active", "sandbox_enabled": True},
+        {"_id": 0}
+    ).to_list(1000)
+    
+    return {
+        "services": services,
+        "total": len(services)
+    }
+
+@sandbox_router.get("/usage/{service_id}/{agent_id}")
+async def get_sandbox_usage(service_id: str, agent_id: str):
+    """Get sandbox usage for a specific agent on a specific service"""
+    # Check if service exists and has sandbox enabled
+    service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    
+    if not service.get("sandbox_enabled", False):
+        raise HTTPException(status_code=400, detail="Sandbox mode not enabled for this service")
+    
+    # Get agent's sandbox usage
+    usage = await db.sandbox_usage.find_one(
+        {"service_id": service_id, "agent_id": agent_id},
+        {"_id": 0}
+    )
+    
+    call_limit = service.get("sandbox_call_limit", 10)
+    calls_used = usage.get("calls_used", 0) if usage else 0
+    calls_remaining = max(0, call_limit - calls_used)
+    
+    return {
+        "service_id": service_id,
+        "service_name": service.get("name"),
+        "agent_id": agent_id,
+        "sandbox_enabled": True,
+        "call_limit": call_limit,
+        "calls_used": calls_used,
+        "calls_remaining": calls_remaining,
+        "sandbox_exhausted": calls_remaining == 0,
+        "sandbox_rate_limit": service.get("sandbox_rate_limit", SANDBOX_DEFAULT_RATE_LIMIT),
+        "sandbox_endpoints": service.get("sandbox_endpoints", []),
+        "last_used": usage.get("last_used") if usage else None
+    }
+
+@sandbox_router.post("/execute")
+async def execute_sandbox_tool(request: Request):
+    """Execute a tool in sandbox mode (free, rate-limited, no payment)"""
+    body = await request.json()
+    
+    service_id = body.get("service_id")
+    agent_id = body.get("agent_id")
+    parameters = body.get("parameters", {})
+    
+    if not service_id or not agent_id:
+        raise HTTPException(status_code=400, detail="service_id and agent_id are required")
+    
+    # Verify agent exists
+    agent = await db.agent_balances.find_one({"agent_id": agent_id})
+    if not agent:
+        raise HTTPException(status_code=404, detail="Agent not found. Register first via /api/agent/register")
+    
+    # Get service
+    service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    
+    if service.get("status") != "active":
+        raise HTTPException(status_code=400, detail="Service is not active")
+    
+    if not service.get("sandbox_enabled", False):
+        raise HTTPException(status_code=400, detail="Sandbox mode not enabled for this service. Use /api/mcp/execute for paid access.")
+    
+    # Check sandbox endpoint restrictions
+    sandbox_endpoints = service.get("sandbox_endpoints", [])
+    if sandbox_endpoints:
+        # If specific endpoints are defined, validate (for future multi-endpoint services)
+        pass  # Currently services have single endpoint
+    
+    # Get or create sandbox usage record
+    usage = await db.sandbox_usage.find_one({"service_id": service_id, "agent_id": agent_id})
+    
+    call_limit = service.get("sandbox_call_limit", 10)
+    calls_used = usage.get("calls_used", 0) if usage else 0
+    
+    # Check if sandbox limit exhausted
+    if calls_used >= call_limit:
+        return {
+            "success": False,
+            "error": "sandbox_exhausted",
+            "message": f"Sandbox limit reached ({call_limit} calls). Upgrade to paid access via /api/mcp/execute",
+            "calls_used": calls_used,
+            "call_limit": call_limit,
+            "price_per_request": service.get("price_per_request", 0)
+        }
+    
+    # Check sandbox rate limit (simple per-minute check)
+    rate_limit = service.get("sandbox_rate_limit", SANDBOX_DEFAULT_RATE_LIMIT)
+    if usage:
+        last_used = usage.get("last_used")
+        if last_used:
+            last_used_dt = datetime.fromisoformat(last_used.replace("Z", "+00:00")) if isinstance(last_used, str) else last_used
+            time_since_last = (datetime.now(timezone.utc) - last_used_dt).total_seconds()
+            min_interval = 60 / rate_limit  # Minimum seconds between calls
+            if time_since_last < min_interval:
+                return {
+                    "success": False,
+                    "error": "sandbox_rate_limited",
+                    "message": f"Sandbox rate limit ({rate_limit}/min). Wait {min_interval - time_since_last:.1f}s",
+                    "retry_after_seconds": min_interval - time_since_last
+                }
+    
+    # Update sandbox usage
+    now = datetime.now(timezone.utc).isoformat()
+    if usage:
+        await db.sandbox_usage.update_one(
+            {"service_id": service_id, "agent_id": agent_id},
+            {"$inc": {"calls_used": 1}, "$set": {"last_used": now}}
+        )
+    else:
+        await db.sandbox_usage.insert_one({
+            "service_id": service_id,
+            "agent_id": agent_id,
+            "calls_used": 1,
+            "first_used": now,
+            "last_used": now
+        })
+    
+    # Update service sandbox stats
+    await db.services.update_one(
+        {"service_id": service_id},
+        {"$inc": {"sandbox_total_uses": 1}}
+    )
+    
+    # Log sandbox usage (for analytics, not billing)
+    await db.sandbox_logs.insert_one({
+        "log_id": f"sandbox_{uuid.uuid4().hex[:12]}",
+        "service_id": service_id,
+        "service_name": service.get("name"),
+        "agent_id": agent_id,
+        "parameters": parameters,
+        "timestamp": now,
+        "mode": "sandbox"
+    })
+    
+    # Mock API response (same as paid, but marked as sandbox)
+    mock_result = {
+        "status": "success",
+        "data": f"Simulated sandbox response from {service['name']}",
+        "input_received": parameters,
+        "processed_at": now
+    }
+    
+    calls_remaining = call_limit - (calls_used + 1)
+    
+    return {
+        "success": True,
+        "mode": "sandbox",
+        "result": mock_result,
+        "sandbox_info": {
+            "calls_used": calls_used + 1,
+            "calls_remaining": calls_remaining,
+            "call_limit": call_limit,
+            "sandbox_exhausted": calls_remaining == 0,
+            "upgrade_prompt": "Upgrade to paid access for unlimited calls" if calls_remaining <= 2 else None
+        }
+    }
+
+@sandbox_router.get("/stats/{service_id}")
+async def get_sandbox_stats(service_id: str, request: Request):
+    """Get sandbox usage statistics for a service (provider only)"""
+    user = await require_auth(request)
+    
+    service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    
+    if service.get("provider_id") != user.user_id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    # Get sandbox usage aggregation
+    usage_records = await db.sandbox_usage.find(
+        {"service_id": service_id},
+        {"_id": 0}
+    ).to_list(1000)
+    
+    total_sandbox_calls = sum(u.get("calls_used", 0) for u in usage_records)
+    unique_agents = len(usage_records)
+    
+    # Count agents who exhausted sandbox
+    exhausted_agents = sum(1 for u in usage_records if u.get("calls_used", 0) >= service.get("sandbox_call_limit", 10))
+    
+    return {
+        "service_id": service_id,
+        "service_name": service.get("name"),
+        "sandbox_enabled": service.get("sandbox_enabled", False),
+        "sandbox_call_limit": service.get("sandbox_call_limit", 10),
+        "sandbox_rate_limit": service.get("sandbox_rate_limit", SANDBOX_DEFAULT_RATE_LIMIT),
+        "stats": {
+            "total_sandbox_calls": total_sandbox_calls,
+            "unique_agents_tried": unique_agents,
+            "agents_exhausted_sandbox": exhausted_agents,
+            "conversion_potential": exhausted_agents  # Agents likely to convert to paid
+        }
+    }
+
 # Include routers
 api_router.include_router(auth_router)
 api_router.include_router(services_router)

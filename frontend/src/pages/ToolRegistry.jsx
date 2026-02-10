@@ -218,9 +218,20 @@ export default function ToolRegistry() {
                   <CardContent className="p-6">
                     <div className="flex items-start justify-between mb-4">
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-chivo font-bold text-lg tracking-tight truncate">
-                          {tool.name}
-                        </h3>
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-chivo font-bold text-lg tracking-tight truncate">
+                            {tool.name}
+                          </h3>
+                          {tool.sandbox_enabled && (
+                            <Badge 
+                              className="bg-green-500/20 text-green-400 border-green-500/30 text-[10px] px-1.5 py-0"
+                              data-testid={`sandbox-badge-${tool.service_id}`}
+                            >
+                              <FlaskConical className="w-3 h-3 mr-1" />
+                              Try Free
+                            </Badge>
+                          )}
+                        </div>
                         <p className="text-xs text-muted-foreground">
                           by {tool.provider}
                         </p>
@@ -247,9 +258,16 @@ export default function ToolRegistry() {
                     <div className="space-y-3 mb-4">
                       <div className="flex items-center justify-between text-sm">
                         <span className="text-muted-foreground">Price</span>
-                        <span className="font-mono text-primary font-bold">
-                          {tool.pricing.price_per_request} {tool.pricing.currency}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          {tool.sandbox_enabled && (
+                            <span className="text-xs text-green-400">
+                              {tool.sandbox_call_limit} free
+                            </span>
+                          )}
+                          <span className="font-mono text-primary font-bold">
+                            {tool.pricing.price_per_request} {tool.pricing.currency}
+                          </span>
+                        </div>
                       </div>
                       <div className="flex items-center justify-between text-sm">
                         <span className="text-muted-foreground">Category</span>

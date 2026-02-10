@@ -1781,6 +1781,10 @@ async def list_mcp_tools():
             "provider": svc["provider_name"],
             "category": svc["category"],
             "tags": svc["tags"],
+            # Sandbox Mode (Try Before You Buy)
+            "sandbox_enabled": svc.get("sandbox_enabled", False),
+            "sandbox_call_limit": svc.get("sandbox_call_limit", 10) if svc.get("sandbox_enabled") else None,
+            "sandbox_rate_limit": svc.get("sandbox_rate_limit", 5) if svc.get("sandbox_enabled") else None,
             # Integration fields for badges
             "github_repo_url": svc.get("github_repo_url"),
             "github_metadata": svc.get("github_metadata"),
@@ -1799,7 +1803,8 @@ async def list_mcp_tools():
         "protocol": "MCP",
         "version": "1.0",
         "payment_required": True,
-        "payment_method": "x402"
+        "payment_method": "x402",
+        "sandbox_available": any(svc.get("sandbox_enabled") for svc in services)
     }
 
 @mcp_router.post("/execute")

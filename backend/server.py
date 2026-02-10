@@ -1618,6 +1618,12 @@ async def create_service(service: ServiceCreate, request: Request):
         "status": "active",
         "total_requests": 0,
         "total_revenue": 0.0,
+        # Sandbox Mode (Try Before You Buy)
+        "sandbox_enabled": service.sandbox_enabled,
+        "sandbox_call_limit": service.sandbox_call_limit,
+        "sandbox_rate_limit": service.sandbox_rate_limit,
+        "sandbox_endpoints": service.sandbox_endpoints or [],
+        "sandbox_total_uses": 0,
         # Tier 1: Developer Integrations
         "github_repo_url": service.github_repo_url,
         "github_metadata": service.github_metadata,

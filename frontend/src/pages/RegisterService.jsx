@@ -24,13 +24,20 @@ import {
   Wand2,
   Loader2,
   Gauge,
-  Link2
+  Link2,
+  FlaskConical,
+  Zap,
+  Info
 } from "lucide-react";
 import { toast } from "sonner";
 import { IntegrationsSection } from "../components/IntegrationsSection";
+import { Switch } from "../components/ui/switch";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
+
+const SANDBOX_CALL_LIMITS = [5, 10, 25, 50];
+const SANDBOX_RATE_LIMITS = [1, 3, 5, 10];
 
 const CATEGORIES = [
   { value: "general", label: "General" },

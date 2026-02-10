@@ -147,6 +147,16 @@ export default function ToolRegistry() {
                 </div>
                 <div className="p-3 rounded-lg bg-black/50 font-mono text-sm flex items-center justify-between">
                   <span>
+                    <span className="text-green-400">POST</span>{" "}
+                    <span className="text-muted-foreground">{BACKEND_URL}/api/sandbox/execute</span>
+                  </span>
+                  <Badge variant="outline" className="bg-green-500/20 text-green-400 border-green-500/30">
+                    <FlaskConical className="w-3 h-3 mr-1" />
+                    Try Free
+                  </Badge>
+                </div>
+                <div className="p-3 rounded-lg bg-black/50 font-mono text-sm flex items-center justify-between">
+                  <span>
                     <span className="text-green-400">GET</span>{" "}
                     <span className="text-muted-foreground">{BACKEND_URL}/api/agent/discover</span>
                   </span>

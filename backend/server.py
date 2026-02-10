@@ -1607,6 +1607,23 @@ async def create_service(service: ServiceCreate, request: Request):
         "status": "active",
         "total_requests": 0,
         "total_revenue": 0.0,
+        # Tier 1: Developer Integrations
+        "github_repo_url": service.github_repo_url,
+        "github_metadata": service.github_metadata,
+        "openapi_spec_url": service.openapi_spec_url,
+        "openapi_spec": service.openapi_spec,
+        "postman_collection_url": service.postman_collection_url,
+        "postman_collection_id": service.postman_collection_id,
+        # Tier 2: AI Agent Ecosystem
+        "mcp_server_name": service.mcp_server_name,
+        "mcp_compatible": service.mcp_compatible,
+        "langchain_compatible": service.langchain_compatible,
+        "langchain_snippet": service.langchain_snippet,
+        "llamaindex_compatible": service.llamaindex_compatible,
+        "llamaindex_snippet": service.llamaindex_snippet,
+        "huggingface_model_id": service.huggingface_model_id,
+        "huggingface_space_id": service.huggingface_space_id,
+        "huggingface_metadata": service.huggingface_metadata,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     

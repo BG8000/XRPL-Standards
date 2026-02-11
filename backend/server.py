@@ -73,8 +73,13 @@ ACP_CAPABILITIES = ["health", "validate", "describe", "negotiate", "ping"]
 ACP_DEFAULT_TIMEOUT = 10  # seconds
 A2A_MAX_CHAIN_DEPTH = 5  # Maximum agent-to-agent call chain depth
 A2A_CALLABLE_BY_OPTIONS = ["any", "verified", "allowlist"]
-ANP_EVENT_TYPES = ["availability", "update", "deprecation", "discovery"]
+ANP_EVENT_TYPES = ["service.published", "service.updated", "service.deprecated", "service.discovered"]
 AGUI_INTERACTION_TYPES = ["approval", "monitoring", "notification", "preview"]
+
+# ANP Federation Configuration (Federation-Ready)
+ANP_NETWORK_ID = os.environ.get("ANP_NETWORK_ID", "nexus-primary")
+ANP_PROTOCOL_VERSION = "1.0"
+ANP_FEED_VERSION = "1.0"
 
 # x402 Ecosystem Configuration
 X402_INDEX_API = "https://x402index.com/api"

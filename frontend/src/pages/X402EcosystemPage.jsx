@@ -233,7 +233,7 @@ export default function X402EcosystemPage() {
                 <CardDescription>x402 compatible blockchain networks</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
                   {networks?.networks?.map((net, idx) => (
                     <div key={net.id || idx} className="p-4 rounded-lg bg-white/5 hover:bg-white/10 transition-colors">
                       <div className="flex items-center gap-2">
@@ -242,7 +242,16 @@ export default function X402EcosystemPage() {
                       </div>
                       <div className="text-xs text-muted-foreground mt-1">Chain ID: {net.chain_id}</div>
                       <div className="text-xs text-muted-foreground">Currency: {net.currency}</div>
-                      <Badge variant="outline" className="text-xs mt-2 capitalize">{net.status}</Badge>
+                      {net.explorer && (
+                        <a
+                          href={net.explorer}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs text-primary hover:underline flex items-center gap-1 mt-2"
+                        >
+                          Explorer <ArrowUpRight className="w-3 h-3" />
+                        </a>
+                      )}
                     </div>
                   ))}
                 </div>

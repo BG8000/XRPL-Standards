@@ -1,0 +1,20 @@
+{
+  "name": "nexus-aimarket-sdk",
+  "version": "1.0.0",
+  "description": "Official Python SDK for the NEXUS AI Agent Marketplace",
+  "author": "NEXUS Team",
+  "license": "MIT",
+  "python_requires": ">=3.8",
+  "dependencies": [
+    "httpx>=0.24.0"
+  ],
+  "keywords": [
+    "ai",
+    "agents",
+    "marketplace",
+    "mcp",
+    "api",
+    "sdk"
+  ],
+  "repository": "https://github.com/nexus-ai/python-sdk"
+}

@@ -505,6 +505,43 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 
 ## What's Been Implemented (Feb 11, 2026) - VERIFIED ✅
 
+### Agent Service Registration API (NEW - Feb 11, 2026)
+**Purpose:** Enable agents to programmatically register sandbox services
+
+**Authentication:**
+- Uses API keys with `service:write` scope
+- Headers: `X-API-Key` or `Authorization: Bearer <key>`
+
+**Rate Limits:**
+- Registrations: 10/hour, 50/day
+- Updates: 20/hour
+- Max sandbox call limit: 100
+
+**Restrictions:**
+- All agent services are sandbox-only until human approval
+- No production payment flows
+- Service IDs start with `asvc_` prefix
+
+**Endpoints:**
+- `GET /api/agent/services/config` - Configuration info
+- `POST /api/agent/services/register` - Register new service
+- `GET /api/agent/services/my` - List agent's services
+- `GET /api/agent/services/{id}` - Get service details
+- `PUT /api/agent/services/{id}` - Update service
+- `POST /api/agent/services/{id}/request-promotion` - Request production approval
+- `DELETE /api/agent/services/{id}` - Delete service
+
+**Admin Promotion Workflow:**
+- `GET /api/admin/promotion-requests` - List pending requests
+- `POST /api/admin/promotion-requests/{id}/review` - Approve/reject
+
+**Frontend:**
+- Blue "Agent-Registered" badge for agent services
+- Orange "Sandbox Only" badge for unapproved services
+- "by Agent..." attribution text
+
+**Testing:** 40 tests passed, 100% coverage
+
 ### Trending Algorithm (Weighted Metrics)
 **Weights Configuration:**
 - `requests`: 1.0 (API request volume)

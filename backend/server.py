@@ -6522,7 +6522,12 @@ async def export_anp_feed(response: Response, format: str = "json", ready_only: 
     
     # Build service entries with standardized schema
     service_entries = []
+    ready_count = 0
     for s in services:
+        readiness_status = s.get("anp_readiness_status", "pending")
+        if readiness_status == "ready":
+            ready_count += 1
+        
         entry = {
             "anp_global_id": s.get("anp_global_id") or generate_anp_global_id(s["service_id"]),
             "service_id": s["service_id"],
@@ -6531,6 +6536,7 @@ async def export_anp_feed(response: Response, format: str = "json", ready_only: 
             "category": s.get("category", "general"),
             "tags": s.get("tags", []),
             "provider": s.get("provider_name"),
+            "readiness_status": readiness_status,
             "protocols": {
                 "mcp": s.get("mcp_compatible", False),
                 "x402": s.get("x402_enabled", False),
@@ -6567,9 +6573,11 @@ async def export_anp_feed(response: Response, format: str = "json", ready_only: 
             "network_id": ANP_NETWORK_ID,
             "protocol_version": ANP_PROTOCOL_VERSION,
             "feed_version": ANP_FEED_VERSION,
+            "mode": "internal_only",
             "service_count": len(service_entries),
+            "ready_count": ready_count,
             "generated_at": now,
-            "federation_status": "outbound_only"
+            "federation_status": "internal_only"
         }))
         # Service entries
         for entry in service_entries:

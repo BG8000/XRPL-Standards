@@ -895,6 +895,293 @@ export default function RegisterService() {
               </CardContent>
             </Card>
 
+            {/* Protocol Integrations */}
+            <Card className="glass border-white/5">
+              <CardHeader>
+                <CardTitle className="font-chivo text-lg uppercase tracking-tight flex items-center gap-2">
+                  <Network className="w-5 h-5 text-cyan-400" />
+                  Protocol Integrations
+                  <span className="text-xs font-normal text-cyan-400 bg-cyan-400/10 px-2 py-0.5 rounded-full ml-2">
+                    Agent Ecosystem
+                  </span>
+                </CardTitle>
+                <CardDescription>
+                  Enable standardized protocols for agent communication, collaboration, and network discovery
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* ACP - Agent Communication Protocol */}
+                <div className="p-4 rounded-lg bg-black/30 border border-white/5 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center">
+                        <MessageSquare className="w-5 h-5 text-blue-400" />
+                      </div>
+                      <div>
+                        <p className="font-medium flex items-center gap-2">
+                          ACP
+                          <span className="text-xs text-muted-foreground">Agent Communication Protocol</span>
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Enable health checks, validation, and capability negotiation
+                        </p>
+                      </div>
+                    </div>
+                    <Switch
+                      checked={formData.acp_enabled}
+                      onCheckedChange={(checked) => setFormData(prev => ({ ...prev, acp_enabled: checked }))}
+                      data-testid="acp-enabled-toggle"
+                    />
+                  </div>
+                  
+                  {formData.acp_enabled && (
+                    <div className="space-y-3 pt-3 border-t border-white/5 animate-in fade-in">
+                      <div>
+                        <Label className="text-xs">ACP Endpoint URL (optional)</Label>
+                        <Input
+                          type="url"
+                          placeholder="https://your-api.com/acp"
+                          value={formData.acp_endpoint}
+                          onChange={(e) => setFormData(prev => ({ ...prev, acp_endpoint: e.target.value }))}
+                          className="mt-1 terminal-input font-mono text-sm bg-black/30 border-white/10"
+                          data-testid="acp-endpoint-input"
+                        />
+                        <p className="text-xs text-muted-foreground mt-1">Leave empty for mock responses in sandbox</p>
+                      </div>
+                      <div>
+                        <Label className="text-xs">Capabilities</Label>
+                        <div className="flex flex-wrap gap-2 mt-2">
+                          {["health", "validate", "describe", "negotiate", "ping"].map((cap) => (
+                            <label key={cap} className="flex items-center gap-1.5 text-xs cursor-pointer">
+                              <Checkbox
+                                checked={formData.acp_capabilities.includes(cap)}
+                                onCheckedChange={(checked) => {
+                                  setFormData(prev => ({
+                                    ...prev,
+                                    acp_capabilities: checked
+                                      ? [...prev.acp_capabilities, cap]
+                                      : prev.acp_capabilities.filter(c => c !== cap)
+                                  }));
+                                }}
+                              />
+                              {cap}
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* A2A - Agent-to-Agent Protocol */}
+                <div className="p-4 rounded-lg bg-black/30 border border-white/5 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-purple-500/20 flex items-center justify-center">
+                        <Users className="w-5 h-5 text-purple-400" />
+                      </div>
+                      <div>
+                        <p className="font-medium flex items-center gap-2">
+                          A2A
+                          <span className="text-xs text-muted-foreground">Agent-to-Agent Protocol</span>
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Allow agents to call and chain with this service
+                        </p>
+                      </div>
+                    </div>
+                    <Switch
+                      checked={formData.a2a_enabled}
+                      onCheckedChange={(checked) => setFormData(prev => ({ ...prev, a2a_enabled: checked }))}
+                      data-testid="a2a-enabled-toggle"
+                    />
+                  </div>
+                  
+                  {formData.a2a_enabled && (
+                    <div className="space-y-3 pt-3 border-t border-white/5 animate-in fade-in">
+                      <div>
+                        <Label className="text-xs">A2A Endpoint URL (optional)</Label>
+                        <Input
+                          type="url"
+                          placeholder="https://your-api.com/a2a"
+                          value={formData.a2a_endpoint}
+                          onChange={(e) => setFormData(prev => ({ ...prev, a2a_endpoint: e.target.value }))}
+                          className="mt-1 terminal-input font-mono text-sm bg-black/30 border-white/10"
+                          data-testid="a2a-endpoint-input"
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs">Who Can Call This Service</Label>
+                        <div className="flex flex-wrap gap-2 mt-2">
+                          {[
+                            { value: "any", label: "Any Agent", icon: Users },
+                            { value: "verified", label: "Verified Only", icon: Shield },
+                            { value: "allowlist", label: "Allowlist", icon: UserCheck }
+                          ].map((option) => (
+                            <Button
+                              key={option.value}
+                              type="button"
+                              variant={formData.a2a_callable_by.includes(option.value) ? "default" : "outline"}
+                              size="sm"
+                              onClick={() => setFormData(prev => ({ 
+                                ...prev, 
+                                a2a_callable_by: [option.value]
+                              }))}
+                              className={`rounded-full text-xs ${
+                                formData.a2a_callable_by.includes(option.value)
+                                  ? "bg-purple-500 hover:bg-purple-600"
+                                  : "border-white/10 hover:bg-white/5"
+                              }`}
+                            >
+                              <option.icon className="w-3 h-3 mr-1" />
+                              {option.label}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* ANP - Agent Network Protocol */}
+                <div className="p-4 rounded-lg bg-black/30 border border-white/5 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-orange-500/20 flex items-center justify-center">
+                        <Radio className="w-5 h-5 text-orange-400" />
+                      </div>
+                      <div>
+                        <p className="font-medium flex items-center gap-2">
+                          ANP
+                          <span className="text-xs text-muted-foreground">Agent Network Protocol</span>
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Broadcast availability and updates to the agent network
+                        </p>
+                      </div>
+                    </div>
+                    <Switch
+                      checked={formData.anp_enabled}
+                      onCheckedChange={(checked) => setFormData(prev => ({ ...prev, anp_enabled: checked }))}
+                      data-testid="anp-enabled-toggle"
+                    />
+                  </div>
+                  
+                  {formData.anp_enabled && (
+                    <div className="space-y-3 pt-3 border-t border-white/5 animate-in fade-in">
+                      <div>
+                        <Label className="text-xs">Broadcast Events</Label>
+                        <div className="flex flex-wrap gap-2 mt-2">
+                          {["availability", "update", "deprecation"].map((event) => (
+                            <label key={event} className="flex items-center gap-1.5 text-xs cursor-pointer">
+                              <Checkbox
+                                checked={formData.anp_broadcast_events.includes(event)}
+                                onCheckedChange={(checked) => {
+                                  setFormData(prev => ({
+                                    ...prev,
+                                    anp_broadcast_events: checked
+                                      ? [...prev.anp_broadcast_events, event]
+                                      : prev.anp_broadcast_events.filter(e => e !== event)
+                                  }));
+                                }}
+                              />
+                              {event}
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="text-xs text-orange-400/80 bg-orange-400/10 p-2 rounded">
+                        <Radio className="w-3 h-3 inline mr-1" />
+                        Federation-ready: Your service will be discoverable across agent networks
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* AG-UI - Agent-User Interaction Protocol */}
+                <div className="p-4 rounded-lg bg-black/30 border border-white/5 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-green-500/20 flex items-center justify-center">
+                        <UserCheck className="w-5 h-5 text-green-400" />
+                      </div>
+                      <div>
+                        <p className="font-medium flex items-center gap-2">
+                          AG-UI
+                          <span className="text-xs text-muted-foreground">Agent-User Interaction</span>
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Human oversight, approvals, and monitoring
+                        </p>
+                      </div>
+                    </div>
+                    <Switch
+                      checked={formData.agui_enabled}
+                      onCheckedChange={(checked) => setFormData(prev => ({ ...prev, agui_enabled: checked }))}
+                      data-testid="agui-enabled-toggle"
+                    />
+                  </div>
+                  
+                  {formData.agui_enabled && (
+                    <div className="space-y-3 pt-3 border-t border-white/5 animate-in fade-in">
+                      <div className="flex items-center gap-3 p-2 rounded bg-green-500/10">
+                        <Checkbox
+                          checked={formData.agui_requires_approval}
+                          onCheckedChange={(checked) => setFormData(prev => ({ 
+                            ...prev, 
+                            agui_requires_approval: checked 
+                          }))}
+                        />
+                        <div>
+                          <p className="text-xs font-medium">Require Human Approval</p>
+                          <p className="text-xs text-muted-foreground">Agent actions must be approved by a human</p>
+                        </div>
+                      </div>
+                      <div>
+                        <Label className="text-xs">Preview/Demo URL (optional)</Label>
+                        <Input
+                          type="url"
+                          placeholder="https://your-app.com/demo"
+                          value={formData.agui_preview_url}
+                          onChange={(e) => setFormData(prev => ({ ...prev, agui_preview_url: e.target.value }))}
+                          className="mt-1 terminal-input font-mono text-sm bg-black/30 border-white/10"
+                          data-testid="agui-preview-url-input"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Protocol Summary */}
+                <div className="p-4 rounded-lg bg-black/50 border border-white/5">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-3">Active Protocols</p>
+                  <div className="flex flex-wrap gap-2">
+                    {formData.mcp_compatible && (
+                      <span className="px-2 py-1 rounded-full text-xs bg-primary/20 text-primary border border-primary/30">MCP</span>
+                    )}
+                    {formData.sandbox_enabled && (
+                      <span className="px-2 py-1 rounded-full text-xs bg-green-500/20 text-green-400 border border-green-500/30">Sandbox</span>
+                    )}
+                    {formData.acp_enabled && (
+                      <span className="px-2 py-1 rounded-full text-xs bg-blue-500/20 text-blue-400 border border-blue-500/30">ACP</span>
+                    )}
+                    {formData.a2a_enabled && (
+                      <span className="px-2 py-1 rounded-full text-xs bg-purple-500/20 text-purple-400 border border-purple-500/30">A2A</span>
+                    )}
+                    {formData.anp_enabled && (
+                      <span className="px-2 py-1 rounded-full text-xs bg-orange-500/20 text-orange-400 border border-orange-500/30">ANP</span>
+                    )}
+                    {formData.agui_enabled && (
+                      <span className="px-2 py-1 rounded-full text-xs bg-green-500/20 text-green-400 border border-green-500/30">AG-UI</span>
+                    )}
+                    {!formData.mcp_compatible && !formData.sandbox_enabled && !formData.acp_enabled && !formData.a2a_enabled && !formData.anp_enabled && !formData.agui_enabled && (
+                      <span className="text-xs text-muted-foreground">No protocols enabled</span>
+                    )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
             {/* External Integrations */}
             <Card className="glass border-white/5">
               <CardHeader>

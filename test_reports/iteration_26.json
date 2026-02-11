@@ -1,0 +1,162 @@
+{
+  "summary": "Completed comprehensive testing of Agent Service Registration API. Fixed 1 bug (AgentBehaviorSignal.GOOD_STANDING -> REGISTRATION). All 40 backend tests passed. Frontend correctly displays Agent-Registered badges and Sandbox Only indicators.",
+  
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  
+  "passed_tests": [
+    "GET /api/agent/services/config - Returns 200 with correct configuration",
+    "GET /api/agent/services/config - Rate limits: 10 reg/hour, 50 reg/day, 20 updates/hour",
+    "GET /api/agent/services/config - Sandbox limits: default=25, max=100",
+    "GET /api/agent/services/config - Required scopes include service:write",
+    "POST /api/agent/register - Agent registration works",
+    "POST /api/apikeys/ - API key creation with service:write scope works",
+    "POST /api/agent/services/register - Returns 401 without API key",
+    "POST /api/agent/services/register - Returns 401 with invalid API key",
+    "POST /api/agent/services/register - Successfully registers sandbox-only service",
+    "POST /api/agent/services/register - Service ID starts with 'asvc_' prefix",
+    "POST /api/agent/services/register - Enforces max sandbox limit of 100",
+    "POST /api/agent/services/register - Works with Bearer token format",
+    "GET /api/agent/services/my - Returns 401 without API key",
+    "GET /api/agent/services/my - Lists agent's registered services",
+    "GET /api/agent/services/my - Includes registered service in listing",
+    "GET /api/agent/services/{id} - Returns 401 without API key",
+    "GET /api/agent/services/{id} - Returns 404 for non-existent service",
+    "GET /api/agent/services/{id} - Returns service details with endpoints",
+    "PUT /api/agent/services/{id} - Returns 401 without API key",
+    "PUT /api/agent/services/{id} - Returns 404 for non-existent service",
+    "PUT /api/agent/services/{id} - Successfully updates service",
+    "PUT /api/agent/services/{id} - Enforces sandbox limit cap on update",
+    "POST /api/agent/services/{id}/request-promotion - Successfully submits promotion request",
+    "POST /api/agent/services/{id}/request-promotion - Returns 400 for duplicate request",
+    "POST /api/agent/services/{id}/request-promotion - Updates service status to pending_review",
+    "GET /api/admin/promotion-requests - Returns 401 without auth",
+    "GET /api/admin/promotion-requests - Returns 403 for non-admin",
+    "GET /api/admin/promotion-requests - Lists pending promotion requests",
+    "GET /api/admin/promotion-requests - Supports status filter",
+    "POST /api/admin/promotion-requests/{id}/review - Approves promotion request",
+    "POST /api/admin/promotion-requests/{id}/review - Sets sandbox_only=false on approval",
+    "GET /api/mcp/tools - Includes registered_by_agent, sandbox_only, promotion_status fields",
+    "DELETE /api/agent/services/{id} - Returns 401 without API key",
+    "DELETE /api/agent/services/{id} - Returns 404 for non-existent service",
+    "DELETE /api/agent/services/{id} - Successfully deletes service",
+    "DELETE /api/agent/services/{id} - Deleted service not in listing",
+    "API key without service:write scope returns 403",
+    "Frontend ToolRegistry - Agent-Registered badges display correctly",
+    "Frontend ToolRegistry - Sandbox Only badges display correctly",
+    "Frontend ToolRegistry - Services show 'by Agent...' for agent-registered services"
+  ],
+  
+  "bugs_fixed": [
+    {
+      "file": "/app/backend/server_monolith.py",
+      "line": 2859,
+      "issue": "AgentBehaviorSignal.GOOD_STANDING does not exist",
+      "fix": "Changed to AgentBehaviorSignal.REGISTRATION",
+      "severity": "CRITICAL - caused 500 error on service registration"
+    }
+  ],
+  
+  "test_report_links": [
+    "/app/backend/tests/test_agent_service_registration.py",
+    "/app/test_reports/pytest/agent_service_registration_results.xml"
+  ],
+  
+  "action_items": [],
+  
+  "critical_code_review_comments": [],
+  
+  "updated_files": [
+    "/app/backend/server_monolith.py - Fixed AgentBehaviorSignal.GOOD_STANDING bug",
+    "/app/backend/tests/test_agent_service_registration.py - Created comprehensive test suite (40 tests)"
+  ],
+  
+  "success_rate": {
+    "backend": "100% - All 40 tests passed",
+    "frontend": "100% - Agent-Registered badges display correctly"
+  },
+  
+  "test_credentials": {
+    "note": "Test data cleaned up after tests"
+  },
+  
+  "seed_data_creation": "Created test agent, API key, and services during testing (cleaned up)",
+  
+  "retest_needed": false,
+  
+  "should_main_agent_self_test": false,
+  
+  "context_for_next_testing_agent": "Agent Service Registration API is fully implemented and working. Key features: 1) Services registered by agents use 'asvc_' prefix, 2) All agent services are sandbox-only until human approval, 3) Rate limits: 10 registrations/hour, 50/day, 20 updates/hour, 4) Max sandbox call limit is 100, 5) Promotion workflow: sandbox_only -> pending_review -> approved/rejected, 6) Admin can approve/reject via /api/admin/promotion-requests/{id}/review, 7) Frontend shows Agent-Registered badge (blue) and Sandbox Only badge (orange)",
+  
+  "mocked_apis": {
+    "has_mocked_apis": true,
+    "mocked_apis_list": ["Payment system is MOCKED - x402 payment verification returns mock success"]
+  },
+  
+  "feature_verification_summary": {
+    "agent_service_config": {
+      "status": "WORKING",
+      "endpoint": "GET /api/agent/services/config",
+      "verified_fields": ["rate_limits", "sandbox_limits", "required_scopes", "supported_protocols"]
+    },
+    "agent_service_registration": {
+      "status": "WORKING",
+      "endpoint": "POST /api/agent/services/register",
+      "verified_fields": ["service_id (asvc_ prefix)", "sandbox_only=true", "promotion_status=sandbox_only", "rate_info"]
+    },
+    "agent_service_listing": {
+      "status": "WORKING",
+      "endpoint": "GET /api/agent/services/my",
+      "verified_fields": ["services array", "total count", "agent_id"]
+    },
+    "agent_service_details": {
+      "status": "WORKING",
+      "endpoint": "GET /api/agent/services/{service_id}",
+      "verified_fields": ["service object", "endpoints (sandbox_execute, update, request_promotion)"]
+    },
+    "agent_service_update": {
+      "status": "WORKING",
+      "endpoint": "PUT /api/agent/services/{service_id}",
+      "verified_fields": ["success", "updated_fields", "rate_info"]
+    },
+    "promotion_request": {
+      "status": "WORKING",
+      "endpoint": "POST /api/agent/services/{service_id}/request-promotion",
+      "verified_fields": ["request_id", "status=pending_review"]
+    },
+    "admin_promotion_review": {
+      "status": "WORKING",
+      "endpoint": "POST /api/admin/promotion-requests/{request_id}/review",
+      "verified_fields": ["decision (approve/reject)", "new_status", "sandbox_only updated"]
+    },
+    "agent_service_deletion": {
+      "status": "WORKING",
+      "endpoint": "DELETE /api/agent/services/{service_id}",
+      "verified_fields": ["success", "service removed from listing"]
+    },
+    "mcp_tools_integration": {
+      "status": "WORKING",
+      "endpoint": "GET /api/mcp/tools",
+      "verified_fields": ["registered_by_agent", "sandbox_only", "promotion_status", "registering_agent_id"]
+    },
+    "frontend_agent_badges": {
+      "status": "WORKING",
+      "component": "ToolRegistry.jsx - AgentRegisteredBadge",
+      "verified": ["Blue 'Agent-Registered' badge displays", "Orange 'Sandbox Only' badge displays", "'by Agent...' text shows for agent services"]
+    }
+  },
+  
+  "rate_limits_verified": {
+    "registrations_per_hour": 10,
+    "registrations_per_day": 50,
+    "updates_per_hour": 20
+  }
+}

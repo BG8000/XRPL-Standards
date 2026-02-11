@@ -377,6 +377,14 @@ export default function RegisterService() {
         // ANP - Agent Network Protocol
         anp_enabled: formData.anp_enabled || false,
         anp_broadcast_events: formData.anp_broadcast_events || [],
+        // AITP - AI Transaction Protocol
+        aitp_enabled: formData.aitp_enabled || false,
+        aitp_endpoint: formData.aitp_endpoint || null,
+        // agents.json Configuration
+        agents_json_enabled: formData.agents_json_enabled || false,
+        agents_json_custom: formData.agents_json_mode === "custom_url" && formData.agents_json_url 
+          ? { url: formData.agents_json_url }
+          : null,
         // AG-UI - Agent-User Interaction Protocol
         agui_enabled: formData.agui_enabled || false,
         agui_endpoint: formData.agui_endpoint || null,

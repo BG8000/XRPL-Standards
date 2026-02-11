@@ -6127,37 +6127,224 @@ async def get_a2a_graph():
 
 # ============ ANP - AGENT NETWORK PROTOCOL ROUTER (Federation-Ready) ============
 
+def generate_anp_global_id(service_id: str) -> str:
+    """Generate a globally unique ANP identifier"""
+    return f"anp://{ANP_NETWORK_ID}/{service_id}"
+
+def create_anp_event_schema(event_type: str, service: dict, event_id: str = None) -> dict:
+    """Create a standardized ANP event schema for federation"""
+    return {
+        "event_id": event_id or f"evt_{uuid.uuid4().hex[:16]}",
+        "event_type": event_type,
+        "source_network": ANP_NETWORK_ID,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "protocol_version": ANP_PROTOCOL_VERSION,
+        "service": {
+            "anp_global_id": service.get("anp_global_id") or generate_anp_global_id(service["service_id"]),
+            "service_id": service["service_id"],
+            "name": service["name"],
+            "description": service["description"],
+            "category": service.get("category", "general"),
+            "provider": service.get("provider_name"),
+            "protocols": {
+                "mcp": service.get("mcp_compatible", False),
+                "x402": service.get("x402_enabled", False),
+                "acp": service.get("acp_enabled", False),
+                "a2a": service.get("a2a_enabled", False),
+                "anp": service.get("anp_enabled", False),
+                "agui": service.get("agui_enabled", False)
+            },
+            "pricing": {
+                "price_per_request": service.get("price_per_request", 0),
+                "currency": "credits"
+            },
+            "sandbox_enabled": service.get("sandbox_enabled", False)
+        }
+    }
+
 @anp_router.get("/config")
 async def get_anp_config():
-    """Get ANP configuration options"""
+    """Get ANP configuration options including federation info"""
     return {
         "protocol": "ANP",
-        "version": "1.0",
+        "version": ANP_PROTOCOL_VERSION,
+        "feed_version": ANP_FEED_VERSION,
+        "network_id": ANP_NETWORK_ID,
         "event_types": ANP_EVENT_TYPES,
         "federation_ready": True,
-        "network_id": "nexus-marketplace-primary",
-        "description": "Agent Network Protocol for network-level discovery and ecosystem broadcasting"
+        "federation_status": "outbound_only",  # MVP: only export, no inbound
+        "global_id_format": "anp://{network_id}/{service_id}",
+        "description": "Agent Network Protocol for network-level discovery and ecosystem broadcasting",
+        "feed_endpoints": {
+            "json": "/api/anp/feed/export",
+            "ndjson": "/api/anp/feed/export?format=ndjson",
+            "events": "/api/anp/feed/events"
+        }
     }
 
 @anp_router.get("/services")
 async def list_anp_services():
-    """List all ANP-enabled (network-ready) services"""
+    """List all ANP-enabled (network-ready) services with global IDs"""
     services = await db.services.find(
         {"status": "active", "anp_enabled": True},
         {"_id": 0}
     ).to_list(1000)
     
     return {
+        "network_id": ANP_NETWORK_ID,
         "services": [{
             "service_id": s["service_id"],
+            "anp_global_id": s.get("anp_global_id") or generate_anp_global_id(s["service_id"]),
             "name": s["name"],
-            "anp_network_id": s.get("anp_network_id"),
+            "description": s.get("description", ""),
+            "category": s.get("category", "general"),
             "anp_broadcast_events": s.get("anp_broadcast_events", []),
-            "anp_last_broadcast": s.get("anp_last_broadcast"),
+            "anp_last_published": s.get("anp_last_published"),
             "anp_discovery_count": s.get("anp_discovery_count", 0),
-            "provider": s.get("provider_name")
+            "provider": s.get("provider_name"),
+            "protocols": {
+                "mcp": s.get("mcp_compatible", False),
+                "acp": s.get("acp_enabled", False),
+                "a2a": s.get("a2a_enabled", False),
+                "anp": True,
+                "agui": s.get("agui_enabled", False)
+            }
         } for s in services],
-        "total": len(services)
+        "total": len(services),
+        "federation_compatible": True
+    }
+
+@anp_router.get("/feed/export")
+async def export_anp_feed(response: Response, format: str = "json"):
+    """
+    Export read-only ANP feed for federation.
+    Supports JSON (default) and NDJSON (JSON Lines) formats.
+    """
+    services = await db.services.find(
+        {"status": "active", "anp_enabled": True},
+        {"_id": 0}
+    ).to_list(1000)
+    
+    # Get feed metadata
+    feed_metadata = await db.anp_feed_metadata.find_one(
+        {"network_id": ANP_NETWORK_ID},
+        {"_id": 0}
+    )
+    
+    if not feed_metadata:
+        # Initialize feed metadata
+        feed_metadata = {
+            "network_id": ANP_NETWORK_ID,
+            "protocol_version": ANP_PROTOCOL_VERSION,
+            "feed_version": ANP_FEED_VERSION,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "last_updated": datetime.now(timezone.utc).isoformat()
+        }
+        await db.anp_feed_metadata.insert_one({**feed_metadata})
+    
+    # Update last_updated
+    now = datetime.now(timezone.utc).isoformat()
+    await db.anp_feed_metadata.update_one(
+        {"network_id": ANP_NETWORK_ID},
+        {"$set": {"last_updated": now, "service_count": len(services)}}
+    )
+    
+    # Build service entries with standardized schema
+    service_entries = []
+    for s in services:
+        entry = {
+            "anp_global_id": s.get("anp_global_id") or generate_anp_global_id(s["service_id"]),
+            "service_id": s["service_id"],
+            "name": s["name"],
+            "description": s.get("description", ""),
+            "category": s.get("category", "general"),
+            "tags": s.get("tags", []),
+            "provider": s.get("provider_name"),
+            "protocols": {
+                "mcp": s.get("mcp_compatible", False),
+                "x402": s.get("x402_enabled", False),
+                "acp": s.get("acp_enabled", False),
+                "a2a": s.get("a2a_enabled", False),
+                "anp": True,
+                "agui": s.get("agui_enabled", False)
+            },
+            "pricing": {
+                "price_per_request": s.get("price_per_request", 0),
+                "currency": "credits"
+            },
+            "sandbox": {
+                "enabled": s.get("sandbox_enabled", False),
+                "call_limit": s.get("sandbox_call_limit", 10) if s.get("sandbox_enabled") else None
+            },
+            "published_at": s.get("anp_last_published") or s.get("created_at"),
+            "updated_at": s.get("created_at")
+        }
+        service_entries.append(entry)
+    
+    # Set caching headers
+    response.headers["Last-Modified"] = now
+    response.headers["ETag"] = f'"{ANP_NETWORK_ID}-{len(services)}-{now}"'
+    response.headers["Cache-Control"] = "public, max-age=60"
+    
+    if format == "ndjson":
+        # JSON Lines format for streaming
+        response.headers["Content-Type"] = "application/x-ndjson"
+        lines = []
+        # First line: metadata
+        lines.append(json.dumps({
+            "type": "metadata",
+            "network_id": ANP_NETWORK_ID,
+            "protocol_version": ANP_PROTOCOL_VERSION,
+            "feed_version": ANP_FEED_VERSION,
+            "service_count": len(service_entries),
+            "generated_at": now,
+            "federation_status": "outbound_only"
+        }))
+        # Service entries
+        for entry in service_entries:
+            lines.append(json.dumps({"type": "service", "data": entry}))
+        return Response(content="\n".join(lines), media_type="application/x-ndjson")
+    else:
+        # Standard JSON format
+        return {
+            "metadata": {
+                "network_id": ANP_NETWORK_ID,
+                "protocol_version": ANP_PROTOCOL_VERSION,
+                "feed_version": ANP_FEED_VERSION,
+                "service_count": len(service_entries),
+                "generated_at": now,
+                "federation_status": "outbound_only"
+            },
+            "services": service_entries
+        }
+
+@anp_router.get("/feed/events")
+async def get_anp_events(
+    limit: int = 50, 
+    event_type: Optional[str] = None,
+    since: Optional[str] = None
+):
+    """
+    Get ANP event stream (service announcements, updates, deprecations).
+    Standardized schema for future federation.
+    """
+    query = {}
+    if event_type:
+        query["event_type"] = event_type
+    if since:
+        query["timestamp"] = {"$gt": since}
+    
+    events = await db.anp_events.find(
+        query,
+        {"_id": 0}
+    ).sort("timestamp", -1).limit(limit).to_list(limit)
+    
+    return {
+        "network_id": ANP_NETWORK_ID,
+        "protocol_version": ANP_PROTOCOL_VERSION,
+        "events": events,
+        "total": len(events),
+        "federation_compatible": True
     }
 
 @anp_router.post("/broadcast")
@@ -6167,7 +6354,155 @@ async def anp_broadcast(request: Request):
     body = await request.json()
     
     service_id = body.get("service_id")
-    event_type = body.get("event_type")  # availability, update, deprecation
+    event_type = body.get("event_type")  # service.published, service.updated, service.deprecated
+    event_data = body.get("data", {})
+    
+    if not service_id or not event_type:
+        raise HTTPException(status_code=400, detail="service_id and event_type are required")
+    
+    if event_type not in ANP_EVENT_TYPES:
+        raise HTTPException(status_code=400, detail=f"Invalid event_type. Supported: {ANP_EVENT_TYPES}")
+    
+    service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    
+    if service.get("provider_id") != user.user_id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    if not service.get("anp_enabled"):
+        raise HTTPException(status_code=400, detail="Service does not support ANP")
+    
+    now = datetime.now(timezone.utc).isoformat()
+    
+    # Create standardized broadcast event
+    anp_event = create_anp_event_schema(event_type, service)
+    anp_event["additional_data"] = event_data
+    
+    await db.anp_events.insert_one(anp_event)
+    
+    # Also store in legacy broadcasts collection for compatibility
+    await db.anp_broadcasts.insert_one({
+        **anp_event,
+        "legacy_format": True
+    })
+    
+    # Update service last broadcast
+    await db.services.update_one(
+        {"service_id": service_id},
+        {"$set": {"anp_last_broadcast": now}}
+    )
+    
+    return {
+        "success": True,
+        "event_id": anp_event["event_id"],
+        "event_type": event_type,
+        "anp_global_id": anp_event["service"]["anp_global_id"],
+        "timestamp": now,
+        "federation_ready": True
+    }
+
+@anp_router.get("/feed")
+async def get_anp_feed(limit: int = 50, event_type: Optional[str] = None):
+    """Get the network event feed for agent discovery (legacy endpoint)"""
+    query = {}
+    if event_type:
+        query["event_type"] = event_type
+    
+    events = await db.anp_broadcasts.find(
+        query,
+        {"_id": 0}
+    ).sort("timestamp", -1).limit(limit).to_list(limit)
+    
+    return {
+        "events": events,
+        "total": len(events),
+        "network_id": ANP_NETWORK_ID
+    }
+
+@anp_router.get("/discover")
+async def anp_discover(agent_id: Optional[str] = None):
+    """Agent network discovery endpoint - returns all network-ready services with global IDs"""
+    services = await db.services.find(
+        {"status": "active", "anp_enabled": True},
+        {"_id": 0}
+    ).to_list(1000)
+    
+    # Increment discovery count for each service
+    for service in services:
+        await db.services.update_one(
+            {"service_id": service["service_id"]},
+            {"$inc": {"anp_discovery_count": 1}}
+        )
+    
+    # Log discovery event
+    if agent_id:
+        await db.anp_discoveries.insert_one({
+            "discovery_id": f"anp_disc_{uuid.uuid4().hex[:12]}",
+            "agent_id": agent_id,
+            "network_id": ANP_NETWORK_ID,
+            "services_discovered": len(services),
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        })
+    
+    return {
+        "network_id": ANP_NETWORK_ID,
+        "protocol_version": ANP_PROTOCOL_VERSION,
+        "services": [{
+            "service_id": s["service_id"],
+            "anp_global_id": s.get("anp_global_id") or generate_anp_global_id(s["service_id"]),
+            "name": s["name"],
+            "description": s["description"],
+            "protocols": {
+                "mcp": s.get("mcp_compatible", False),
+                "x402": s.get("x402_enabled", False),
+                "acp": s.get("acp_enabled", False),
+                "a2a": s.get("a2a_enabled", False),
+                "anp": True,
+                "agui": s.get("agui_enabled", False)
+            },
+            "price_per_request": s.get("price_per_request", 0),
+            "sandbox_enabled": s.get("sandbox_enabled", False),
+            "provider": s.get("provider_name")
+        } for s in services],
+        "total": len(services),
+        "federation_compatible": True,
+        "federation_status": "outbound_only"
+    }
+
+@anp_router.get("/network/info")
+async def get_network_info():
+    """Get network information for federation discovery"""
+    service_count = await db.services.count_documents({"status": "active", "anp_enabled": True})
+    event_count = await db.anp_events.count_documents({})
+    
+    feed_metadata = await db.anp_feed_metadata.find_one(
+        {"network_id": ANP_NETWORK_ID},
+        {"_id": 0}
+    )
+    
+    return {
+        "network_id": ANP_NETWORK_ID,
+        "protocol_version": ANP_PROTOCOL_VERSION,
+        "feed_version": ANP_FEED_VERSION,
+        "federation_status": "outbound_only",
+        "capabilities": {
+            "export_feed": True,
+            "export_events": True,
+            "inbound_federation": False,  # Deferred for MVP
+            "cross_network_discovery": False  # Deferred for MVP
+        },
+        "statistics": {
+            "service_count": service_count,
+            "event_count": event_count,
+            "last_updated": feed_metadata.get("last_updated") if feed_metadata else None
+        },
+        "feed_endpoints": {
+            "json": "/api/anp/feed/export",
+            "ndjson": "/api/anp/feed/export?format=ndjson",
+            "events": "/api/anp/feed/events"
+        }
+    }
     event_data = body.get("data", {})
     
     if not service_id or not event_type:

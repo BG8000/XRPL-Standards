@@ -17,7 +17,8 @@ import {
   TrendingUp,
   Flame,
   Sparkles,
-  ArrowUpRight
+  ArrowUpRight,
+  Bot
 } from "lucide-react";
 import { toast } from "sonner";
 import { IntegrationBadges } from "../components/IntegrationBadges";

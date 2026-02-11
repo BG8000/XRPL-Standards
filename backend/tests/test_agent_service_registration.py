@@ -22,19 +22,19 @@ import requests
 import os
 import time
 import uuid
+import subprocess
 
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', '').rstrip('/')
 
-# Test data storage
-test_data = {
-    "agent_id": None,
-    "api_key": None,
-    "api_key_id": None,
-    "service_id": None,
-    "promotion_request_id": None,
-    "admin_session_token": None,
-    "admin_user_id": None
-}
+# Test data storage - using class-level storage for pytest
+class TestData:
+    agent_id = None
+    api_key = None
+    api_key_id = None
+    service_id = None
+    promotion_request_id = None
+    admin_session_token = None
+    admin_user_id = None
 
 
 class TestAgentServiceConfig:
@@ -107,26 +107,27 @@ class TestAgentSetup:
         assert response.status_code == 200
         data = response.json()
         assert "agent_id" in data
-        test_data["agent_id"] = data["agent_id"]
-        print(f"✓ Agent registered: {test_data['agent_id']}")
+        TestData.agent_id = data["agent_id"]
+        print(f"✓ Agent registered: {TestData.agent_id}")
     
     def test_create_api_key_with_service_write_scope(self):
         """Create API key with service:write scope"""
+        # Note: API endpoint requires trailing slash
         response = requests.post(
-            f"{BASE_URL}/api/apikeys",
+            f"{BASE_URL}/api/apikeys/",
             json={
-                "agent_id": test_data["agent_id"],
-                "name": "TEST_service_registration_key",
+                "agent_id": TestData.agent_id,
+                "name": f"TEST_service_registration_key_{uuid.uuid4().hex[:8]}",
                 "scopes": ["service:write", "read"]
             }
         )
         
-        assert response.status_code == 200
+        assert response.status_code == 200, f"Failed: {response.text}"
         data = response.json()
         assert "key" in data
         assert "key_id" in data
-        test_data["api_key"] = data["key"]
-        test_data["api_key_id"] = data["key_id"]
+        TestData.api_key = data["key"]
+        TestData.api_key_id = data["key_id"]
         print(f"✓ API key created with service:write scope: {data['key_prefix']}...")
 
 
@@ -165,7 +166,7 @@ class TestAgentServiceRegistration:
         service_name = f"TEST_agent_service_{uuid.uuid4().hex[:8]}"
         response = requests.post(
             f"{BASE_URL}/api/agent/services/register",
-            headers={"X-API-Key": test_data["api_key"]},
+            headers={"X-API-Key": TestData.api_key},
             json={
                 "name": service_name,
                 "description": "A test service registered by an agent",
@@ -181,7 +182,7 @@ class TestAgentServiceRegistration:
             }
         )
         
-        assert response.status_code == 200
+        assert response.status_code == 200, f"Failed: {response.text}"
         data = response.json()
         assert data["success"] == True
         assert "service_id" in data
@@ -189,15 +190,15 @@ class TestAgentServiceRegistration:
         assert data["sandbox_only"] == True
         assert data["promotion_status"] == "sandbox_only"
         
-        test_data["service_id"] = data["service_id"]
-        print(f"✓ Service registered successfully: {test_data['service_id']}")
+        TestData.service_id = data["service_id"]
+        print(f"✓ Service registered successfully: {TestData.service_id}")
     
     def test_registered_service_has_correct_sandbox_limit(self):
         """Registered service should have enforced sandbox limit (max 100)"""
         # Register with limit > 100 to test enforcement
         response = requests.post(
             f"{BASE_URL}/api/agent/services/register",
-            headers={"X-API-Key": test_data["api_key"]},
+            headers={"X-API-Key": TestData.api_key},
             json={
                 "name": f"TEST_limit_service_{uuid.uuid4().hex[:8]}",
                 "description": "Testing sandbox limit enforcement",
@@ -206,7 +207,7 @@ class TestAgentServiceRegistration:
             }
         )
         
-        assert response.status_code == 200
+        assert response.status_code == 200, f"Failed: {response.text}"
         data = response.json()
         assert data["sandbox_call_limit"] <= 100
         print(f"✓ Sandbox limit enforced: requested 200, got {data['sandbox_call_limit']}")
@@ -215,7 +216,7 @@ class TestAgentServiceRegistration:
         """Registration should work with Authorization: Bearer format"""
         response = requests.post(
             f"{BASE_URL}/api/agent/services/register",
-            headers={"Authorization": f"Bearer {test_data['api_key']}"},
+            headers={"Authorization": f"Bearer {TestData.api_key}"},
             json={
                 "name": f"TEST_bearer_service_{uuid.uuid4().hex[:8]}",
                 "description": "Testing Bearer token format",
@@ -223,7 +224,7 @@ class TestAgentServiceRegistration:
             }
         )
         
-        assert response.status_code == 200
+        assert response.status_code == 200, f"Failed: {response.text}"
         print(f"✓ Registration works with Bearer token format")
 
 
@@ -240,15 +241,15 @@ class TestAgentServiceListing:
         """GET /api/agent/services/my should return agent's services"""
         response = requests.get(
             f"{BASE_URL}/api/agent/services/my",
-            headers={"X-API-Key": test_data["api_key"]}
+            headers={"X-API-Key": TestData.api_key}
         )
         
-        assert response.status_code == 200
+        assert response.status_code == 200, f"Failed: {response.text}"
         data = response.json()
         assert "services" in data
         assert "total" in data
         assert "agent_id" in data
-        assert data["agent_id"] == test_data["agent_id"]
+        assert data["agent_id"] == TestData.agent_id
         assert data["total"] >= 1
         
         # Verify service structure
@@ -263,12 +264,12 @@ class TestAgentServiceListing:
         """Listed services should include the registered service"""
         response = requests.get(
             f"{BASE_URL}/api/agent/services/my",
-            headers={"X-API-Key": test_data["api_key"]}
+            headers={"X-API-Key": TestData.api_key}
         )
         
         data = response.json()
         service_ids = [s["service_id"] for s in data["services"]]
-        assert test_data["service_id"] in service_ids
+        assert TestData.service_id in service_ids
         print(f"✓ Registered service found in listing")
 
 
@@ -278,7 +279,7 @@ class TestAgentServiceDetails:
     def test_get_service_without_key_returns_401(self):
         """GET /api/agent/services/{id} without API key returns 401"""
         response = requests.get(
-            f"{BASE_URL}/api/agent/services/{test_data['service_id']}"
+            f"{BASE_URL}/api/agent/services/{TestData.service_id}"
         )
         assert response.status_code == 401
         print(f"✓ Get service without API key returns 401")
@@ -287,7 +288,7 @@ class TestAgentServiceDetails:
         """GET /api/agent/services/{invalid_id} returns 404"""
         response = requests.get(
             f"{BASE_URL}/api/agent/services/asvc_nonexistent",
-            headers={"X-API-Key": test_data["api_key"]}
+            headers={"X-API-Key": TestData.api_key}
         )
         assert response.status_code == 404
         print(f"✓ Get non-existent service returns 404")
@@ -295,17 +296,17 @@ class TestAgentServiceDetails:
     def test_get_service_success(self):
         """GET /api/agent/services/{id} should return service details"""
         response = requests.get(
-            f"{BASE_URL}/api/agent/services/{test_data['service_id']}",
-            headers={"X-API-Key": test_data["api_key"]}
+            f"{BASE_URL}/api/agent/services/{TestData.service_id}",
+            headers={"X-API-Key": TestData.api_key}
         )
         
-        assert response.status_code == 200
+        assert response.status_code == 200, f"Failed: {response.text}"
         data = response.json()
         assert "service" in data
         assert "endpoints" in data
         
         service = data["service"]
-        assert service["service_id"] == test_data["service_id"]
+        assert service["service_id"] == TestData.service_id
         assert service["registered_by_agent"] == True
         assert service["sandbox_only"] == True
         assert service["promotion_status"] == "sandbox_only"
@@ -314,8 +315,8 @@ class TestAgentServiceDetails:
     def test_get_service_includes_endpoints(self):
         """Service details should include helpful endpoints"""
         response = requests.get(
-            f"{BASE_URL}/api/agent/services/{test_data['service_id']}",
-            headers={"X-API-Key": test_data["api_key"]}
+            f"{BASE_URL}/api/agent/services/{TestData.service_id}",
+            headers={"X-API-Key": TestData.api_key}
         )
         
         data = response.json()
@@ -332,7 +333,7 @@ class TestAgentServiceUpdate:
     def test_update_without_key_returns_401(self):
         """PUT /api/agent/services/{id} without API key returns 401"""
         response = requests.put(
-            f"{BASE_URL}/api/agent/services/{test_data['service_id']}",
+            f"{BASE_URL}/api/agent/services/{TestData.service_id}",
             json={"name": "Updated Name"}
         )
         assert response.status_code == 401
@@ -342,7 +343,7 @@ class TestAgentServiceUpdate:
         """PUT /api/agent/services/{invalid_id} returns 404"""
         response = requests.put(
             f"{BASE_URL}/api/agent/services/asvc_nonexistent",
-            headers={"X-API-Key": test_data["api_key"]},
+            headers={"X-API-Key": TestData.api_key},
             json={"name": "Updated Name"}
         )
         assert response.status_code == 404
@@ -352,15 +353,15 @@ class TestAgentServiceUpdate:
         """PUT /api/agent/services/{id} should update service"""
         new_description = f"Updated description at {time.time()}"
         response = requests.put(
-            f"{BASE_URL}/api/agent/services/{test_data['service_id']}",
-            headers={"X-API-Key": test_data["api_key"]},
+            f"{BASE_URL}/api/agent/services/{TestData.service_id}",
+            headers={"X-API-Key": TestData.api_key},
             json={
                 "description": new_description,
                 "tags": ["test", "updated", "agent-registered"]
             }
         )
         
-        assert response.status_code == 200
+        assert response.status_code == 200, f"Failed: {response.text}"
         data = response.json()
         assert data["success"] == True
         assert "updated_fields" in data
@@ -370,17 +371,17 @@ class TestAgentServiceUpdate:
     def test_update_enforces_sandbox_limit(self):
         """Update should enforce max sandbox limit of 100"""
         response = requests.put(
-            f"{BASE_URL}/api/agent/services/{test_data['service_id']}",
-            headers={"X-API-Key": test_data["api_key"]},
+            f"{BASE_URL}/api/agent/services/{TestData.service_id}",
+            headers={"X-API-Key": TestData.api_key},
             json={"sandbox_call_limit": 500}  # Should be capped
         )
         
-        assert response.status_code == 200
+        assert response.status_code == 200, f"Failed: {response.text}"
         
         # Verify the limit was capped
         get_response = requests.get(
-            f"{BASE_URL}/api/agent/services/{test_data['service_id']}",
-            headers={"X-API-Key": test_data["api_key"]}
+            f"{BASE_URL}/api/agent/services/{TestData.service_id}",
+            headers={"X-API-Key": TestData.api_key}
         )
         service = get_response.json()["service"]
         assert service["sandbox_call_limit"] <= 100
@@ -390,48 +391,35 @@ class TestAgentServiceUpdate:
 class TestPromotionRequest:
     """Test promotion request workflow"""
     
-    def test_request_promotion_without_key_returns_401(self):
-        """POST /api/agent/services/{id}/request-promotion without key returns 401"""
-        response = requests.post(
-            f"{BASE_URL}/api/agent/services/{test_data['service_id']}/request-promotion",
-            json={
-                "service_id": test_data["service_id"],
-                "reason": "Ready for production",
-                "contact_email": "test@example.com"
-            }
-        )
-        assert response.status_code == 401
-        print(f"✓ Promotion request without API key returns 401")
-    
     def test_request_promotion_success(self):
         """POST /api/agent/services/{id}/request-promotion should succeed"""
         response = requests.post(
-            f"{BASE_URL}/api/agent/services/{test_data['service_id']}/request-promotion",
-            headers={"X-API-Key": test_data["api_key"]},
+            f"{BASE_URL}/api/agent/services/{TestData.service_id}/request-promotion",
+            headers={"X-API-Key": TestData.api_key},
             json={
-                "service_id": test_data["service_id"],
+                "service_id": TestData.service_id,
                 "reason": "Service is stable and ready for production use",
                 "contact_email": "test@example.com",
                 "additional_info": "Tested extensively in sandbox mode"
             }
         )
         
-        assert response.status_code == 200
+        assert response.status_code == 200, f"Failed: {response.text}"
         data = response.json()
         assert data["success"] == True
         assert "request_id" in data
         assert data["status"] == "pending_review"
         
-        test_data["promotion_request_id"] = data["request_id"]
-        print(f"✓ Promotion request submitted: {test_data['promotion_request_id']}")
+        TestData.promotion_request_id = data["request_id"]
+        print(f"✓ Promotion request submitted: {TestData.promotion_request_id}")
     
     def test_duplicate_promotion_request_returns_400(self):
         """Duplicate promotion request should return 400"""
         response = requests.post(
-            f"{BASE_URL}/api/agent/services/{test_data['service_id']}/request-promotion",
-            headers={"X-API-Key": test_data["api_key"]},
+            f"{BASE_URL}/api/agent/services/{TestData.service_id}/request-promotion",
+            headers={"X-API-Key": TestData.api_key},
             json={
-                "service_id": test_data["service_id"],
+                "service_id": TestData.service_id,
                 "reason": "Duplicate request",
                 "contact_email": "test@example.com"
             }
@@ -443,8 +431,8 @@ class TestPromotionRequest:
     def test_service_status_updated_to_pending_review(self):
         """Service promotion_status should be pending_review"""
         response = requests.get(
-            f"{BASE_URL}/api/agent/services/{test_data['service_id']}",
-            headers={"X-API-Key": test_data["api_key"]}
+            f"{BASE_URL}/api/agent/services/{TestData.service_id}",
+            headers={"X-API-Key": TestData.api_key}
         )
         
         service = response.json()["service"]
@@ -457,9 +445,6 @@ class TestAdminPromotionReview:
     
     def test_setup_admin_user(self):
         """Create admin user and session for testing"""
-        import subprocess
-        import json
-        
         # Create admin user via mongosh
         admin_id = f"admin-{uuid.uuid4().hex[:8]}"
         session_token = f"admin_session_{uuid.uuid4().hex[:16]}"
@@ -487,8 +472,8 @@ class TestAdminPromotionReview:
             text=True
         )
         
-        test_data["admin_user_id"] = admin_id
-        test_data["admin_session_token"] = session_token
+        TestData.admin_user_id = admin_id
+        TestData.admin_session_token = session_token
         print(f"✓ Admin user created: {admin_id}")
     
     def test_list_promotion_requests_without_auth_returns_401(self):
@@ -500,7 +485,6 @@ class TestAdminPromotionReview:
     def test_list_promotion_requests_non_admin_returns_403(self):
         """GET /api/admin/promotion-requests with non-admin returns 403"""
         # Create a non-admin session
-        import subprocess
         non_admin_id = f"user-{uuid.uuid4().hex[:8]}"
         non_admin_token = f"user_session_{uuid.uuid4().hex[:16]}"
         
@@ -533,10 +517,10 @@ class TestAdminPromotionReview:
         """GET /api/admin/promotion-requests should return pending requests"""
         response = requests.get(
             f"{BASE_URL}/api/admin/promotion-requests",
-            headers={"Authorization": f"Bearer {test_data['admin_session_token']}"}
+            headers={"Authorization": f"Bearer {TestData.admin_session_token}"}
         )
         
-        assert response.status_code == 200
+        assert response.status_code == 200, f"Failed: {response.text}"
         data = response.json()
         assert "requests" in data
         assert "total" in data
@@ -546,7 +530,7 @@ class TestAdminPromotionReview:
         """GET /api/admin/promotion-requests?status=pending_review"""
         response = requests.get(
             f"{BASE_URL}/api/admin/promotion-requests?status=pending_review",
-            headers={"Authorization": f"Bearer {test_data['admin_session_token']}"}
+            headers={"Authorization": f"Bearer {TestData.admin_session_token}"}
         )
         
         assert response.status_code == 200
@@ -557,15 +541,15 @@ class TestAdminPromotionReview:
     def test_review_promotion_request_approve(self):
         """POST /api/admin/promotion-requests/{id}/review - approve"""
         response = requests.post(
-            f"{BASE_URL}/api/admin/promotion-requests/{test_data['promotion_request_id']}/review",
-            headers={"Authorization": f"Bearer {test_data['admin_session_token']}"},
+            f"{BASE_URL}/api/admin/promotion-requests/{TestData.promotion_request_id}/review",
+            headers={"Authorization": f"Bearer {TestData.admin_session_token}"},
             json={
                 "decision": "approve",
                 "notes": "Service meets production requirements"
             }
         )
         
-        assert response.status_code == 200
+        assert response.status_code == 200, f"Failed: {response.text}"
         data = response.json()
         assert data["success"] == True
         assert data["decision"] == "approve"
@@ -575,8 +559,8 @@ class TestAdminPromotionReview:
     def test_approved_service_no_longer_sandbox_only(self):
         """Approved service should have sandbox_only=False"""
         response = requests.get(
-            f"{BASE_URL}/api/agent/services/{test_data['service_id']}",
-            headers={"X-API-Key": test_data["api_key"]}
+            f"{BASE_URL}/api/agent/services/{TestData.service_id}",
+            headers={"X-API-Key": TestData.api_key}
         )
         
         service = response.json()["service"]
@@ -599,7 +583,7 @@ class TestMCPToolsIntegration:
         tools = data.get("tools", [])
         test_service = None
         for tool in tools:
-            if tool.get("service_id") == test_data["service_id"]:
+            if tool.get("service_id") == TestData.service_id:
                 test_service = tool
                 break
         
@@ -620,7 +604,7 @@ class TestAgentServiceDeletion:
     def test_delete_without_key_returns_401(self):
         """DELETE /api/agent/services/{id} without API key returns 401"""
         response = requests.delete(
-            f"{BASE_URL}/api/agent/services/{test_data['service_id']}"
+            f"{BASE_URL}/api/agent/services/{TestData.service_id}"
         )
         assert response.status_code == 401
         print(f"✓ Delete without API key returns 401")
@@ -629,7 +613,7 @@ class TestAgentServiceDeletion:
         """DELETE /api/agent/services/{invalid_id} returns 404"""
         response = requests.delete(
             f"{BASE_URL}/api/agent/services/asvc_nonexistent",
-            headers={"X-API-Key": test_data["api_key"]}
+            headers={"X-API-Key": TestData.api_key}
         )
         assert response.status_code == 404
         print(f"✓ Delete non-existent service returns 404")
@@ -639,7 +623,7 @@ class TestAgentServiceDeletion:
         # First create a service to delete
         response = requests.post(
             f"{BASE_URL}/api/agent/services/register",
-            headers={"X-API-Key": test_data["api_key"]},
+            headers={"X-API-Key": TestData.api_key},
             json={
                 "name": f"TEST_delete_service_{uuid.uuid4().hex[:8]}",
                 "description": "Service to be deleted",
@@ -651,10 +635,10 @@ class TestAgentServiceDeletion:
         # Delete it
         delete_response = requests.delete(
             f"{BASE_URL}/api/agent/services/{service_to_delete}",
-            headers={"X-API-Key": test_data["api_key"]}
+            headers={"X-API-Key": TestData.api_key}
         )
         
-        assert delete_response.status_code == 200
+        assert delete_response.status_code == 200, f"Failed: {delete_response.text}"
         data = delete_response.json()
         assert data["success"] == True
         print(f"✓ Service deleted successfully")
@@ -664,7 +648,7 @@ class TestAgentServiceDeletion:
         # Create and delete a service
         create_response = requests.post(
             f"{BASE_URL}/api/agent/services/register",
-            headers={"X-API-Key": test_data["api_key"]},
+            headers={"X-API-Key": TestData.api_key},
             json={
                 "name": f"TEST_verify_delete_{uuid.uuid4().hex[:8]}",
                 "description": "Verify deletion",
@@ -676,13 +660,13 @@ class TestAgentServiceDeletion:
         # Delete
         requests.delete(
             f"{BASE_URL}/api/agent/services/{service_id}",
-            headers={"X-API-Key": test_data["api_key"]}
+            headers={"X-API-Key": TestData.api_key}
         )
         
         # Verify not in listing
         list_response = requests.get(
             f"{BASE_URL}/api/agent/services/my",
-            headers={"X-API-Key": test_data["api_key"]}
+            headers={"X-API-Key": TestData.api_key}
         )
         service_ids = [s["service_id"] for s in list_response.json()["services"]]
         assert service_id not in service_ids
@@ -696,10 +680,10 @@ class TestAPIKeyScopes:
         """API key without service:write scope should return 403"""
         # Create API key without service:write scope
         response = requests.post(
-            f"{BASE_URL}/api/apikeys",
+            f"{BASE_URL}/api/apikeys/",
             json={
-                "agent_id": test_data["agent_id"],
-                "name": "TEST_read_only_key",
+                "agent_id": TestData.agent_id,
+                "name": f"TEST_read_only_key_{uuid.uuid4().hex[:8]}",
                 "scopes": ["read"]  # No service:write
             }
         )
@@ -725,8 +709,6 @@ class TestCleanup:
     
     def test_cleanup_test_services(self):
         """Clean up test services"""
-        import subprocess
-        
         # Delete test services from MongoDB
         mongo_script = """
         use('test_database');

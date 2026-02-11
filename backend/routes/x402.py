@@ -193,7 +193,8 @@ async def get_x402_trending():
                 "name": t.get("service_name", t["_id"]),
                 "transactions_24h": t["transactions_24h"],
                 "volume_24h": round(t["volume_24h"], 2),
-                "unique_agents": len(t.get("unique_agents", []))
+                "unique_agents": len(t.get("unique_agents", [])),
+                "x402scan_url": f"https://x402scan.com/service/{t['_id']}"
             }
             for idx, t in enumerate(trending)
         ],

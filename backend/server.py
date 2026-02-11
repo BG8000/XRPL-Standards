@@ -5408,6 +5408,751 @@ async def get_sandbox_stats(service_id: str, request: Request):
         }
     }
 
+# ============ ACP - AGENT COMMUNICATION PROTOCOL ROUTER ============
+
+@acp_router.get("/config")
+async def get_acp_config():
+    """Get ACP configuration options"""
+    return {
+        "protocol": "ACP",
+        "version": "1.0",
+        "capabilities": ACP_CAPABILITIES,
+        "default_timeout": ACP_DEFAULT_TIMEOUT,
+        "description": "Agent Communication Protocol for standardized messaging between agents and services"
+    }
+
+@acp_router.get("/services")
+async def list_acp_services():
+    """List all ACP-enabled services"""
+    services = await db.services.find(
+        {"status": "active", "acp_enabled": True},
+        {"_id": 0}
+    ).to_list(1000)
+    
+    return {
+        "services": [{
+            "service_id": s["service_id"],
+            "name": s["name"],
+            "acp_endpoint": s.get("acp_endpoint"),
+            "acp_capabilities": s.get("acp_capabilities", []),
+            "acp_version": s.get("acp_version", "1.0"),
+            "acp_health_status": s.get("acp_health_status", "unknown"),
+            "acp_message_count": s.get("acp_message_count", 0),
+            "provider": s.get("provider_name")
+        } for s in services],
+        "total": len(services)
+    }
+
+@acp_router.post("/message/{service_id}")
+async def send_acp_message(service_id: str, request: Request):
+    """Send an ACP message to a service (health check, validation, etc.)"""
+    body = await request.json()
+    
+    message_type = body.get("type", "ping")  # ping, health, validate, describe, negotiate
+    agent_id = body.get("agent_id")
+    payload = body.get("payload", {})
+    sandbox_mode = body.get("sandbox_mode", False)
+    
+    if not agent_id:
+        raise HTTPException(status_code=400, detail="agent_id is required")
+    
+    if message_type not in ACP_CAPABILITIES:
+        raise HTTPException(status_code=400, detail=f"Invalid message type. Supported: {ACP_CAPABILITIES}")
+    
+    # Verify agent exists
+    agent = await db.agent_balances.find_one({"agent_id": agent_id})
+    if not agent:
+        raise HTTPException(status_code=404, detail="Agent not found")
+    
+    # Get service
+    service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    
+    if not service.get("acp_enabled"):
+        raise HTTPException(status_code=400, detail="Service does not support ACP")
+    
+    acp_endpoint = service.get("acp_endpoint")
+    now = datetime.now(timezone.utc).isoformat()
+    
+    # Check sandbox limits if in sandbox mode
+    if sandbox_mode and service.get("sandbox_enabled"):
+        usage = await db.sandbox_usage.find_one({"service_id": service_id, "agent_id": agent_id})
+        calls_used = usage.get("calls_used", 0) if usage else 0
+        if calls_used >= service.get("sandbox_call_limit", 10):
+            return {
+                "success": False,
+                "error": "sandbox_exhausted",
+                "message": "Sandbox limit reached for ACP messages"
+            }
+    
+    # Try to call the real ACP endpoint if available
+    acp_response = None
+    success = False
+    
+    if acp_endpoint and not sandbox_mode:
+        try:
+            async with httpx.AsyncClient(timeout=ACP_DEFAULT_TIMEOUT) as client:
+                response = await client.post(
+                    acp_endpoint,
+                    json={
+                        "type": message_type,
+                        "agent_id": agent_id,
+                        "payload": payload,
+                        "timestamp": now
+                    }
+                )
+                if response.status_code == 200:
+                    acp_response = response.json()
+                    success = True
+                else:
+                    acp_response = {"error": f"Service returned {response.status_code}"}
+        except Exception as e:
+            acp_response = {"error": str(e)}
+    else:
+        # Mock response for sandbox mode or missing endpoint
+        if message_type == "ping":
+            acp_response = {"pong": True, "timestamp": now}
+        elif message_type == "health":
+            acp_response = {"status": "healthy", "uptime": "99.9%", "timestamp": now}
+        elif message_type == "describe":
+            acp_response = {
+                "name": service["name"],
+                "description": service["description"],
+                "capabilities": service.get("acp_capabilities", []),
+                "input_schema": service.get("input_schema", {})
+            }
+        elif message_type == "validate":
+            acp_response = {"valid": True, "schema_version": "1.0"}
+        elif message_type == "negotiate":
+            acp_response = {"accepted": True, "protocol_version": "1.0"}
+        success = True
+    
+    # Log ACP interaction
+    await db.acp_logs.insert_one({
+        "log_id": f"acp_{uuid.uuid4().hex[:12]}",
+        "service_id": service_id,
+        "agent_id": agent_id,
+        "message_type": message_type,
+        "payload": payload,
+        "response": acp_response,
+        "success": success,
+        "sandbox_mode": sandbox_mode,
+        "timestamp": now
+    })
+    
+    # Update service ACP stats
+    update_fields = {"$inc": {"acp_message_count": 1}}
+    if success:
+        update_fields["$inc"]["acp_success_count"] = 1
+    if message_type == "health":
+        update_fields["$set"] = {
+            "acp_last_health_check": now,
+            "acp_health_status": "healthy" if success else "unhealthy"
+        }
+    await db.services.update_one({"service_id": service_id}, update_fields)
+    
+    # Update sandbox usage if in sandbox mode
+    if sandbox_mode and service.get("sandbox_enabled"):
+        await db.sandbox_usage.update_one(
+            {"service_id": service_id, "agent_id": agent_id},
+            {"$inc": {"calls_used": 1}, "$set": {"last_used": now}},
+            upsert=True
+        )
+    
+    return {
+        "success": success,
+        "message_type": message_type,
+        "response": acp_response,
+        "sandbox_mode": sandbox_mode,
+        "timestamp": now
+    }
+
+@acp_router.get("/health/{service_id}")
+async def check_acp_health(service_id: str):
+    """Quick health check for an ACP-enabled service"""
+    service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    
+    if not service.get("acp_enabled"):
+        raise HTTPException(status_code=400, detail="Service does not support ACP")
+    
+    return {
+        "service_id": service_id,
+        "name": service["name"],
+        "acp_health_status": service.get("acp_health_status", "unknown"),
+        "acp_last_health_check": service.get("acp_last_health_check"),
+        "acp_message_count": service.get("acp_message_count", 0),
+        "acp_success_rate": round(
+            (service.get("acp_success_count", 0) / max(service.get("acp_message_count", 1), 1)) * 100, 2
+        )
+    }
+
+@acp_router.get("/stats/{service_id}")
+async def get_acp_stats(service_id: str, request: Request):
+    """Get ACP statistics for a service (provider only)"""
+    user = await require_auth(request)
+    
+    service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    
+    if service.get("provider_id") != user.user_id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    # Get recent ACP logs
+    recent_logs = await db.acp_logs.find(
+        {"service_id": service_id},
+        {"_id": 0}
+    ).sort("timestamp", -1).limit(50).to_list(50)
+    
+    # Aggregate by message type
+    message_types = {}
+    for log in recent_logs:
+        msg_type = log.get("message_type", "unknown")
+        if msg_type not in message_types:
+            message_types[msg_type] = {"count": 0, "success": 0}
+        message_types[msg_type]["count"] += 1
+        if log.get("success"):
+            message_types[msg_type]["success"] += 1
+    
+    return {
+        "service_id": service_id,
+        "acp_enabled": service.get("acp_enabled", False),
+        "acp_endpoint": service.get("acp_endpoint"),
+        "acp_capabilities": service.get("acp_capabilities", []),
+        "stats": {
+            "total_messages": service.get("acp_message_count", 0),
+            "success_count": service.get("acp_success_count", 0),
+            "health_status": service.get("acp_health_status", "unknown"),
+            "last_health_check": service.get("acp_last_health_check"),
+            "message_types": message_types
+        },
+        "recent_logs": recent_logs[:10]
+    }
+
+# ============ A2A - AGENT-TO-AGENT PROTOCOL ROUTER ============
+
+@a2a_router.get("/config")
+async def get_a2a_config():
+    """Get A2A configuration options"""
+    return {
+        "protocol": "A2A",
+        "version": "1.0",
+        "max_chain_depth": A2A_MAX_CHAIN_DEPTH,
+        "callable_by_options": A2A_CALLABLE_BY_OPTIONS,
+        "description": "Agent-to-Agent Protocol for autonomous agent collaboration and task delegation"
+    }
+
+@a2a_router.get("/services")
+async def list_a2a_services():
+    """List all A2A-enabled services"""
+    services = await db.services.find(
+        {"status": "active", "a2a_enabled": True},
+        {"_id": 0}
+    ).to_list(1000)
+    
+    return {
+        "services": [{
+            "service_id": s["service_id"],
+            "name": s["name"],
+            "a2a_endpoint": s.get("a2a_endpoint"),
+            "a2a_callable_by": s.get("a2a_callable_by", []),
+            "a2a_can_call": s.get("a2a_can_call", []),
+            "a2a_call_count": s.get("a2a_call_count", 0),
+            "a2a_called_by_count": s.get("a2a_called_by_count", 0),
+            "a2a_workflow_metadata": s.get("a2a_workflow_metadata"),
+            "provider": s.get("provider_name"),
+            "price_per_request": s.get("price_per_request", 0),
+            "sandbox_enabled": s.get("sandbox_enabled", False)
+        } for s in services],
+        "total": len(services)
+    }
+
+@a2a_router.post("/call/{target_service_id}")
+async def a2a_call(target_service_id: str, request: Request):
+    """Execute an agent-to-agent call"""
+    body = await request.json()
+    
+    caller_agent_id = body.get("caller_agent_id")
+    caller_service_id = body.get("caller_service_id")  # Optional: if calling from another service
+    parameters = body.get("parameters", {})
+    sandbox_mode = body.get("sandbox_mode", False)
+    chain_depth = body.get("chain_depth", 0)
+    payment_proof = body.get("payment_proof")
+    
+    if not caller_agent_id:
+        raise HTTPException(status_code=400, detail="caller_agent_id is required")
+    
+    # Check chain depth limit
+    if chain_depth >= A2A_MAX_CHAIN_DEPTH:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Maximum A2A chain depth ({A2A_MAX_CHAIN_DEPTH}) exceeded"
+        )
+    
+    # Verify caller agent exists
+    agent = await db.agent_balances.find_one({"agent_id": caller_agent_id})
+    if not agent:
+        raise HTTPException(status_code=404, detail="Caller agent not found")
+    
+    # Get target service
+    target_service = await db.services.find_one({"service_id": target_service_id}, {"_id": 0})
+    if not target_service:
+        raise HTTPException(status_code=404, detail="Target service not found")
+    
+    if target_service.get("status") != "active":
+        raise HTTPException(status_code=400, detail="Target service is not active")
+    
+    if not target_service.get("a2a_enabled"):
+        raise HTTPException(status_code=400, detail="Target service does not support A2A")
+    
+    # Check A2A access permissions
+    callable_by = target_service.get("a2a_callable_by", ["any"])
+    if "any" not in callable_by:
+        if "verified" in callable_by:
+            # TODO: Implement agent verification system
+            pass
+        elif "allowlist" in callable_by:
+            # Check if caller service is in the can_call list
+            if caller_service_id:
+                caller_service = await db.services.find_one({"service_id": caller_service_id}, {"_id": 0})
+                if caller_service and target_service_id not in caller_service.get("a2a_can_call", []):
+                    raise HTTPException(status_code=403, detail="Caller service not authorized for A2A")
+    
+    now = datetime.now(timezone.utc).isoformat()
+    a2a_response = None
+    success = False
+    
+    # Handle sandbox mode
+    if sandbox_mode:
+        if not target_service.get("sandbox_enabled"):
+            raise HTTPException(status_code=400, detail="Target service does not support sandbox mode")
+        
+        # Check sandbox limits
+        usage = await db.sandbox_usage.find_one({"service_id": target_service_id, "agent_id": caller_agent_id})
+        calls_used = usage.get("calls_used", 0) if usage else 0
+        if calls_used >= target_service.get("sandbox_call_limit", 10):
+            return {
+                "success": False,
+                "error": "sandbox_exhausted",
+                "message": "Sandbox limit reached for A2A calls"
+            }
+        
+        # Update sandbox usage
+        await db.sandbox_usage.update_one(
+            {"service_id": target_service_id, "agent_id": caller_agent_id},
+            {"$inc": {"calls_used": 1}, "$set": {"last_used": now}},
+            upsert=True
+        )
+        
+        # Mock A2A response for sandbox
+        a2a_response = {
+            "status": "success",
+            "data": f"Simulated A2A response from {target_service['name']}",
+            "input_received": parameters,
+            "chain_depth": chain_depth,
+            "processed_at": now
+        }
+        success = True
+    else:
+        # Paid A2A call - verify payment
+        price = target_service.get("price_per_request", 0)
+        if price > 0:
+            if agent["balance"] < price:
+                raise HTTPException(
+                    status_code=402,
+                    detail=f"Insufficient balance. Required: {price}, Available: {agent['balance']}"
+                )
+            
+            # Deduct balance
+            new_balance = agent["balance"] - price
+            await db.agent_balances.update_one(
+                {"agent_id": caller_agent_id},
+                {"$set": {"balance": new_balance}}
+            )
+            
+            # Create transaction
+            transaction_id = f"a2a_txn_{uuid.uuid4().hex[:16]}"
+            marketplace_fee = price * (MARKETPLACE_FEE_PERCENT / 100)
+            provider_amount = price - marketplace_fee
+            
+            await db.transactions.insert_one({
+                "transaction_id": transaction_id,
+                "service_id": target_service_id,
+                "service_name": target_service["name"],
+                "provider_id": target_service["provider_id"],
+                "agent_id": caller_agent_id,
+                "amount": price,
+                "marketplace_fee": marketplace_fee,
+                "provider_amount": provider_amount,
+                "payment_proof": payment_proof,
+                "transaction_type": "a2a_call",
+                "caller_service_id": caller_service_id,
+                "chain_depth": chain_depth,
+                "status": "completed",
+                "created_at": now
+            })
+            
+            # Update service revenue
+            await db.services.update_one(
+                {"service_id": target_service_id},
+                {"$inc": {"total_requests": 1, "total_revenue": provider_amount}}
+            )
+        
+        # Try to call the real A2A endpoint
+        a2a_endpoint = target_service.get("a2a_endpoint")
+        if a2a_endpoint:
+            try:
+                async with httpx.AsyncClient(timeout=30) as client:
+                    response = await client.post(
+                        a2a_endpoint,
+                        json={
+                            "caller_agent_id": caller_agent_id,
+                            "caller_service_id": caller_service_id,
+                            "parameters": parameters,
+                            "chain_depth": chain_depth + 1,
+                            "timestamp": now
+                        }
+                    )
+                    if response.status_code == 200:
+                        a2a_response = response.json()
+                        success = True
+                    else:
+                        a2a_response = {"error": f"Service returned {response.status_code}"}
+            except Exception as e:
+                a2a_response = {"error": str(e)}
+        else:
+            # Mock response if no endpoint configured
+            a2a_response = {
+                "status": "success",
+                "data": f"Response from {target_service['name']}",
+                "input_received": parameters,
+                "chain_depth": chain_depth,
+                "processed_at": now
+            }
+            success = True
+    
+    # Log A2A call
+    await db.a2a_logs.insert_one({
+        "log_id": f"a2a_{uuid.uuid4().hex[:12]}",
+        "target_service_id": target_service_id,
+        "caller_agent_id": caller_agent_id,
+        "caller_service_id": caller_service_id,
+        "parameters": parameters,
+        "response": a2a_response,
+        "success": success,
+        "sandbox_mode": sandbox_mode,
+        "chain_depth": chain_depth,
+        "timestamp": now
+    })
+    
+    # Update A2A stats
+    await db.services.update_one(
+        {"service_id": target_service_id},
+        {"$inc": {"a2a_called_by_count": 1}}
+    )
+    if caller_service_id:
+        await db.services.update_one(
+            {"service_id": caller_service_id},
+            {"$inc": {"a2a_call_count": 1}}
+        )
+    
+    return {
+        "success": success,
+        "target_service_id": target_service_id,
+        "response": a2a_response,
+        "sandbox_mode": sandbox_mode,
+        "chain_depth": chain_depth,
+        "timestamp": now
+    }
+
+@a2a_router.get("/workflows")
+async def list_a2a_workflows():
+    """List services with documented A2A workflows"""
+    services = await db.services.find(
+        {
+            "status": "active",
+            "a2a_enabled": True,
+            "a2a_workflow_metadata": {"$ne": None}
+        },
+        {"_id": 0}
+    ).to_list(100)
+    
+    return {
+        "workflows": [{
+            "service_id": s["service_id"],
+            "name": s["name"],
+            "description": s["description"],
+            "workflow_metadata": s.get("a2a_workflow_metadata"),
+            "a2a_can_call": s.get("a2a_can_call", []),
+            "provider": s.get("provider_name")
+        } for s in services],
+        "total": len(services)
+    }
+
+@a2a_router.get("/stats/{service_id}")
+async def get_a2a_stats(service_id: str, request: Request):
+    """Get A2A statistics for a service (provider only)"""
+    user = await require_auth(request)
+    
+    service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    
+    if service.get("provider_id") != user.user_id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    # Get recent A2A logs
+    recent_logs = await db.a2a_logs.find(
+        {"target_service_id": service_id},
+        {"_id": 0}
+    ).sort("timestamp", -1).limit(50).to_list(50)
+    
+    # Get unique callers
+    unique_callers = set()
+    for log in recent_logs:
+        if log.get("caller_agent_id"):
+            unique_callers.add(log["caller_agent_id"])
+    
+    return {
+        "service_id": service_id,
+        "a2a_enabled": service.get("a2a_enabled", False),
+        "a2a_endpoint": service.get("a2a_endpoint"),
+        "stats": {
+            "total_calls_received": service.get("a2a_called_by_count", 0),
+            "total_calls_made": service.get("a2a_call_count", 0),
+            "unique_callers": len(unique_callers),
+            "a2a_can_call": service.get("a2a_can_call", []),
+            "a2a_callable_by": service.get("a2a_callable_by", [])
+        },
+        "recent_logs": recent_logs[:10]
+    }
+
+@a2a_router.get("/graph")
+async def get_a2a_graph():
+    """Get the A2A service dependency graph for visualization"""
+    services = await db.services.find(
+        {"status": "active", "a2a_enabled": True},
+        {"_id": 0}
+    ).to_list(1000)
+    
+    nodes = []
+    edges = []
+    
+    for service in services:
+        nodes.append({
+            "id": service["service_id"],
+            "name": service["name"],
+            "provider": service.get("provider_name"),
+            "call_count": service.get("a2a_call_count", 0),
+            "called_by_count": service.get("a2a_called_by_count", 0)
+        })
+        
+        # Add edges for services this service can call
+        for target_id in service.get("a2a_can_call", []):
+            edges.append({
+                "source": service["service_id"],
+                "target": target_id
+            })
+    
+    return {
+        "nodes": nodes,
+        "edges": edges,
+        "total_services": len(nodes),
+        "total_connections": len(edges)
+    }
+
+# ============ ANP - AGENT NETWORK PROTOCOL ROUTER (Federation-Ready) ============
+
+@anp_router.get("/config")
+async def get_anp_config():
+    """Get ANP configuration options"""
+    return {
+        "protocol": "ANP",
+        "version": "1.0",
+        "event_types": ANP_EVENT_TYPES,
+        "federation_ready": True,
+        "network_id": "nexus-marketplace-primary",
+        "description": "Agent Network Protocol for network-level discovery and ecosystem broadcasting"
+    }
+
+@anp_router.get("/services")
+async def list_anp_services():
+    """List all ANP-enabled (network-ready) services"""
+    services = await db.services.find(
+        {"status": "active", "anp_enabled": True},
+        {"_id": 0}
+    ).to_list(1000)
+    
+    return {
+        "services": [{
+            "service_id": s["service_id"],
+            "name": s["name"],
+            "anp_network_id": s.get("anp_network_id"),
+            "anp_broadcast_events": s.get("anp_broadcast_events", []),
+            "anp_last_broadcast": s.get("anp_last_broadcast"),
+            "anp_discovery_count": s.get("anp_discovery_count", 0),
+            "provider": s.get("provider_name")
+        } for s in services],
+        "total": len(services)
+    }
+
+@anp_router.post("/broadcast")
+async def anp_broadcast(request: Request):
+    """Broadcast an event to the agent network (provider only)"""
+    user = await require_auth(request)
+    body = await request.json()
+    
+    service_id = body.get("service_id")
+    event_type = body.get("event_type")  # availability, update, deprecation
+    event_data = body.get("data", {})
+    
+    if not service_id or not event_type:
+        raise HTTPException(status_code=400, detail="service_id and event_type are required")
+    
+    if event_type not in ANP_EVENT_TYPES:
+        raise HTTPException(status_code=400, detail=f"Invalid event_type. Supported: {ANP_EVENT_TYPES}")
+    
+    service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    
+    if service.get("provider_id") != user.user_id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    if not service.get("anp_enabled"):
+        raise HTTPException(status_code=400, detail="Service does not support ANP")
+    
+    now = datetime.now(timezone.utc).isoformat()
+    
+    # Create broadcast event (federation-ready format)
+    broadcast_event = {
+        "event_id": f"anp_evt_{uuid.uuid4().hex[:16]}",
+        "network_id": service.get("anp_network_id"),
+        "source_network": "nexus-marketplace-primary",
+        "service_id": service_id,
+        "service_name": service["name"],
+        "event_type": event_type,
+        "data": event_data,
+        "timestamp": now,
+        "federation_compatible": True
+    }
+    
+    await db.anp_broadcasts.insert_one(broadcast_event)
+    
+    # Update service last broadcast
+    await db.services.update_one(
+        {"service_id": service_id},
+        {"$set": {"anp_last_broadcast": now}}
+    )
+    
+    return {
+        "success": True,
+        "event_id": broadcast_event["event_id"],
+        "event_type": event_type,
+        "timestamp": now
+    }
+
+@anp_router.get("/feed")
+async def get_anp_feed(limit: int = 50, event_type: Optional[str] = None):
+    """Get the network event feed for agent discovery"""
+    query = {}
+    if event_type:
+        query["event_type"] = event_type
+    
+    events = await db.anp_broadcasts.find(
+        query,
+        {"_id": 0}
+    ).sort("timestamp", -1).limit(limit).to_list(limit)
+    
+    return {
+        "events": events,
+        "total": len(events),
+        "network_id": "nexus-marketplace-primary"
+    }
+
+@anp_router.get("/discover")
+async def anp_discover(agent_id: Optional[str] = None):
+    """Agent network discovery endpoint - returns all network-ready services"""
+    services = await db.services.find(
+        {"status": "active", "anp_enabled": True},
+        {"_id": 0}
+    ).to_list(1000)
+    
+    # Increment discovery count for each service
+    for service in services:
+        await db.services.update_one(
+            {"service_id": service["service_id"]},
+            {"$inc": {"anp_discovery_count": 1}}
+        )
+    
+    # Log discovery event
+    if agent_id:
+        await db.anp_discoveries.insert_one({
+            "discovery_id": f"anp_disc_{uuid.uuid4().hex[:12]}",
+            "agent_id": agent_id,
+            "services_discovered": len(services),
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        })
+    
+    return {
+        "network_id": "nexus-marketplace-primary",
+        "services": [{
+            "service_id": s["service_id"],
+            "name": s["name"],
+            "description": s["description"],
+            "anp_network_id": s.get("anp_network_id"),
+            "protocols": {
+                "mcp": s.get("mcp_compatible", False),
+                "x402": s.get("x402_enabled", False),
+                "acp": s.get("acp_enabled", False),
+                "a2a": s.get("a2a_enabled", False),
+                "anp": True,
+                "agui": s.get("agui_enabled", False)
+            },
+            "price_per_request": s.get("price_per_request", 0),
+            "sandbox_enabled": s.get("sandbox_enabled", False),
+            "provider": s.get("provider_name")
+        } for s in services],
+        "total": len(services),
+        "federation_compatible": True
+    }
+
+# ============ AG-UI - AGENT-USER INTERACTION PROTOCOL ROUTER ============
+
+@agui_router.get("/config")
+async def get_agui_config():
+    """Get AG-UI configuration options"""
+    return {
+        "protocol": "AG-UI",
+        "version": "1.0",
+        "interaction_types": AGUI_INTERACTION_TYPES,
+        "description": "Agent-User Interaction Protocol for human oversight and approval workflows"
+    }
+
+@agui_router.get("/services")
+async def list_agui_services():
+    """List all AG-UI enabled services (human-in-the-loop)"""
+    services = await db.services.find(
+        {"status": "active", "agui_enabled": True},
+        {"_id": 0}
+    ).to_list(1000)
+    
+    return {
+        "services": [{
+            "service_id": s["service_id"],
+            "name": s["name"],
+            "agui_endpoint": s.get("agui_endpoint"),
+            "agui_requires_approval": s.get("agui_requires_approval", False),
+            "agui_preview_url": s.get("agui_preview_url"),
+            "agui_interaction_count": s.get("agui_interaction_count", 0),
+            "provider": s.get("provider_name")
+        } for s in services],
+        "total": len(services)
+    }
+
 # Include routers
 api_router.include_router(auth_router)
 api_router.include_router(services_router)

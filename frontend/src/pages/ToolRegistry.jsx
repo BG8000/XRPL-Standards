@@ -120,10 +120,30 @@ export default function ToolRegistry() {
     </div>
   );
 
+  const AgentRegisteredBadge = ({ promotionStatus }) => (
+    <Badge 
+      className={`text-[10px] px-1.5 py-0 ${
+        promotionStatus === 'approved' 
+          ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+          : promotionStatus === 'pending_review'
+          ? 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30'
+          : 'bg-blue-500/20 text-blue-400 border-blue-500/30'
+      }`}
+      data-testid="agent-registered-badge"
+    >
+      <Bot className="w-3 h-3 mr-1" />
+      {promotionStatus === 'approved' ? 'Agent (Verified)' : 
+       promotionStatus === 'pending_review' ? 'Agent (Pending)' : 
+       'Agent-Registered'}
+    </Badge>
+  );
+
   const renderToolCard = (tool, showTrendingRank = false, showConversion = false) => (
     <Card 
       key={tool.service_id} 
-      className="glass border-white/5 card-hover"
+      className={`glass border-white/5 card-hover ${
+        tool.registered_by_agent && tool.sandbox_only ? 'border-l-2 border-l-blue-500/50' : ''
+      }`}
       data-testid={`tool-card-${tool.service_id}`}
     >
       <CardContent className="p-6">
@@ -136,7 +156,10 @@ export default function ToolRegistry() {
               {showTrendingRank && tool.trending_rank && (
                 <TrendingBadge rank={tool.trending_rank} />
               )}
-              {tool.sandbox_enabled && (
+              {tool.registered_by_agent && (
+                <AgentRegisteredBadge promotionStatus={tool.promotion_status} />
+              )}
+              {tool.sandbox_enabled && !tool.registered_by_agent && (
                 <Badge 
                   className="bg-green-500/20 text-green-400 border-green-500/30 text-[10px] px-1.5 py-0"
                   data-testid={`sandbox-badge-${tool.service_id}`}
@@ -145,9 +168,19 @@ export default function ToolRegistry() {
                   Try Free
                 </Badge>
               )}
+              {tool.sandbox_only && (
+                <Badge 
+                  className="bg-orange-500/20 text-orange-400 border-orange-500/30 text-[10px] px-1.5 py-0"
+                >
+                  Sandbox Only
+                </Badge>
+              )}
             </div>
             <p className="text-xs text-muted-foreground">
-              by {tool.provider || tool.provider_name}
+              {tool.registered_by_agent 
+                ? `by Agent ${(tool.registering_agent_id || '').slice(0, 12)}...`
+                : `by ${tool.provider || tool.provider_name}`
+              }
             </p>
           </div>
           <Button

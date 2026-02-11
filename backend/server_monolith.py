@@ -8627,6 +8627,7 @@ api_router.include_router(agui_router)
 api_router.include_router(trending_router)
 api_router.include_router(agents_json_router)
 api_router.include_router(aitp_router)
+api_router.include_router(agent_services_router)
 # Note: api_router is included in the main app via server.py
 
 # ============ WEBSOCKET ENDPOINTS ============

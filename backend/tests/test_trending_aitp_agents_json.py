@@ -333,10 +333,12 @@ class TestAgentsJsonGenerate:
     
     def test_generate_valid_service(self, api_client):
         """Test generate with valid service returns agents.json"""
-        # Get a valid service first
+        # Get a valid service first - /api/services returns a list directly
         services_res = api_client.get(f"{BASE_URL}/api/services")
         if services_res.status_code == 200:
-            services = services_res.json().get("services", [])
+            services_data = services_res.json()
+            # Handle both list and dict response formats
+            services = services_data if isinstance(services_data, list) else services_data.get("services", [])
             if services:
                 service_id = services[0]["service_id"]
                 response = api_client.get(f"{BASE_URL}/api/agents-json/generate/{service_id}")

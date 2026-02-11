@@ -336,7 +336,7 @@ async def import_mcp_server(server_name: str, request: Request):
     
     if existing:
         return {
-            "success": False,
+            "status": "already_exists",
             "message": f"You have already imported '{server_name}'",
             "service_id": existing["service_id"]
         }

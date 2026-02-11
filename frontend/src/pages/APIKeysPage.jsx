@@ -103,11 +103,10 @@ export default function APIKeysPage() {
 
   const fetchAPIKeys = async () => {
     try {
-      const agentId = `agent_${user.user_id}`;
-      const res = await fetch(`${API}/apikeys/?agent_id=${agentId}`, { credentials: "include" });
+      const res = await fetch(`${API}/apikeys/`, { credentials: "include" });
       if (res.ok) {
         const data = await res.json();
-        setApiKeys(data);
+        setApiKeys(data.keys || []);
       }
     } catch (error) {
       toast.error("Failed to load API keys");

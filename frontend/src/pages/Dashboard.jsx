@@ -20,7 +20,8 @@ import {
   BarChart3,
   Globe,
   Bell,
-  Database
+  Database,
+  Network
 } from "lucide-react";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { NotificationCenter } from "../components/NotificationCenter";
@@ -105,6 +106,7 @@ export default function Dashboard() {
     { icon: Globe, label: t("nav.x402Ecosystem"), path: "/x402" },
     { icon: Database, label: t("nav.mcpRegistry"), path: "/mcp-registry" },
     { icon: Bell, label: t("nav.alertSettings"), path: "/alerts" },
+    { icon: Network, label: t("anpReadiness.title") || "ANP Readiness", path: "/anp-readiness" },
     { icon: Settings, label: t("nav.admin"), path: "/admin" },
   ];
 

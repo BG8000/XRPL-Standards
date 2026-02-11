@@ -354,6 +354,17 @@ export default function X402EcosystemPage() {
                               <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
                                 <span>{item.unique_agents} unique agents</span>
                               </div>
+                              {item.x402scan_url && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="mt-3 rounded-full"
+                                  onClick={() => window.open(item.x402scan_url, "_blank")}
+                                >
+                                  <ExternalLink className="w-3 h-3 mr-1" />
+                                  View on x402scan
+                                </Button>
+                              )}
                             </div>
                           </div>
                           <div className="text-right">

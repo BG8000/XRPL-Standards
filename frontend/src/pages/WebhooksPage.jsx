@@ -94,7 +94,7 @@ export default function WebhooksPage() {
       const res = await fetch(`${API}/webhooks/`, { credentials: "include" });
       if (res.ok) {
         const data = await res.json();
-        setWebhooks(data);
+        setWebhooks(data.webhooks || []);
       }
     } catch (error) {
       toast.error("Failed to load webhooks");

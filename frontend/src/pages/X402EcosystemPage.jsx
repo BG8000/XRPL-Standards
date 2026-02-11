@@ -293,17 +293,11 @@ export default function X402EcosystemPage() {
                             <ArrowUpRight className="w-4 h-4 text-muted-foreground flex-shrink-0" />
                           </div>
                           <div className="flex flex-wrap gap-2 mt-3">
-                            {tool.type && (
-                              <Badge variant="outline" className="text-xs">{tool.type}</Badge>
-                            )}
-                            {tool.languages?.map((lang) => (
-                              <Badge key={lang} variant="secondary" className="text-xs">{lang}</Badge>
+                            {tool.tags?.map((tag) => (
+                              <Badge key={tag} variant="secondary" className="text-xs">{tag}</Badge>
                             ))}
-                            {tool.frameworks?.map((fw) => (
-                              <Badge key={fw} variant="secondary" className="text-xs">{fw}</Badge>
-                            ))}
-                            {tool.features?.map((feat) => (
-                              <Badge key={feat} variant="secondary" className="text-xs">{feat}</Badge>
+                            {tool.networks?.map((net) => (
+                              <Badge key={net} variant="outline" className="text-xs">{net}</Badge>
                             ))}
                           </div>
                         </div>

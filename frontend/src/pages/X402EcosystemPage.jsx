@@ -234,18 +234,15 @@ export default function X402EcosystemPage() {
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  {networks && Object.entries(networks.networks).map(([key, net]) => (
-                    <div key={key} className="p-4 rounded-lg bg-white/5 hover:bg-white/10 transition-colors">
-                      <div className="font-medium text-sm">{net.name}</div>
+                  {networks?.networks?.map((net, idx) => (
+                    <div key={net.id || idx} className="p-4 rounded-lg bg-white/5 hover:bg-white/10 transition-colors">
+                      <div className="flex items-center gap-2">
+                        <span className={`w-2 h-2 rounded-full ${net.status === 'active' ? 'bg-green-400' : 'bg-yellow-400'}`} />
+                        <div className="font-medium text-sm">{net.name}</div>
+                      </div>
                       <div className="text-xs text-muted-foreground mt-1">Chain ID: {net.chain_id}</div>
-                      <a
-                        href={net.explorer}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs text-primary hover:underline flex items-center gap-1 mt-2"
-                      >
-                        Explorer <ArrowUpRight className="w-3 h-3" />
-                      </a>
+                      <div className="text-xs text-muted-foreground">Currency: {net.currency}</div>
+                      <Badge variant="outline" className="text-xs mt-2 capitalize">{net.status}</Badge>
                     </div>
                   ))}
                 </div>

@@ -465,24 +465,23 @@ class TestOpenAPIEndpoint:
 
 
 class TestRootEndpoint:
-    """Test root endpoint"""
+    """Test root endpoint - Note: / returns frontend HTML, API info is in /api/health"""
     
     def test_root_returns_200(self):
-        """GET / - Returns 200 status"""
+        """GET / - Returns 200 status (frontend HTML)"""
         response = requests.get(f"{BASE_URL}/")
         assert response.status_code == 200
-        print(f"✓ Root endpoint returned 200")
+        print(f"✓ Root endpoint returned 200 (frontend HTML)")
     
-    def test_root_structure(self):
-        """GET / - Returns correct structure"""
-        response = requests.get(f"{BASE_URL}/")
+    def test_api_health_has_programmatic_access_info(self):
+        """GET /api/health - Returns programmatic access info"""
+        response = requests.get(f"{BASE_URL}/api/health")
         data = response.json()
-        assert "name" in data, "Missing 'name' field"
         assert "version" in data, "Missing 'version' field"
-        assert "status" in data, "Missing 'status' field"
-        assert "programmatic_access" in data, "Missing 'programmatic_access' field"
+        assert "features" in data, "Missing 'features' field"
         assert data["version"] == "2.0.0", f"Expected version 2.0.0, got {data['version']}"
-        print(f"✓ Root endpoint has correct structure")
+        assert "programmatic_access" in data.get("features", []), "Missing programmatic_access feature"
+        print(f"✓ API health endpoint has correct structure")
 
 
 if __name__ == "__main__":

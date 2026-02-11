@@ -407,6 +407,23 @@ class Service(BaseModel):
     anp_readiness_checked_at: Optional[str] = None
     anp_readiness_criteria: Optional[Dict[str, bool]] = None  # {mcp: bool, sandbox: bool, acp: bool}
     anp_internal_only: bool = True  # Flag for future external broadcasts
+    # AITP - AI Transaction Protocol (Unified MCP + x402)
+    aitp_enabled: bool = False
+    aitp_endpoint: Optional[str] = None  # Custom AITP endpoint
+    aitp_call_count: int = 0
+    aitp_revenue: float = 0.0
+    aitp_sandbox_calls: int = 0
+    aitp_last_call: Optional[str] = None
+    # agents.json Configuration
+    agents_json_enabled: bool = False
+    agents_json_custom: Optional[Dict[str, Any]] = None  # Custom agents.json override
+    agents_json_last_generated: Optional[str] = None
+    # Trending & Usage Metrics
+    trending_score: float = 0.0
+    popular_score: float = 0.0
+    network_ready_score: float = 0.0
+    last_activity_at: Optional[str] = None
+    sandbox_conversion_count: int = 0  # Agents who converted from sandbox to paid
     # AG-UI - Agent-User Interaction Protocol
     agui_enabled: bool = False
     agui_endpoint: Optional[str] = None

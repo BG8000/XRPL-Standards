@@ -272,7 +272,7 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 ### Configuration
 - Configurable network ID via `ANP_NETWORK_ID` env var (default: `nexus-primary`)
 - Protocol version: 1.0, Feed version: 1.0
-- Federation status: `outbound_only` (inbound deferred for MVP)
+- Federation status: `internal_only` (external broadcasts deferred until dense listings)
 
 ### Globally Unique Identifiers
 - Format: `anp://{network_id}/{service_id}`
@@ -281,23 +281,41 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 
 ### Standardized Event Schema
 - Event types: `service.published`, `service.updated`, `service.deprecated`, `service.discovered`
-- Schema includes: event_id, event_type, source_network, timestamp, protocol_version, service snapshot
+- Schema includes: event_id, event_type, source_network, timestamp, protocol_version, service snapshot, readiness_status
 
 ### Exportable Read-Only Feeds
 - JSON format: `GET /api/anp/feed/export`
 - NDJSON format: `GET /api/anp/feed/export?format=ndjson`
+- Ready-only filter: `GET /api/anp/feed/export?ready_only=true`
 - Events stream: `GET /api/anp/feed/events`
 - Includes caching headers (Last-Modified, ETag)
 
+### Internal-Only Mode with Service Readiness Gates
+**Readiness Criteria (All Required for ANP-Ready Status):**
+- ✅ MCP Compatible (`mcp_compatible: true`)
+- ✅ Sandbox Enabled (`sandbox_enabled: true`)
+- ✅ ACP Healthy (`acp_health_status: "healthy"` within 24 hours)
+
+**Readiness Endpoints:**
+- `GET /api/anp/readiness/{service_id}` - Check individual service readiness
+- `POST /api/anp/readiness/check-all` - Batch check all ANP-enabled services
+- `GET /api/anp/internal/services` - List only ANP-ready services
+- `GET /api/anp/internal/stats` - Network readiness metrics
+
+**Automatic Readiness Updates:**
+- ACP health checks auto-update ANP readiness
+- Service updates (MCP/sandbox toggle) trigger recomputation
+
 ### Deferred Features (Not in MVP)
+- ❌ External network broadcasts
 - ❌ Inbound federation endpoints
 - ❌ Cross-network service discovery
 - ❌ Remote network registration
 - ❌ Event signature verification
 
 ### Testing Status
-- Backend: 100% (44 tests passed)
-- Test Report: /app/test_reports/iteration_23.json
+- Backend: 100% (44 + 29 = 73 tests passed)
+- Test Reports: /app/test_reports/iteration_23.json, iteration_24.json
 
 ## API Endpoints
 ### Public

@@ -29,6 +29,40 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - **Database**: MongoDB
 - **Auth**: Emergent Google OAuth
 
+### Backend Modular Structure (Feb 11, 2026 Refactor)
+```
+/app/backend/
+├── server.py              # Slim entry point (FastAPI app)
+├── server_monolith.py     # Business logic (pending further breakdown)
+├── config.py              # Configuration and constants
+├── database.py            # MongoDB connection
+├── models/                # Pydantic models (extracted)
+│   ├── user.py, service.py, transaction.py
+│   ├── webhook.py, apikey.py, subscription.py
+│   ├── agent.py, ai.py, alerts.py, rate_limit.py
+├── services/              # Business logic services (extracted)
+│   ├── websocket.py       # ConnectionManager
+│   ├── email.py           # EmailTemplates, send_email_notification
+│   ├── behavior.py        # Agent behavior logging
+│   └── alerts.py          # Alert notification service
+├── utils/                 # Utility functions (extracted)
+│   ├── auth.py            # require_auth, verify_session
+│   ├── webhooks.py        # Webhook signing and triggering
+│   ├── apikeys.py         # API key generation
+│   ├── tiers.py           # Subscription tier management
+│   └── rate_limiting.py   # Rate limit checking
+└── routes/                # API endpoints (pending migration)
+    └── protocols/         # Protocol-specific routes
+```
+
+**Migration Status:**
+- ✅ config.py - Constants extracted
+- ✅ database.py - DB connection extracted
+- ✅ models/ - All Pydantic models extracted
+- ✅ services/ - WebSocket, Email, Behavior, Alerts extracted
+- ✅ utils/ - Auth, Webhooks, API Keys, Tiers, Rate Limiting extracted
+- ⏳ routes/ - Endpoints pending migration (currently in server_monolith.py)
+
 ## What's Been Implemented (Feb 3, 2026)
 - [x] Landing page with hero, features, stats, and CTA sections
 - [x] Emergent Google OAuth integration (login/logout/session)

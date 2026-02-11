@@ -83,24 +83,27 @@ async def list_mcp_tools():
     
     tools = []
     for svc in services:
+        input_schema = svc.get("input_schema", {})
+        output_schema = svc.get("output_schema", {})
+        
         tool = {
-            "name": svc["name"].lower().replace(" ", "_"),
-            "service_id": svc["service_id"],
-            "description": svc["description"],
+            "name": svc.get("name", "unnamed").lower().replace(" ", "_"),
+            "service_id": svc.get("service_id"),
+            "description": svc.get("description", ""),
             "inputSchema": {
                 "type": "object",
-                "properties": svc["input_schema"],
-                "required": list(svc["input_schema"].keys())
+                "properties": input_schema,
+                "required": list(input_schema.keys()) if input_schema else []
             },
-            "outputSchema": svc["output_schema"],
+            "outputSchema": output_schema,
             "pricing": {
-                "price_per_request": svc["price_per_request"],
+                "price_per_request": svc.get("price_per_request", 0),
                 "currency": "credits"
             },
             "provider": svc.get("provider_name"),
             "provider_name": svc.get("provider_name"),
-            "category": svc["category"],
-            "tags": svc["tags"],
+            "category": svc.get("category", "general"),
+            "tags": svc.get("tags", []),
             # Agent Registration Info
             "registered_by_agent": svc.get("registered_by_agent", False),
             "registering_agent_id": svc.get("registering_agent_id") if svc.get("registered_by_agent") else None,

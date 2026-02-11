@@ -387,7 +387,7 @@ export default function MCPRegistryPage() {
             <SelectContent className="glass border-white/10">
               <SelectItem value="all">{t("mcpRegistry.allCategories")}</SelectItem>
               {categories.map((cat) => (
-                <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                <SelectItem key={cat.name} value={cat.name}>{cat.name} ({cat.count})</SelectItem>
               ))}
             </SelectContent>
           </Select>

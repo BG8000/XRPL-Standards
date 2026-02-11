@@ -8,7 +8,7 @@ import os
 import time
 import uuid
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://agentmesh-1.preview.emergentagent.com').rstrip('/')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://toolhub-44.preview.emergentagent.com').rstrip('/')
 
 # Test data
 TEST_AGENT_ID = "agent_6e2112734522"  # Provided test agent

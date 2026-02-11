@@ -9,87 +9,58 @@ There should also be dashboards for human providers to track usage, revenue, and
 - **Authentication**: Emergent-managed Google social login.
 - **AI Integration**: GPT-5.2 for description parsing.
 - **Fee Structure**: 10% marketplace transaction fee.
-- **Design Style**: Minimal/expressive.
-- **Agent Tiers**: Three internal subscription tiers (e.g., Sandbox, Standard, Pro) with configurable limits.
+- **Agent Tiers**: Three internal subscription tiers with configurable limits.
 - **Real-time Notifications**: WebSocket notifications for providers and admins.
 - **Localization**: UI localization for human-facing dashboards (EN, ES).
-- **Alerts**: Email/Webhook alerts for tier limit warnings.
-- **External Integrations**: x402scan, x402.org ecosystem directory, and MCP Registry.
+- **Alerts**: Email/Webhook alerts for tier limit warnings via Resend.
+- **External Integrations (Tier 1 & 2)**: GitHub, OpenAPI/Swagger, Postman, MCP, LangChain, LlamaIndex, Hugging Face.
+- **Unified Protocols**: ACP, A2A, ANP, AITP, agents.json support.
 
 **User's preferred language**: English
 
 **what currently exists?**
-The AI Agent Marketplace is a feature-rich full-stack application. Key functionalities include Google-based user authentication, service registration, a tool registry, mock x402 payments, and an admin dashboard. Recent additions include real-time WebSocket notifications for providers and admins, an i18n localization framework (EN/ES), a backend system for logging agent behavior signals (for a future reputation system), and email/webhook alerts for usage limits via Resend. The platform is also integrated with external data sources: x402scan for analytics, the x402.org directory for ecosystem tools, and the official MCP Registry for discovering other MCP servers.
+The application is a comprehensive AI Agent Marketplace. It features Google-based authentication, service registration, a tool registry, an admin dashboard, and mock x402 payments. Key capabilities include real-time WebSocket notifications, full i18n localization (EN/ES), Resend email alerts, and extensive developer ecosystem integrations (GitHub, OpenAPI, Postman, etc.). The platform has been extended with a Try Before You Buy sandbox mode and a suite of interoperability protocols: ACP (Agent Communication), A2A (Agent-to-Agent), and a federation-ready ANP (Agent Network Protocol) currently running in an internal-only mode with service readiness gates.
 
 **Last working item**:
-- **Last item agent was working**: The agent was fixing an issue identified by the testing agent () where the main provider dashboard () was not using the newly implemented i18n translation system and still contained hardcoded English text. The agent had started replacing the static text with  function calls from the  library.
+- **Last item agent was working**: The agent began implementing support for  files and the AITP (Agent Interchange and Transaction Protocol). This involves adding backend models and API endpoints to allow providers to link an  file and enable a unified AITP transaction endpoint for their service. The agent has just added the new Pydantic models and API router definitions in the backend.
 - **Status**: IN PROGRESS
-- **Agent Testing Done**: N (Testing was done *before* the fix, which identified the problem. The fix itself has not been verified).
-- **Which testing method agent to use?** frontend testing agent
+- **Agent Testing Done**: N
+- **Which testing method agent to use?**: both
 - **User Testing Done**: N
 
 **All Pending/In progress Issue list**:
-- **Issue 1**: Dashboard page is not fully internationalized (P0)
-- **Issue 2**: Direct URL access to frontend pages results in a 404 error (P2)
-
-**Issues Detail**:
-- **Issue 1**:
-    - **Description**: The main provider dashboard at  contains hardcoded English text for UI elements like navigation links and section headers, which bypasses the i18n localization system. This was discovered in test report .
-    - **Attempted fixes**: The agent was actively editing  to replace hardcoded strings with the  translation function. Multiple  operations were performed.
-    - **Next debug checklist**:
-        1.  Verify that all hardcoded strings in  have been replaced with the appropriate i18n keys.
-        2.  Restart the frontend service to ensure the changes compile correctly.
-        3.  Run the frontend testing agent to confirm the dashboard renders correctly in both English and Spanish.
-    - **Why fix this issue and what will be achieved with the fix?**: To complete the user's request for UI localization and ensure a consistent, translated experience for providers on their main landing page after login.
-    - **Status**: IN PROGRESS
-    - **Is recurring issue?**: N
-    - **Should Test frontend/backend/both after fix?**: frontend
-    - **Blocked on other issue**: None
-
-- **Issue 2**:
-    - **Description**: Accessing a specific page via its direct URL (e.g., ) works when navigating from within the app but fails with a 404 error if the page is refreshed or accessed directly. This is a common issue with Single Page Applications (SPAs) that requires server-side configuration.
-    - **Attempted fixes**: None. This was acknowledged as a known SPA behavior and deferred as a non-critical issue.
-    - **Next debug checklist**:
-        1.  Investigate how to configure the environment's web server (Nginx proxy) to redirect all non-API traffic to .
-    - **Why fix this issue and what will be achieved with the fix?**: Improves user experience by enabling deep linking and allowing users to refresh pages without losing their location.
-    - **Status**: NOT STARTED
-    - **Is recurring issue?**: N
-    - **Should Test frontend/backend/both after fix?**: frontend
-    - **Blocked on other issue**: None
+- There are no outstanding or known issues at this time.
 
 **In progress Task List**:
-- **Task 1**: Complete i18n translation of Dashboard static text (P0)
-    - **Where to resume**: Continue replacing hardcoded text in . The agent has already performed several edits but needs to ensure all static text is covered before re-testing.
-    - **What will be achieved with this?**: A fully localized provider dashboard, completing the i18n task for this page.
+- **Task 1**: Complete  and AITP Protocol Integration (P0)
+    - **Where to resume**: The agent has already updated the  and  models and added the  in . The next steps are to implement the endpoints within this router (e.g., for validating , handling AITP calls), integrate this logic into the  function, and then build the corresponding frontend UI in  and .
+    - **What will be achieved with this?**: Providers will be able to link an  file to their service and enable an AITP endpoint, significantly enhancing discoverability and interoperability for autonomous agents.
     - **Status**: IN PROGRESS
-    - **Should Test frontend/backend/both after fix?**: frontend
+    - **Should Test frontend/backend/both after fix?**: both
     - **Blocked on something**: None
 
 **Upcoming and Future Tasks**
 - **Upcoming Tasks**:
-  - **P1**: Implement functionality for the Alert Preferences UI (). The page exists as a placeholder, but the UI needs to be built to allow users to manage their notification settings (email/webhook toggles, thresholds), and it needs to be connected to the backend API.
+    - **P0**: Implement a trending algorithm using weighted metrics (API requests, A2A calls, ACP messages, sandbox conversions) to highlight popular services.
+    - **P1**: Create a provider-facing dashboard to display ANP readiness status with actionable steps to become network-ready.
 - **Future Tasks**:
-  - **P2**: Implement an agent reputation score. The backend now logs behavior signals (payment success, retries, errors), but a system needs to be built to derive a score from these signals and use it for trust-based access control.
-  - **P3**: Allow service providers to enable x402 payments and input their blockchain address during service registration.
+    - **P1**: Implement a real payment system (e.g., Stripe) to allow users to upgrade subscription tiers.
+    - **P1**: Allow service providers to configure real x402 payments.
+    - **P2**: Enable inbound ANP federation for cross-network service discovery.
+    - **P2**: Implement an agent reputation scoring system.
+    - **P3**: Allow agents to create and publish agent workflows/chains as templates for others.
 
 **Completed work in this session**
-- **Analytics Page Fix**: Resolved a critical Babel/Recharts recursion bug that was breaking the provider analytics page.
-- **Admin Dashboard**: Implemented a functional admin dashboard with platform-wide metrics (total users, services, revenue) and activity charts.
-- **WebSocket Notifications**: Integrated real-time notifications for providers and admins for events like tool usage and payments.
-- **Agent Behavior Logging**: Created a backend system to log all agent actions (e.g., payment success/failure, rate limit hits) as a foundation for a future reputation system.
-- **Email & Webhook Alerts**: Implemented alerts for providers when their agents approach usage tier limits.
-- **Resend Integration**: Integrated the Resend API for sending email alerts.
-- **x402 Integrations**: Integrated with x402scan (for trending services) and the x402.org ecosystem directory, with a dedicated frontend page.
-- **MCP Registry Integration**: Integrated with the official MCP Registry to discover and suggest external MCP tools.
-- **Localization (i18n)**: Set up  with English and Spanish translations and created a language switcher.
-- **Alert Preferences UI**: Created a placeholder frontend page for users to manage alert settings.
+- **Developer Ecosystem Integrations**: Verified and stabilized the feature set (GitHub, OpenAPI, Postman, etc.) after analyzing test results.
+- **Sandbox Mode (Try Before You Buy)**: Implemented a feature for providers to offer limited, free, rate-limited evaluation calls for their services.
+- **Unified Protocol Integration (ACP & A2A)**: Added support for providers to register Agent Communication Protocol (ACP) and Agent-to-Agent (A2A) endpoints, with corresponding UI badges.
+- **Provider Analytics Dashboard**: Added protocol (ACP/A2A) usage metrics.
+- **SPA Routing 404 Issue Fix**: Investigated and confirmed the Single-Page Application routing works correctly in the development environment, closing a long-standing issue.
+- **ANP Federation-Ready Design**: Implemented the Agent Network Protocol (ANP) with a configurable network ID and export feeds (JSON, NDJSON).
+- **ANP Internal-Only Mode**: Gated ANP broadcasting based on service readiness (MCP compatibility, Sandbox enabled, successful ACP health check) to ensure network quality.
 
 **Earlier issues found/mentioned but not fixed**
-- **Issue 1**: Direct URL access for frontend pages leads to a 404 error. This is a known SPA routing issue that was acknowledged but deferred.
-    - **Debug checklist**: Requires server-side configuration to redirect all paths to .
-    - **Why to solve this issue and what will be achieved with this?**: To enable deep linking and page refreshing for a better user experience.
-    - **Should Test frontend/backend/both after fix**: frontend
-    - **Is recurring issue?**: N
+- None.
 
 **Known issue recurrence from previous fork**
 - None.
@@ -98,98 +69,78 @@ The AI Agent Marketplace is a feature-rich full-stack application. Key functiona
 
 
 **Key Technical Concepts**
-- **Frontend**: React, TailwindCSS, Shadcn UI, Recharts, **i18next**
-- **Backend**: FastAPI, Motor, **WebSockets**
+- **Frontend**: React, TailwindCSS, Shadcn UI, i18next, swagger-ui-react
+- **Backend**: FastAPI, Motor (MongoDB), WebSockets, httpx
 - **Database**: MongoDB
-- **Integrations**: GPT-5.2 (mocked), **Resend (Email)**, **x402scan API**, **x402.org Index API**, **MCP Registry API**
-- **Architecture**: SPA with monolithic backend API, real-time updates via WebSockets.
+- **Protocols**: MCP, x402, ACP, A2A, ANP, AITP (in progress)
+- **Integrations**: Resend (email), GitHub API, Hugging Face API
 
 **key DB schema**
-- **users**: {user_id, email, name, picture}
-- **services**: {service_id, ..., **x402_identifiers**}
-- **transactions**: {transaction_id, ...}
-- **agent_behavior_logs**: {log_id, agent_id, signal_type, details, timestamp}
-- **alert_preferences**: {user_id, channel, enabled, threshold_percent}
+- **services**: Extended with fields for all new features: , , , , , , .
+- **sandbox_usage**: 
+- **acp_logs**, **a2a_logs**: Log protocol-specific interactions.
+- **anp_broadcasts**, **anp_network_status**: Manage network events and status.
 
 **changes in tech stack**
-- No fundamental changes, but , , , and usage: websockets [--version | <uri>] were added as dependencies.
+- No new technologies were added, but  is now heavily used for backend-to-backend calls for protocol validation.
 
 **All files of reference**
-- : The monolithic backend file, now containing logic for WebSockets, Resend email, agent behavior logging, and integrations with x402scan, x402.org, and MCP Registry.
-- : The file currently being fixed to use the i18n framework.
-- : A new placeholder page for managing alert settings.
-- : A new page to display data from the x402.org ecosystem.
-- , : Translation files.
-- : A core plugin that was patched to fix a recursion error with Recharts.
-- : The latest test report, which guides the current in-progress fix.
+- : The central file for all backend logic. It has been modified to add Sandbox, ACP, A2A, ANP, and now AITP/agents.json features.
+- : Updated with .
+- : Contains the form UI for configuring all new service features.
+- : Displays badges and info for all new service capabilities.
+- : Displays protocol usage metrics.
+- : New UI component to display protocol icons.
 
 **Areas that need refactoring**:
--  has grown to over 4,500 lines. It is critically in need of being broken down into a modular structure (e.g., separate files for routes, models, services/logic) to ensure future maintainability.
+- The monolithic  file is now over 7,000 lines and is a significant source of technical debt. It urgently needs to be broken down into a modular structure (e.g., separate files for routes, models, and services) to ensure future maintainability and stability. This should be proposed as the next major task after the current feature is completed.
 
 **key api endpoints**
-- : Get behavior logs for an agent.
-- : GET/PUT alert preferences for a user.
-- : Send a test email.
-- : Get tools from the x402.org directory.
-- : Get trending services from x402scan.
-- : Get servers from the MCP Registry.
-- : WebSocket endpoint for provider notifications.
-- : WebSocket endpoint for admin notifications.
+- **Sandbox**: 
+- **Protocols**:
+    -  (for health checks)
+    - 
+    -  (for federation-ready feeds)
+    -  (checks if a service is network-ready)
+- **Analytics**: 
+- **In Progress**: The  has been defined but its endpoints are not yet implemented.
 
 **Critical Info for New Agent**
-- Your immediate priority is to finish the i18n fix for . Analyze the last few tool calls from the previous session to see which parts were being modified. After fixing, use the frontend testing agent to verify.
-- After the dashboard fix, the next task is to build the UI and logic for the , connecting it to the  endpoint.
-- The backend () is extremely large. Use search and  to navigate it efficiently. Be mindful that adding more logic to it increases technical debt.
+- Your immediate task is to continue the implementation of  and AITP support. You have just laid the groundwork in  by adding the models and router. You need to build out the API endpoints, service logic, and then the frontend components.
+- The  file is extremely large. A major refactor is critically needed. Plan to propose this to the user immediately after you complete the current AITP/agents.json task.
+- The user has approved a weighted algorithm for trending services and a dashboard for ANP readiness; these are your next feature tasks after the current one.
 
 **documents and test reports created in this job**
-- 
-- 
-- 
-- 
-- 
-- 
-- 
-- 
+-  to 
 -  (Continuously updated)
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.   - **IN PROGRESS**
-2.   - **COMPLETED**
-3.   - **COMPLETED**
-4.   - **COMPLETED**
-5.   - **COMPLETED**
-6.   - N/A
-7.   - **COMPLETED**
-8.   - **COMPLETED**
-9.   - **COMPLETED**
-10.  - (Instruction to proceed) - N/A
+1. **User Request**: Implement ANP in an internal-only mode, gated by service readiness. (Status: Completed)
+2. **User Confirmation**: Confirmed Yes to the internal-only ANP plan. (Status: Completed)
+3. **User Request**: Implement  support and AITP protocol integration. Keep both optional for providers and design for future federation. (Status: In Progress)
+4. **User Clarification**: Specified AITP as a unified MCP+x402 layer,  to support auto-generation/uploads, and a weighted algorithm for trending services. (Status: Acknowledged, guiding current implementation)
 
 **Project Health Check:**
-- **Broken**:
-    - : Contains hardcoded UI text instead of using i18n keys. Fix is in progress.
-    - : Exists as a non-functional placeholder page.
-- **Mocked**:
-    - x402 Payment System.
-    - GPT-5.2 Integration.
-    - Emergent-managed Google Authentication.
+- **Broken**: None. The current feature (/AITP) is incomplete but not broken.
+- **Mocked**: x402 Payment System, GPT-5.2 Integration, Emergent-managed Google Authentication.
 
 **3rd Party Integrations**
-- **Emergent-managed Google Auth**: User authentication (Platform-managed).
+- **Emergent-managed Google Auth**: User authentication.
 - **GPT-5.2**: Mocked for enhancing service descriptions.
-- **Resend**: Email delivery for alerts. Requires .
-- **x402scan API**: External REST API for blockchain analytics (no key required).
-- **x402.org Index API**: External REST API for ecosystem directory (no key required).
-- **MCP Registry API**: External REST API for MCP server discovery (no key required).
+- **Resend**: Email delivery for alerts (Requires ).
+- **x402scan API**: External REST API for analytics.
+- **MCP Registry API**: External REST API for server discovery.
+- **GitHub API**: For fetching repository metadata.
+- **Hugging Face API**: For fetching model metadata.
 
 **Testing status**
-- **Testing agent used after significant changes**: YES
-- **Troubleshoot agent used after agent stuck in loop**: NO
-- **Test files created**: []
+- **Testing agent used after significant changes**: YES. All major features in this session were verified by the testing agent. The last run was for .
+- **Test files created**: None. Testing has been done via testing agent and .
 - **Known regressions**: None.
 
 **Credentials to test flow:**
-Authentication is handled by the Emergent-managed Google login flow, which the testing agent can manage automatically. No credentials are required from the user. For email testing, a  needs to be set in .
+- Authentication is handled by the platform-managed Google login.
+- Resend email sending is configured with a user-provided key.
 
 **What agent forgot to execute**
-- The agent created the  file as requested, but did not implement the actual UI or connect it to the backend. This remains an upcoming task.
-- The i18n fix for  was started but not completed or verified before the session ended.</analysis>
+- The agent has not yet proposed the critical refactoring of the monolithic  file. While focusing on user-requested features, this technical debt is accumulating and should be addressed soon.</analysis>

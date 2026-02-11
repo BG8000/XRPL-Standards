@@ -6590,9 +6590,11 @@ async def export_anp_feed(response: Response, format: str = "json", ready_only: 
                 "network_id": ANP_NETWORK_ID,
                 "protocol_version": ANP_PROTOCOL_VERSION,
                 "feed_version": ANP_FEED_VERSION,
+                "mode": "internal_only",
                 "service_count": len(service_entries),
+                "ready_count": ready_count,
                 "generated_at": now,
-                "federation_status": "outbound_only"
+                "federation_status": "internal_only"
             },
             "services": service_entries
         }

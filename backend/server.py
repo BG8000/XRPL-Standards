@@ -332,6 +332,12 @@ class ServiceCreate(BaseModel):
     anp_enabled: bool = False
     anp_network_id: Optional[str] = None  # Unique network identifier for federation
     anp_broadcast_events: List[str] = []  # ["availability", "updates", "deprecation"]
+    # AITP - AI Transaction Protocol (Unified MCP + x402)
+    aitp_enabled: bool = False
+    aitp_endpoint: Optional[str] = None  # Custom AITP endpoint
+    # agents.json Configuration
+    agents_json_enabled: bool = False
+    agents_json_custom: Optional[Dict[str, Any]] = None  # Custom agents.json override
     # AG-UI - Agent-User Interaction Protocol
     agui_enabled: bool = False
     agui_endpoint: Optional[str] = None  # Human oversight endpoint

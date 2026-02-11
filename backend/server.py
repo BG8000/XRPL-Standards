@@ -138,6 +138,10 @@ from routes.protocols.agui import router as agui_router
 from routes.protocols.aitp import router as aitp_router
 from routes.protocols.agents_json import router as agents_json_router
 
+# Governance routers
+from routes.anp_readiness import router as anp_readiness_router
+from routes.admin_approvals import router as admin_approvals_router
+
 # Include all routers with /api prefix
 # Core routes
 app.include_router(auth_router, prefix="/api")
@@ -173,6 +177,10 @@ app.include_router(anp_router, prefix="/api")
 app.include_router(agui_router, prefix="/api")
 app.include_router(aitp_router, prefix="/api")
 app.include_router(agents_json_router, prefix="/api")
+
+# Governance routers
+app.include_router(anp_readiness_router, prefix="/api")
+app.include_router(admin_approvals_router, prefix="/api")
 
 
 # Health check endpoint

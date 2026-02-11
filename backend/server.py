@@ -6490,10 +6490,11 @@ async def export_anp_feed(response: Response, format: str = "json", ready_only: 
     Supports JSON (default) and NDJSON (JSON Lines) formats.
     Use ready_only=true to export only ANP-ready services.
     """
-    services = await db.services.find(
-        {"status": "active", "anp_enabled": True},
-        {"_id": 0}
-    ).to_list(1000)
+    query = {"status": "active", "anp_enabled": True}
+    if ready_only:
+        query["anp_readiness_status"] = "ready"
+    
+    services = await db.services.find(query, {"_id": 0}).to_list(1000)
     
     # Get feed metadata
     feed_metadata = await db.anp_feed_metadata.find_one(

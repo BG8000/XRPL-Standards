@@ -2267,6 +2267,15 @@ async def execute_tool(tool_request: MCPToolRequest):
     }
     await db.transactions.insert_one(transaction)
     
+    # Track sandbox conversion (if agent used sandbox before paying)
+    await track_sandbox_conversion(tool_request.agent_id, service["service_id"])
+    
+    # Update last activity timestamp
+    await db.services.update_one(
+        {"service_id": service["service_id"]},
+        {"$set": {"last_activity_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
     # Log successful payment behavior
     await log_agent_behavior(
         agent_id=tool_request.agent_id,

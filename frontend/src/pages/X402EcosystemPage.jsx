@@ -253,7 +253,7 @@ export default function X402EcosystemPage() {
             </Card>
 
             {/* Tools by Category */}
-            {Object.entries(ecosystemTools.tools).map(([category, tools]) => {
+            {ecosystemTools?.ecosystem && Object.entries(ecosystemTools.ecosystem).map(([category, tools]) => {
               const CategoryIcon = getCategoryIcon(category);
               const colorClass = getCategoryColor(category);
               

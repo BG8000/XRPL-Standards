@@ -63,6 +63,9 @@ acp_router = APIRouter(prefix="/acp", tags=["Agent Communication Protocol"])
 a2a_router = APIRouter(prefix="/a2a", tags=["Agent-to-Agent Protocol"])
 anp_router = APIRouter(prefix="/anp", tags=["Agent Network Protocol"])
 agui_router = APIRouter(prefix="/agui", tags=["Agent-User Interaction Protocol"])
+agents_json_router = APIRouter(prefix="/agents-json", tags=["agents.json"])
+aitp_router = APIRouter(prefix="/aitp", tags=["AI Transaction Protocol"])
+trending_router = APIRouter(prefix="/trending", tags=["Trending & Discovery"])
 
 # Sandbox Mode Configuration
 SANDBOX_CALL_LIMITS = [5, 10, 25, 50]  # Preset options for providers
@@ -80,6 +83,24 @@ AGUI_INTERACTION_TYPES = ["approval", "monitoring", "notification", "preview"]
 ANP_NETWORK_ID = os.environ.get("ANP_NETWORK_ID", "nexus-primary")
 ANP_PROTOCOL_VERSION = "1.0"
 ANP_FEED_VERSION = "1.0"
+
+# AITP (AI Transaction Protocol) Configuration
+AITP_VERSION = "1.0"
+AITP_SUPPORTED_PAYMENT_METHODS = ["x402", "credits", "sandbox"]
+
+# agents.json Configuration
+AGENTS_JSON_VERSION = "1.0"
+AGENTS_JSON_SCHEMA_VERSION = "1.0"
+
+# Trending Algorithm Weights
+TRENDING_WEIGHTS = {
+    "requests": 1.0,
+    "a2a_calls": 2.0,
+    "acp_messages": 1.5,
+    "sandbox_conversions": 3.0,
+    "anp_discoveries": 0.5
+}
+TRENDING_DECAY_HOURS = 168  # 7 days
 
 # x402 Ecosystem Configuration
 X402_INDEX_API = "https://x402index.com/api"

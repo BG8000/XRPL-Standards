@@ -73,9 +73,15 @@ X402_ECOSYSTEM_TOOLS = {
     "analytics": [
         {
             "name": "x402scan",
-            "description": "Block explorer for x402 transactions",
-            "url": "https://x402scan.com",
-            "tags": ["explorer", "analytics"]
+            "description": "Ecosystem explorer and analytics for x402 payments",
+            "url": "https://www.x402scan.com/",
+            "tags": ["analytics", "Transaction tracking", "Server activity", "Usage analytics"]
+        },
+        {
+            "name": "x402 Index",
+            "description": "Directory of x402-enabled services and APIs",
+            "url": "https://www.x402index.com/",
+            "tags": ["directory", "Service discovery", "Pricing info", "Category filtering"]
         }
     ]
 }

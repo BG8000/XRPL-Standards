@@ -1,9 +1,12 @@
 """
 NEXUS - AI Agent Marketplace
-Main FastAPI Application (Modular Architecture)
+Main FastAPI Application (Modular Architecture v2.0)
 
-This is the main entry point for the application, using a fully modular
-architecture with routes, services, and utilities organized into separate modules.
+This is the main entry point for the application with:
+- Fully modular route architecture
+- Programmatic access APIs for AI agents
+- Real-time WebSocket feeds
+- Rate limiting and abuse protection
 """
 import os
 import sys
@@ -11,6 +14,7 @@ import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.openapi.utils import get_openapi
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -26,7 +30,7 @@ from services.websocket import ws_manager
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan handler"""
-    logger.info("Starting NEXUS AI Agent Marketplace...")
+    logger.info("Starting NEXUS AI Agent Marketplace v2.0...")
     
     # Create indexes
     try:
@@ -34,6 +38,7 @@ async def lifespan(app: FastAPI):
         await db.services.create_index("provider_id")
         await db.services.create_index("status")
         await db.services.create_index("category")
+        await db.services.create_index([("name", "text"), ("description", "text")])
         await db.users.create_index("user_id", unique=True)
         await db.users.create_index("email", unique=True)
         await db.transactions.create_index("transaction_id", unique=True)
@@ -46,13 +51,19 @@ async def lifespan(app: FastAPI):
         await db.webhooks.create_index("provider_id")
         await db.api_keys.create_index("key_id", unique=True)
         await db.api_keys.create_index("key_hash")
+        await db.agent_api_keys.create_index("key_id", unique=True)
+        await db.agent_api_keys.create_index("key_hash")
+        await db.agent_api_keys.create_index("owner_id")
         await db.sandbox_usage.create_index([("agent_id", 1), ("service_id", 1)])
         await db.acp_messages.create_index("session_id")
         await db.a2a_calls.create_index("call_id", unique=True)
-        await db.anp_broadcasts.create_index("broadcast_id", unique=True)
         await db.aitp_transactions.create_index("transaction_id", unique=True)
         await db.agent_behavior_logs.create_index("agent_id")
         await db.agent_behavior_logs.create_index("timestamp")
+        await db.webhook_subscriptions.create_index("subscription_id", unique=True)
+        await db.webhook_subscriptions.create_index("owner_id")
+        await db.agent_api_key_usage.create_index("key_id")
+        await db.agent_api_key_usage.create_index("timestamp")
         logger.info("Database indexes created successfully")
     except Exception as e:
         logger.warning(f"Index creation warning: {e}")
@@ -65,7 +76,20 @@ async def lifespan(app: FastAPI):
 # Create FastAPI app
 app = FastAPI(
     title="NEXUS - AI Agent Marketplace",
-    description="A marketplace for AI agents to discover, pay for, and use API services",
+    description="""
+A marketplace for AI agents to discover, pay for, and use API services.
+
+## Features
+- **Service Discovery**: Search and filter services by protocol, category, pricing
+- **Multiple Protocols**: MCP, ACP, A2A, ANP, AITP, AG-UI support
+- **Sandbox Mode**: Free trial calls with limited quota
+- **Real-time Feeds**: WebSocket streams for trending and ANP events
+- **Programmatic Access**: Full API access for autonomous agents
+
+## Authentication
+- Session-based auth for human users (via Google OAuth)
+- API key auth for programmatic agent access (`X-API-Key` header)
+    """,
     version="2.0.0",
     lifespan=lifespan
 )
@@ -79,7 +103,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Import and include routers
+# Import routers
 from routes.auth import router as auth_router
 from routes.services import router as services_router
 from routes.mcp import router as mcp_router
@@ -98,6 +122,14 @@ from routes.mcp_registry import router as mcp_registry_router
 from routes.agent_services import router as agent_services_router
 from routes.trending import router as trending_router
 
+# New Programmatic Access routers
+from routes.search import router as search_router
+from routes.metrics import router as metrics_router
+from routes.registry import router as registry_router
+from routes.agent_keys import router as agent_keys_router
+from routes.webhook_subscriptions import router as webhook_subs_router
+from routes.rate_limiting import router as rate_limiting_router
+
 # Protocol routers
 from routes.protocols.acp import router as acp_router
 from routes.protocols.a2a import router as a2a_router
@@ -107,6 +139,7 @@ from routes.protocols.aitp import router as aitp_router
 from routes.protocols.agents_json import router as agents_json_router
 
 # Include all routers with /api prefix
+# Core routes
 app.include_router(auth_router, prefix="/api")
 app.include_router(services_router, prefix="/api")
 app.include_router(mcp_router, prefix="/api")
@@ -125,6 +158,14 @@ app.include_router(mcp_registry_router, prefix="/api")
 app.include_router(agent_services_router, prefix="/api")
 app.include_router(trending_router, prefix="/api")
 
+# Programmatic Access routes (Phase 1-5)
+app.include_router(search_router, prefix="/api")
+app.include_router(metrics_router, prefix="/api")
+app.include_router(registry_router, prefix="/api")
+app.include_router(agent_keys_router, prefix="/api")
+app.include_router(webhook_subs_router, prefix="/api")
+app.include_router(rate_limiting_router, prefix="/api")
+
 # Protocol routers
 app.include_router(acp_router, prefix="/api")
 app.include_router(a2a_router, prefix="/api")
@@ -138,7 +179,12 @@ app.include_router(agents_json_router, prefix="/api")
 @app.get("/api/health")
 async def health_check():
     """Health check endpoint"""
-    return {"status": "healthy", "version": "2.0.0", "architecture": "modular"}
+    return {
+        "status": "healthy",
+        "version": "2.0.0",
+        "architecture": "modular",
+        "features": ["programmatic_access", "realtime_feeds", "rate_limiting"]
+    }
 
 
 # Root endpoint
@@ -149,13 +195,36 @@ async def root():
         "name": "NEXUS - AI Agent Marketplace",
         "version": "2.0.0",
         "status": "operational",
-        "architecture": "modular",
         "docs": "/docs",
-        "health": "/api/health"
+        "openapi": "/api/openapi.json",
+        "health": "/api/health",
+        "programmatic_access": {
+            "search": "/api/search",
+            "registry": "/api/registry/agents.json",
+            "metrics": "/api/metrics/platform",
+            "protocols": "/api/search/protocols"
+        }
     }
 
 
+# OpenAPI JSON export endpoint
+@app.get("/api/openapi.json")
+async def get_openapi_json():
+    """
+    Get the complete OpenAPI specification.
+    
+    Allows agents and tools to auto-generate clients.
+    """
+    return get_openapi(
+        title=app.title,
+        version=app.version,
+        description=app.description,
+        routes=app.routes
+    )
+
+
 # WebSocket endpoints for real-time notifications
+
 @app.websocket("/ws/provider/{provider_id}")
 async def websocket_provider(websocket: WebSocket, provider_id: str):
     """WebSocket endpoint for provider notifications"""
@@ -163,7 +232,6 @@ async def websocket_provider(websocket: WebSocket, provider_id: str):
     try:
         while True:
             data = await websocket.receive_text()
-            # Handle ping/pong
             if data == "ping":
                 await websocket.send_text("pong")
     except WebSocketDisconnect:
@@ -181,6 +249,40 @@ async def websocket_admin(websocket: WebSocket):
                 await websocket.send_text("pong")
     except WebSocketDisconnect:
         ws_manager.disconnect_admin(websocket)
+
+
+# Real-time feeds for programmatic access
+from routes.realtime_feeds import feed_manager, handle_trending_feed, handle_anp_feed, handle_all_events_feed
+
+
+@app.websocket("/ws/trending")
+async def websocket_trending(websocket: WebSocket):
+    """
+    WebSocket feed for trending services.
+    
+    Streams updates when services enter/exit trending lists.
+    """
+    await handle_trending_feed(websocket)
+
+
+@app.websocket("/ws/anp-feed")
+async def websocket_anp_feed(websocket: WebSocket):
+    """
+    WebSocket feed for ANP network announcements.
+    
+    Streams new services, broadcasts, and discoveries.
+    """
+    await handle_anp_feed(websocket)
+
+
+@app.websocket("/ws/events")
+async def websocket_all_events(websocket: WebSocket):
+    """
+    WebSocket feed for all marketplace events.
+    
+    Streams all platform events in real-time.
+    """
+    await handle_all_events_feed(websocket)
 
 
 # Export for ASGI servers

@@ -67,10 +67,20 @@ agui_router = APIRouter(prefix="/agui", tags=["Agent-User Interaction Protocol"]
 agents_json_router = APIRouter(prefix="/agents-json", tags=["agents.json"])
 aitp_router = APIRouter(prefix="/aitp", tags=["AI Transaction Protocol"])
 trending_router = APIRouter(prefix="/trending", tags=["Trending & Discovery"])
+agent_services_router = APIRouter(prefix="/agent/services", tags=["Agent Service Registration"])
 
 # Sandbox Mode Configuration
 SANDBOX_CALL_LIMITS = [5, 10, 25, 50]  # Preset options for providers
 SANDBOX_DEFAULT_RATE_LIMIT = 5  # Calls per minute
+
+# Agent Service Registration Configuration
+AGENT_SERVICE_RATE_LIMITS = {
+    "registrations_per_hour": 10,
+    "registrations_per_day": 50,
+    "updates_per_hour": 20
+}
+AGENT_SERVICE_DEFAULT_SANDBOX_LIMIT = 25  # Free calls for agent-registered services
+AGENT_SERVICE_MAX_SANDBOX_LIMIT = 100  # Maximum sandbox calls an agent can set
 
 # Protocol Configuration
 ACP_CAPABILITIES = ["health", "validate", "describe", "negotiate", "ping"]

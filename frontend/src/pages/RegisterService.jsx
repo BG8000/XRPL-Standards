@@ -140,6 +140,23 @@ export default function RegisterService() {
           sandbox_call_limit: data.sandbox_call_limit || 10,
           sandbox_rate_limit: data.sandbox_rate_limit || 5,
           sandbox_endpoints: data.sandbox_endpoints || [],
+          // ACP - Agent Communication Protocol
+          acp_enabled: data.acp_enabled || false,
+          acp_endpoint: data.acp_endpoint || "",
+          acp_capabilities: data.acp_capabilities || [],
+          // A2A - Agent-to-Agent Protocol
+          a2a_enabled: data.a2a_enabled || false,
+          a2a_endpoint: data.a2a_endpoint || "",
+          a2a_callable_by: data.a2a_callable_by || ["any"],
+          a2a_can_call: data.a2a_can_call || [],
+          // ANP - Agent Network Protocol
+          anp_enabled: data.anp_enabled || false,
+          anp_broadcast_events: data.anp_broadcast_events || [],
+          // AG-UI - Agent-User Interaction Protocol
+          agui_enabled: data.agui_enabled || false,
+          agui_endpoint: data.agui_endpoint || "",
+          agui_requires_approval: data.agui_requires_approval || false,
+          agui_preview_url: data.agui_preview_url || "",
           // Tier 1: Developer Integrations
           github_repo_url: data.github_repo_url || "",
           github_metadata: data.github_metadata || null,

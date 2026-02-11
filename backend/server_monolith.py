@@ -1245,7 +1245,7 @@ async def send_payment_failure_email_alert(
 
 
 # API Key scopes
-API_KEY_SCOPES = ["read", "execute", "manage"]
+API_KEY_SCOPES = ["read", "execute", "manage", "service:write", "admin"]
 
 # ============ HELPER FUNCTIONS ============
 

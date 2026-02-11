@@ -7329,6 +7329,556 @@ async def track_sandbox_conversion(agent_id: str, service_id: str):
             
             logger.info(f"Sandbox conversion tracked: agent {agent_id} -> service {service_id}")
 
+# ============ AGENTS.JSON ENDPOINTS ============
+
+def generate_agents_json(service: dict) -> dict:
+    """
+    Auto-generate agents.json based on service configuration.
+    Follows a standardized schema for agent discoverability.
+    """
+    service_id = service.get("service_id", "")
+    
+    # Build capabilities list
+    capabilities = []
+    if service.get("mcp_compatible"):
+        capabilities.append("mcp")
+    if service.get("sandbox_enabled"):
+        capabilities.append("sandbox")
+    if service.get("acp_enabled"):
+        capabilities.append("acp")
+    if service.get("a2a_enabled"):
+        capabilities.append("a2a")
+    if service.get("anp_enabled"):
+        capabilities.append("anp")
+    if service.get("aitp_enabled"):
+        capabilities.append("aitp")
+    
+    # Build payment methods
+    payment_methods = []
+    if service.get("x402_enabled"):
+        payment_methods.append({
+            "type": "x402",
+            "network": service.get("x402_network", "base-mainnet"),
+            "asset": service.get("x402_asset", "USDC"),
+            "address": service.get("x402_payment_address")
+        })
+    payment_methods.append({
+        "type": "credits",
+        "price_per_request": service.get("price_per_request", 0)
+    })
+    if service.get("sandbox_enabled"):
+        payment_methods.append({
+            "type": "sandbox",
+            "free_calls": service.get("sandbox_call_limit", 10)
+        })
+    
+    # Build the agents.json
+    agents_json = {
+        "$schema": f"https://agents-json.org/schema/v{AGENTS_JSON_SCHEMA_VERSION}",
+        "version": AGENTS_JSON_VERSION,
+        "agent": {
+            "id": service_id,
+            "name": service.get("name", ""),
+            "description": service.get("description", ""),
+            "provider": {
+                "name": service.get("provider_name", ""),
+                "id": service.get("provider_id", "")
+            },
+            "category": service.get("category", "general"),
+            "tags": service.get("tags", [])
+        },
+        "capabilities": capabilities,
+        "endpoints": {
+            "primary": service.get("endpoint_url", ""),
+            "mcp": f"/api/mcp/execute" if service.get("mcp_compatible") else None,
+            "aitp": f"/api/aitp/call/{service_id}" if service.get("aitp_enabled") else None,
+            "sandbox": f"/api/sandbox/execute" if service.get("sandbox_enabled") else None,
+            "acp": service.get("acp_endpoint") if service.get("acp_enabled") else None,
+            "a2a": service.get("a2a_endpoint") if service.get("a2a_enabled") else None
+        },
+        "schemas": {
+            "input": service.get("input_schema", {}),
+            "output": service.get("output_schema", {})
+        },
+        "payment": {
+            "methods": payment_methods,
+            "marketplace_fee_percent": MARKETPLACE_FEE_PERCENT
+        },
+        "discovery": {
+            "anp_global_id": service.get("anp_global_id"),
+            "trending_score": service.get("trending_score", 0),
+            "total_requests": service.get("total_requests", 0)
+        },
+        "metadata": {
+            "created_at": service.get("created_at").isoformat() if isinstance(service.get("created_at"), datetime) else service.get("created_at"),
+            "status": service.get("status", "active"),
+            "generated_at": datetime.now(timezone.utc).isoformat()
+        }
+    }
+    
+    # Remove None endpoints
+    agents_json["endpoints"] = {k: v for k, v in agents_json["endpoints"].items() if v is not None}
+    
+    return agents_json
+
+@agents_json_router.get("/schema")
+async def get_agents_json_schema():
+    """Get the agents.json schema definition"""
+    return {
+        "schema_version": AGENTS_JSON_SCHEMA_VERSION,
+        "version": AGENTS_JSON_VERSION,
+        "description": "Schema for agents.json - standardized agent discovery and interoperability format",
+        "required_fields": ["agent", "endpoints", "schemas"],
+        "optional_fields": ["capabilities", "payment", "discovery", "metadata"],
+        "documentation_url": "https://agents-json.org/docs"
+    }
+
+@agents_json_router.get("/generate/{service_id}")
+async def generate_service_agents_json(service_id: str):
+    """Generate agents.json for a service (auto-generation)"""
+    service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    
+    # Check if custom agents.json is set
+    if service.get("agents_json_custom"):
+        return {
+            "source": "custom",
+            "agents_json": service["agents_json_custom"],
+            "service_id": service_id
+        }
+    
+    # Generate from service config
+    agents_json = generate_agents_json(service)
+    
+    return {
+        "source": "auto_generated",
+        "agents_json": agents_json,
+        "service_id": service_id
+    }
+
+@agents_json_router.post("/validate")
+async def validate_agents_json(request: Request):
+    """Validate an agents.json structure"""
+    body = await request.json()
+    agents_json = body.get("agents_json")
+    url = body.get("url")
+    
+    if url:
+        # Fetch from URL
+        try:
+            async with httpx.AsyncClient() as client:
+                response = await client.get(url, timeout=10.0)
+                if response.status_code != 200:
+                    return {"valid": False, "error": f"Failed to fetch: HTTP {response.status_code}"}
+                agents_json = response.json()
+        except Exception as e:
+            return {"valid": False, "error": f"Failed to fetch: {str(e)}"}
+    
+    if not agents_json:
+        return {"valid": False, "error": "No agents.json provided"}
+    
+    # Validate required fields
+    errors = []
+    warnings = []
+    
+    # Check required top-level
+    if "agent" not in agents_json:
+        errors.append("Missing required field: agent")
+    else:
+        if "id" not in agents_json["agent"]:
+            errors.append("Missing required field: agent.id")
+        if "name" not in agents_json["agent"]:
+            errors.append("Missing required field: agent.name")
+    
+    if "endpoints" not in agents_json:
+        errors.append("Missing required field: endpoints")
+    elif not agents_json["endpoints"]:
+        warnings.append("No endpoints defined")
+    
+    if "schemas" not in agents_json:
+        warnings.append("Missing schemas field (recommended)")
+    
+    # Check optional but recommended
+    if "capabilities" not in agents_json:
+        warnings.append("Missing capabilities field (recommended for discovery)")
+    
+    if "payment" not in agents_json:
+        warnings.append("Missing payment field (required for monetization)")
+    
+    return {
+        "valid": len(errors) == 0,
+        "errors": errors,
+        "warnings": warnings,
+        "agents_json": agents_json,
+        "version_detected": agents_json.get("version", "unknown")
+    }
+
+@agents_json_router.post("/set/{service_id}")
+async def set_custom_agents_json(service_id: str, request: Request):
+    """Set a custom agents.json for a service (provider only)"""
+    user = await require_auth(request)
+    body = await request.json()
+    
+    service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    
+    if service.get("provider_id") != user.user_id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    agents_json_url = body.get("url")
+    agents_json_content = body.get("content")
+    use_auto_generate = body.get("auto_generate", True)
+    
+    update_data = {
+        "agents_json_enabled": True,
+        "agents_json_last_generated": datetime.now(timezone.utc).isoformat()
+    }
+    
+    if use_auto_generate:
+        # Clear custom, use auto-generated
+        update_data["agents_json_custom"] = None
+    elif agents_json_url:
+        # Fetch and validate from URL
+        try:
+            async with httpx.AsyncClient() as client:
+                response = await client.get(agents_json_url, timeout=10.0)
+                if response.status_code != 200:
+                    raise HTTPException(status_code=400, detail=f"Failed to fetch URL: HTTP {response.status_code}")
+                content = response.json()
+                update_data["agents_json_custom"] = content
+        except httpx.RequestError as e:
+            raise HTTPException(status_code=400, detail=f"Failed to fetch URL: {str(e)}")
+    elif agents_json_content:
+        # Use provided content
+        update_data["agents_json_custom"] = agents_json_content
+    
+    await db.services.update_one(
+        {"service_id": service_id},
+        {"$set": update_data}
+    )
+    
+    return {
+        "success": True,
+        "service_id": service_id,
+        "agents_json_enabled": True,
+        "source": "auto_generated" if use_auto_generate else "custom",
+        "updated_at": update_data["agents_json_last_generated"]
+    }
+
+@agents_json_router.get("/services")
+async def list_agents_json_services():
+    """List all services with agents.json enabled"""
+    services = await db.services.find(
+        {"status": "active", "agents_json_enabled": True},
+        {"_id": 0}
+    ).to_list(1000)
+    
+    result = []
+    for service in services:
+        if service.get("agents_json_custom"):
+            agents_json = service["agents_json_custom"]
+            source = "custom"
+        else:
+            agents_json = generate_agents_json(service)
+            source = "auto_generated"
+        
+        result.append({
+            "service_id": service["service_id"],
+            "name": service["name"],
+            "provider_name": service.get("provider_name"),
+            "source": source,
+            "agents_json": agents_json
+        })
+    
+    return {
+        "services": result,
+        "total": len(result),
+        "schema_version": AGENTS_JSON_SCHEMA_VERSION
+    }
+
+# ============ AITP (AI TRANSACTION PROTOCOL) ENDPOINTS ============
+
+class AITPCallRequest(BaseModel):
+    parameters: Dict[str, Any]
+    payment_method: str = "credits"  # credits, x402, sandbox
+    agent_id: str
+    payment_proof: Optional[str] = None  # Required for x402/credits
+
+@aitp_router.get("/config")
+async def get_aitp_config():
+    """Get AITP protocol configuration"""
+    return {
+        "protocol": "AITP",
+        "version": AITP_VERSION,
+        "description": "AI Transaction Protocol - Unified MCP + x402 layer for seamless agent transactions",
+        "supported_payment_methods": AITP_SUPPORTED_PAYMENT_METHODS,
+        "features": [
+            "Unified endpoint for all payment methods",
+            "Automatic payment verification",
+            "Sandbox fallback for evaluation",
+            "Transaction logging and analytics"
+        ]
+    }
+
+@aitp_router.get("/services")
+async def list_aitp_services():
+    """List all AITP-enabled services"""
+    services = await db.services.find(
+        {"status": "active", "aitp_enabled": True},
+        {"_id": 0}
+    ).to_list(1000)
+    
+    return {
+        "services": [{
+            "service_id": s["service_id"],
+            "name": s["name"],
+            "description": s.get("description", "")[:200],
+            "provider_name": s.get("provider_name"),
+            "aitp_endpoint": f"/api/aitp/call/{s['service_id']}",
+            "payment_methods": AITP_SUPPORTED_PAYMENT_METHODS,
+            "price_per_request": s.get("price_per_request", 0),
+            "sandbox_enabled": s.get("sandbox_enabled", False),
+            "aitp_call_count": s.get("aitp_call_count", 0)
+        } for s in services],
+        "total": len(services),
+        "protocol_version": AITP_VERSION
+    }
+
+@aitp_router.post("/call/{service_id}")
+async def aitp_call(service_id: str, call_request: AITPCallRequest):
+    """
+    Unified AITP endpoint - handles all payment methods seamlessly.
+    
+    Payment methods:
+    - credits: Deduct from agent balance (default)
+    - sandbox: Free evaluation calls (if enabled)
+    - x402: Machine-verifiable payment proof (future)
+    """
+    # Get service
+    service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    
+    if service.get("status") != "active":
+        raise HTTPException(status_code=400, detail="Service is not active")
+    
+    if not service.get("aitp_enabled"):
+        raise HTTPException(status_code=400, detail="AITP not enabled for this service. Use /api/mcp/execute instead.")
+    
+    agent_id = call_request.agent_id
+    payment_method = call_request.payment_method
+    parameters = call_request.parameters
+    
+    # Verify agent exists
+    agent = await db.agent_balances.find_one({"agent_id": agent_id})
+    if not agent:
+        raise HTTPException(status_code=404, detail="Agent not found. Register first via /api/agent/register")
+    
+    now = datetime.now(timezone.utc).isoformat()
+    transaction_id = None
+    mode = payment_method
+    
+    # Handle different payment methods
+    if payment_method == "sandbox":
+        # Use sandbox mode
+        if not service.get("sandbox_enabled"):
+            raise HTTPException(status_code=400, detail="Sandbox not enabled. Use 'credits' payment method.")
+        
+        # Check sandbox limits
+        usage = await db.sandbox_usage.find_one({"service_id": service_id, "agent_id": agent_id})
+        call_limit = service.get("sandbox_call_limit", 10)
+        calls_used = usage.get("calls_used", 0) if usage else 0
+        
+        if calls_used >= call_limit:
+            return {
+                "success": False,
+                "error": "sandbox_exhausted",
+                "message": f"Sandbox limit reached ({call_limit} calls). Use payment_method='credits' for paid access.",
+                "calls_used": calls_used,
+                "call_limit": call_limit
+            }
+        
+        # Update sandbox usage
+        if usage:
+            await db.sandbox_usage.update_one(
+                {"service_id": service_id, "agent_id": agent_id},
+                {"$inc": {"calls_used": 1}, "$set": {"last_used": now}}
+            )
+        else:
+            await db.sandbox_usage.insert_one({
+                "service_id": service_id,
+                "agent_id": agent_id,
+                "calls_used": 1,
+                "first_used": now,
+                "last_used": now
+            })
+        
+        # Update AITP stats
+        await db.services.update_one(
+            {"service_id": service_id},
+            {"$inc": {"aitp_sandbox_calls": 1}, "$set": {"aitp_last_call": now}}
+        )
+        
+        calls_remaining = call_limit - (calls_used + 1)
+        
+    elif payment_method == "credits":
+        # Verify payment proof
+        if not call_request.payment_proof:
+            raise HTTPException(status_code=400, detail="payment_proof required for credits method")
+        
+        price = service.get("price_per_request", 0)
+        
+        if agent["balance"] < price:
+            return {
+                "success": False,
+                "error": "insufficient_balance",
+                "required": price,
+                "available": agent["balance"]
+            }
+        
+        # Deduct balance
+        new_balance = agent["balance"] - price
+        await db.agent_balances.update_one(
+            {"agent_id": agent_id},
+            {"$set": {"balance": new_balance}}
+        )
+        
+        # Calculate fee split
+        marketplace_fee = price * (MARKETPLACE_FEE_PERCENT / 100)
+        provider_amount = price - marketplace_fee
+        
+        # Create transaction
+        transaction_id = f"aitp_{uuid.uuid4().hex[:16]}"
+        await db.transactions.insert_one({
+            "transaction_id": transaction_id,
+            "service_id": service_id,
+            "service_name": service["name"],
+            "provider_id": service["provider_id"],
+            "agent_id": agent_id,
+            "amount": price,
+            "marketplace_fee": marketplace_fee,
+            "provider_amount": provider_amount,
+            "payment_proof": call_request.payment_proof,
+            "payment_method": "aitp_credits",
+            "status": "completed",
+            "created_at": now
+        })
+        
+        # Update service stats
+        await db.services.update_one(
+            {"service_id": service_id},
+            {
+                "$inc": {
+                    "total_requests": 1,
+                    "total_revenue": provider_amount,
+                    "aitp_call_count": 1,
+                    "aitp_revenue": provider_amount
+                },
+                "$set": {"aitp_last_call": now, "last_activity_at": now}
+            }
+        )
+        
+        # Track sandbox conversion if applicable
+        await track_sandbox_conversion(agent_id, service_id)
+        
+        calls_remaining = None
+        
+    elif payment_method == "x402":
+        # x402 payment verification (mocked for now)
+        if not call_request.payment_proof:
+            raise HTTPException(status_code=400, detail="payment_proof required for x402 method")
+        
+        # Mock x402 verification - in production, verify on-chain
+        transaction_id = f"x402_{uuid.uuid4().hex[:16]}"
+        
+        # Log as x402 transaction
+        await db.transactions.insert_one({
+            "transaction_id": transaction_id,
+            "service_id": service_id,
+            "service_name": service["name"],
+            "provider_id": service["provider_id"],
+            "agent_id": agent_id,
+            "amount": service.get("price_per_request", 0),
+            "marketplace_fee": service.get("price_per_request", 0) * (MARKETPLACE_FEE_PERCENT / 100),
+            "provider_amount": service.get("price_per_request", 0) * (1 - MARKETPLACE_FEE_PERCENT / 100),
+            "payment_proof": call_request.payment_proof,
+            "payment_method": "aitp_x402",
+            "status": "completed",
+            "created_at": now
+        })
+        
+        await db.services.update_one(
+            {"service_id": service_id},
+            {"$inc": {"aitp_call_count": 1}, "$set": {"aitp_last_call": now, "last_activity_at": now}}
+        )
+        
+        calls_remaining = None
+    else:
+        raise HTTPException(status_code=400, detail=f"Invalid payment_method: {payment_method}. Use: {AITP_SUPPORTED_PAYMENT_METHODS}")
+    
+    # Mock API response
+    mock_result = {
+        "status": "success",
+        "data": f"AITP response from {service['name']}",
+        "input_received": parameters,
+        "processed_at": now
+    }
+    
+    response = {
+        "success": True,
+        "protocol": "AITP",
+        "version": AITP_VERSION,
+        "mode": mode,
+        "result": mock_result,
+        "service": {
+            "service_id": service_id,
+            "name": service["name"]
+        }
+    }
+    
+    if transaction_id:
+        response["transaction_id"] = transaction_id
+    
+    if payment_method == "sandbox":
+        response["sandbox_info"] = {
+            "calls_used": calls_used + 1,
+            "calls_remaining": calls_remaining,
+            "call_limit": call_limit
+        }
+    
+    return response
+
+@aitp_router.get("/stats/{service_id}")
+async def get_aitp_stats(service_id: str, request: Request):
+    """Get AITP usage statistics for a service (provider only)"""
+    user = await require_auth(request)
+    
+    service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    
+    if service.get("provider_id") != user.user_id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    # Get AITP transactions
+    aitp_transactions = await db.transactions.count_documents({
+        "service_id": service_id,
+        "payment_method": {"$in": ["aitp_credits", "aitp_x402"]}
+    })
+    
+    return {
+        "service_id": service_id,
+        "aitp_enabled": service.get("aitp_enabled", False),
+        "aitp_call_count": service.get("aitp_call_count", 0),
+        "aitp_sandbox_calls": service.get("aitp_sandbox_calls", 0),
+        "aitp_revenue": service.get("aitp_revenue", 0),
+        "aitp_last_call": service.get("aitp_last_call"),
+        "total_aitp_transactions": aitp_transactions,
+        "agents_json_enabled": service.get("agents_json_enabled", False)
+    }
+
 # Include routers
 api_router.include_router(auth_router)
 api_router.include_router(services_router)

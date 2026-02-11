@@ -373,7 +373,7 @@ class Service(BaseModel):
     a2a_workflow_metadata: Optional[Dict[str, Any]] = None
     a2a_call_count: int = 0
     a2a_called_by_count: int = 0
-    # ANP - Agent Network Protocol (Federation-ready)
+    # ANP - Agent Network Protocol (Federation-ready, Internal-Only Mode)
     anp_enabled: bool = False
     anp_global_id: Optional[str] = None  # Globally unique: anp://{network_id}/{service_id}
     anp_network_id: Optional[str] = None
@@ -381,6 +381,11 @@ class Service(BaseModel):
     anp_last_broadcast: Optional[str] = None
     anp_last_published: Optional[str] = None  # When service was published to ANP feed
     anp_discovery_count: int = 0
+    # ANP Readiness (Internal-Only Mode Gates)
+    anp_readiness_status: str = "pending"  # pending, ready, not_eligible
+    anp_readiness_checked_at: Optional[str] = None
+    anp_readiness_criteria: Optional[Dict[str, bool]] = None  # {mcp: bool, sandbox: bool, acp: bool}
+    anp_internal_only: bool = True  # Flag for future external broadcasts
     # AG-UI - Agent-User Interaction Protocol
     agui_enabled: bool = False
     agui_endpoint: Optional[str] = None

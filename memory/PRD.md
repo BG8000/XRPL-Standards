@@ -227,6 +227,32 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - `POST /api/agent/generate-proof` - Generate payment proof
 - `POST /api/mcp/execute` - Execute tool with payment
 
+### ACP - Agent Communication Protocol
+- `GET /api/acp/config` - Get ACP configuration (capabilities, timeout)
+- `GET /api/acp/services` - List ACP-enabled services
+- `POST /api/acp/message/{service_id}` - Send ACP message (ping, health, validate, describe, negotiate)
+- `GET /api/acp/health/{service_id}` - Quick health check for service
+- `GET /api/acp/stats/{service_id}` - Provider-only ACP statistics
+
+### A2A - Agent-to-Agent Protocol
+- `GET /api/a2a/config` - Get A2A configuration (max_chain_depth, callable_by_options)
+- `GET /api/a2a/services` - List A2A-enabled services
+- `POST /api/a2a/call/{target_service_id}` - Execute A2A call with chain depth tracking
+- `GET /api/a2a/workflows` - List services with workflow metadata
+- `GET /api/a2a/stats/{service_id}` - Provider-only A2A statistics
+- `GET /api/a2a/graph` - Get service dependency graph for visualization
+
+### ANP - Agent Network Protocol (Federation-Ready)
+- `GET /api/anp/config` - Get ANP configuration (federation_ready, event_types)
+- `GET /api/anp/services` - List ANP-enabled (network-ready) services
+- `POST /api/anp/broadcast` - Broadcast event to agent network (provider only)
+- `GET /api/anp/feed` - Get network event feed (optional event_type filter)
+- `GET /api/anp/discover` - Agent network discovery with protocols object
+
+### AG-UI - Agent-User Interaction Protocol
+- `GET /api/agui/config` - Get AG-UI configuration (interaction_types)
+- `GET /api/agui/services` - List AG-UI enabled services (human-in-the-loop)
+
 ### AI Assistant (GPT-5.2)
 - `POST /api/ai/parse-description` - Parse description, return enhanced metadata
 - `POST /api/ai/enhance-text` - Enhance specific field (name, description, tags)

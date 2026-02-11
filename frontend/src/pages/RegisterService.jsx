@@ -27,11 +27,18 @@ import {
   Link2,
   FlaskConical,
   Zap,
-  Info
+  Info,
+  MessageSquare,
+  Users,
+  Radio,
+  UserCheck,
+  Network,
+  Shield
 } from "lucide-react";
 import { toast } from "sonner";
 import { IntegrationsSection } from "../components/IntegrationsSection";
 import { Switch } from "../components/ui/switch";
+import { Checkbox } from "../components/ui/checkbox";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;

@@ -5,7 +5,8 @@ import {
   Radio, 
   UserCheck,
   Zap,
-  FlaskConical
+  FlaskConical,
+  FileJson
 } from "lucide-react";
 
 const PROTOCOL_CONFIG = {
@@ -39,6 +40,18 @@ const PROTOCOL_CONFIG = {
     icon: Radio,
     tooltip: "Agent Network Protocol"
   },
+  aitp: {
+    label: "AITP",
+    color: "bg-cyan-500/20 text-cyan-400 border-cyan-500/30",
+    icon: Zap,
+    tooltip: "AI Transaction Protocol"
+  },
+  agents_json: {
+    label: "agents.json",
+    color: "bg-amber-500/20 text-amber-400 border-amber-500/30",
+    icon: FileJson,
+    tooltip: "Agent Discovery Manifest"
+  },
   agui: {
     label: "AG-UI",
     color: "bg-green-500/20 text-green-400 border-green-500/30",
@@ -55,6 +68,8 @@ export function ProtocolBadges({ service, compact = false }) {
     acp: service.acp_enabled,
     a2a: service.a2a_enabled,
     anp: service.anp_enabled,
+    aitp: service.aitp_enabled,
+    agents_json: service.agents_json_enabled,
     agui: service.agui_enabled
   };
 

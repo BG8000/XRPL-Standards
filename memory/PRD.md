@@ -247,11 +247,26 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] Protocol toggles (ACP, A2A, ANP, AG-UI) with configuration options
 - [x] ProtocolBadges component showing active protocols on Tool Registry
 - [x] Active Protocols summary showing enabled protocols
+- [x] Protocol Analytics section in provider dashboard (6 cards)
+
+### Protocol Analytics (Provider Dashboard)
+- [x] GET /api/analytics/provider/protocols - Returns protocol metrics
+- [x] ACP metrics: enabled_services, total_messages, success_rate
+- [x] A2A metrics: enabled_services, total_calls, unique_callers
+- [x] ANP metrics: enabled_services, total_discoveries, broadcasts
+- [x] AG-UI metrics: enabled_services, interactions
+- [x] Sandbox metrics: enabled_services, total_uses, conversion_potential
 
 ### Testing Status
-- Backend: 100% (29 tests passed)
+- Backend: 100% (29 + 13 = 42 tests passed)
 - Frontend: 100% (All UI components verified)
-- Test Report: /app/test_reports/iteration_21.json
+- Test Reports: /app/test_reports/iteration_21.json, iteration_22.json
+
+## SPA Routing Status (Dec 2025) - VERIFIED ✅
+- SPA routing works correctly in this environment
+- React dev server handles client-side routing automatically
+- All routes (/registry, /dashboard, /services, /analytics, /admin) return 200
+- Test Report: /app/test_reports/iteration_22.json
 
 ## API Endpoints
 ### Public

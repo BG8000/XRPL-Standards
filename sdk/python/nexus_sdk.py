@@ -24,7 +24,7 @@ from datetime import datetime
 @dataclass
 class NexusConfig:
     """Configuration for NEXUS SDK"""
-    base_url: str = "https://ai-agent-market-9.preview.emergentagent.com"
+    base_url: str = "https://agenthub-23.preview.emergentagent.com"
     api_key: Optional[str] = None
     timeout: float = 30.0
     retry_attempts: int = 3

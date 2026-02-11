@@ -1719,6 +1719,7 @@ async def create_service(service: ServiceCreate, request: Request):
         "anp_network_id": service.anp_network_id or f"anp_{uuid.uuid4().hex[:12]}" if service.anp_enabled else None,
         "anp_broadcast_events": service.anp_broadcast_events or [],
         "anp_last_broadcast": None,
+        "anp_last_published": None,
         "anp_discovery_count": 0,
         # AG-UI - Agent-User Interaction Protocol
         "agui_enabled": service.agui_enabled,
@@ -1745,6 +1746,35 @@ async def create_service(service: ServiceCreate, request: Request):
         "huggingface_metadata": service.huggingface_metadata,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
+    
+    # Generate ANP global ID if ANP is enabled
+    if service.anp_enabled:
+        service_doc["anp_global_id"] = f"anp://{ANP_NETWORK_ID}/{service_id}"
+        service_doc["anp_last_published"] = datetime.now(timezone.utc).isoformat()
+        
+        # Create ANP publish event
+        await db.anp_events.insert_one({
+            "event_id": f"evt_{uuid.uuid4().hex[:16]}",
+            "event_type": "service.published",
+            "source_network": ANP_NETWORK_ID,
+            "service_id": service_id,
+            "anp_global_id": service_doc["anp_global_id"],
+            "timestamp": service_doc["anp_last_published"],
+            "service_snapshot": {
+                "name": service.name,
+                "description": service.description,
+                "category": service.category,
+                "price_per_request": service.price_per_request,
+                "protocols": {
+                    "mcp": service.mcp_compatible,
+                    "acp": service.acp_enabled,
+                    "a2a": service.a2a_enabled,
+                    "anp": True,
+                    "agui": service.agui_enabled
+                }
+            },
+            "protocol_version": ANP_PROTOCOL_VERSION
+        })
     
     await db.services.insert_one(service_doc)
     

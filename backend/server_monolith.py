@@ -7987,19 +7987,9 @@ async def websocket_admin(websocket: WebSocket, session_token: str):
     finally:
         ws_manager.disconnect_admin(websocket)
 
-# CORS middleware
-app.add_middleware(
-    CORSMiddleware,
-    allow_credentials=True,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-@app.on_event("startup")
+# Database lifecycle functions (used by server.py)
 async def startup_db_client():
     """Initialize database indexes on startup"""
-    # Create indexes for frequently queried collections
     await db.services.create_index("service_id", unique=True)
     await db.services.create_index("provider_id")
     await db.services.create_index("status")
@@ -8008,11 +7998,12 @@ async def startup_db_client():
     await db.transactions.create_index("agent_id")
     logger.info("Database indexes initialized")
 
-@app.on_event("shutdown")
 async def shutdown_db_client():
+    """Close database connection"""
     client.close()
 
-# Export WebSocket handlers for new server.py
+# Export WebSocket handlers for server.py
 ws_provider = websocket_provider
 ws_admin = websocket_admin
+
 

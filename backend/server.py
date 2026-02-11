@@ -7340,6 +7340,9 @@ api_router.include_router(acp_router)
 api_router.include_router(a2a_router)
 api_router.include_router(anp_router)
 api_router.include_router(agui_router)
+api_router.include_router(trending_router)
+api_router.include_router(agents_json_router)
+api_router.include_router(aitp_router)
 app.include_router(api_router)
 
 # ============ WEBSOCKET ENDPOINTS ============

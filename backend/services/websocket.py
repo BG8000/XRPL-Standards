@@ -1,83 +1,120 @@
-"""WebSocket connection manager"""
-import logging
-from typing import Dict, List
-from datetime import datetime, timezone
+"""
+WebSocket service for real-time notifications
+"""
 from fastapi import WebSocket
+from enum import Enum
+from typing import Dict, List
+import logging
 
 logger = logging.getLogger(__name__)
 
 
-class ConnectionManager:
-    """Manages WebSocket connections for real-time notifications"""
+class WSEventType(str, Enum):
+    TOOL_USAGE = "tool_usage"
+    PAYMENT_RECEIVED = "payment_received"
+    NEW_AGENT = "new_agent"
+    SERVICE_UPDATE = "service_update"
+    TIER_WARNING = "tier_warning"
+    RATE_LIMIT = "rate_limit"
+    ACP_MESSAGE = "acp_message"
+    A2A_CALL = "a2a_call"
+    ANP_BROADCAST = "anp_broadcast"
+    SANDBOX_CONVERSION = "sandbox_conversion"
+
+
+class WebSocketManager:
+    """Manage WebSocket connections for real-time notifications"""
     
     def __init__(self):
         self.provider_connections: Dict[str, List[WebSocket]] = {}
         self.admin_connections: List[WebSocket] = []
-        
-    async def connect_provider(self, websocket: WebSocket, user_id: str):
+    
+    async def connect_provider(self, websocket: WebSocket, provider_id: str):
+        """Connect a provider to receive notifications"""
         await websocket.accept()
-        if user_id not in self.provider_connections:
-            self.provider_connections[user_id] = []
-        self.provider_connections[user_id].append(websocket)
-        logger.info(f"Provider {user_id} connected via WebSocket")
-        
+        if provider_id not in self.provider_connections:
+            self.provider_connections[provider_id] = []
+        self.provider_connections[provider_id].append(websocket)
+        logger.info(f"Provider {provider_id} connected via WebSocket")
+    
     async def connect_admin(self, websocket: WebSocket):
+        """Connect an admin to receive platform-wide notifications"""
         await websocket.accept()
         self.admin_connections.append(websocket)
         logger.info("Admin connected via WebSocket")
-        
-    def disconnect_provider(self, websocket: WebSocket, user_id: str):
-        if user_id in self.provider_connections:
-            if websocket in self.provider_connections[user_id]:
-                self.provider_connections[user_id].remove(websocket)
-            if not self.provider_connections[user_id]:
-                del self.provider_connections[user_id]
-        logger.info(f"Provider {user_id} disconnected from WebSocket")
-        
+    
+    def disconnect_provider(self, websocket: WebSocket, provider_id: str):
+        """Disconnect a provider"""
+        if provider_id in self.provider_connections:
+            if websocket in self.provider_connections[provider_id]:
+                self.provider_connections[provider_id].remove(websocket)
+            if not self.provider_connections[provider_id]:
+                del self.provider_connections[provider_id]
+        logger.info(f"Provider {provider_id} disconnected")
+    
     def disconnect_admin(self, websocket: WebSocket):
+        """Disconnect an admin"""
         if websocket in self.admin_connections:
             self.admin_connections.remove(websocket)
-        logger.info("Admin disconnected from WebSocket")
-        
-    async def send_to_provider(self, user_id: str, event: dict):
-        if user_id in self.provider_connections:
+        logger.info("Admin disconnected")
+    
+    async def notify_provider(self, provider_id: str, message: dict):
+        """Send a notification to a specific provider"""
+        if provider_id in self.provider_connections:
             disconnected = []
-            for connection in self.provider_connections[user_id]:
+            for connection in self.provider_connections[provider_id]:
                 try:
-                    await connection.send_json(event)
-                except Exception:
+                    await connection.send_json(message)
+                except Exception as e:
+                    logger.error(f"Failed to send to provider {provider_id}: {e}")
                     disconnected.append(connection)
+            
+            # Clean up disconnected
             for conn in disconnected:
-                self.disconnect_provider(conn, user_id)
-                
-    async def broadcast_to_admins(self, event: dict):
+                self.disconnect_provider(conn, provider_id)
+    
+    async def notify_admins(self, message: dict):
+        """Send a notification to all admins"""
         disconnected = []
         for connection in self.admin_connections:
             try:
-                await connection.send_json(event)
-            except Exception:
+                await connection.send_json(message)
+            except Exception as e:
+                logger.error(f"Failed to send to admin: {e}")
                 disconnected.append(connection)
+        
+        # Clean up disconnected
         for conn in disconnected:
             self.disconnect_admin(conn)
-            
-    async def notify_event(self, event_type: str, provider_id: str, data: dict):
-        event = {
-            "type": event_type,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+    
+    async def notify_event(self, event_type: WSEventType, provider_id: str, data: dict):
+        """Send a typed event notification"""
+        message = {
+            "event": event_type.value,
             "data": data
         }
-        await self.send_to_provider(provider_id, event)
-        await self.broadcast_to_admins({**event, "provider_id": provider_id})
+        
+        # Notify the specific provider
+        await self.notify_provider(provider_id, message)
+        
+        # Also notify admins for certain events
+        admin_events = [
+            WSEventType.PAYMENT_RECEIVED,
+            WSEventType.NEW_AGENT,
+            WSEventType.SANDBOX_CONVERSION
+        ]
+        if event_type in admin_events:
+            await self.notify_admins(message)
+    
+    async def broadcast(self, message: dict):
+        """Broadcast a message to all connected providers and admins"""
+        # Notify all providers
+        for provider_id in list(self.provider_connections.keys()):
+            await self.notify_provider(provider_id, message)
+        
+        # Notify all admins
+        await self.notify_admins(message)
 
 
-class WSEventType:
-    TOOL_USAGE = "tool_usage"
-    PAYMENT_RECEIVED = "payment_received"
-    ERROR = "error"
-    LIMIT_THRESHOLD = "limit_threshold"
-    SERVICE_STATUS = "service_status"
-    NEW_AGENT = "new_agent"
-
-
-# Global instance
-ws_manager = ConnectionManager()
+# Global WebSocket manager instance
+ws_manager = WebSocketManager()

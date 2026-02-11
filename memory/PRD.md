@@ -218,9 +218,44 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - Frontend: 100% (All UI components verified)
 - Test Report: /app/test_reports/iteration_20.json
 
+## Unified Protocol Integration (Dec 2025) - VERIFIED ✅
+### ACP - Agent Communication Protocol
+- [x] ACP router with config, services, message, health, stats endpoints
+- [x] Capabilities: health, validate, describe, negotiate, ping
+- [x] Mock responses in sandbox mode, real endpoint calls otherwise
+- [x] ACP message logging and stats tracking
+
+### A2A - Agent-to-Agent Protocol
+- [x] A2A router with config, services, call, workflows, stats, graph endpoints
+- [x] Chain depth limiting (max 5)
+- [x] Callable-by access control (any, verified, allowlist)
+- [x] Service dependency graph for visualization
+
+### ANP - Agent Network Protocol (Federation-Ready)
+- [x] ANP router with config, services, broadcast, feed, discover endpoints
+- [x] Federation-compatible event format
+- [x] Network discovery with protocols object
+- [x] Event types: availability, update, deprecation, discovery
+
+### AG-UI - Agent-User Interaction Protocol
+- [x] AG-UI router with config, services endpoints
+- [x] Human approval workflow support
+- [x] Preview URL configuration
+
+### Protocol UI Components
+- [x] Protocol Integrations section in RegisterService form
+- [x] Protocol toggles (ACP, A2A, ANP, AG-UI) with configuration options
+- [x] ProtocolBadges component showing active protocols on Tool Registry
+- [x] Active Protocols summary showing enabled protocols
+
+### Testing Status
+- Backend: 100% (29 tests passed)
+- Frontend: 100% (All UI components verified)
+- Test Report: /app/test_reports/iteration_21.json
+
 ## API Endpoints
 ### Public
-- `GET /api/mcp/tools` - List all MCP tools (includes sandbox_enabled field)
+- `GET /api/mcp/tools` - List all MCP tools (includes protocols object)
 - `GET /api/agent/discover` - Agent tool discovery
 - `POST /api/agent/register` - Register new agent (100 starting credits)
 - `GET /api/agent/balance/{agent_id}` - Check agent balance

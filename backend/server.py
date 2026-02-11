@@ -3814,6 +3814,102 @@ async def get_agent_analytics(request: Request, limit: int = 10):
         "total_unique_agents": total_unique
     }
 
+@analytics_router.get("/provider/protocols")
+async def get_provider_protocol_analytics(request: Request):
+    """Get protocol-specific analytics for provider's services"""
+    user = await require_auth(request)
+    
+    # Get provider's services
+    services = await db.services.find(
+        {"provider_id": user.user_id},
+        {"_id": 0}
+    ).to_list(1000)
+    
+    if not services:
+        return {
+            "protocols": {
+                "acp": {"enabled_services": 0, "total_messages": 0, "success_rate": 0},
+                "a2a": {"enabled_services": 0, "total_calls": 0, "unique_callers": 0},
+                "anp": {"enabled_services": 0, "total_discoveries": 0, "broadcasts": 0},
+                "agui": {"enabled_services": 0, "interactions": 0, "approvals_pending": 0}
+            },
+            "sandbox": {"enabled_services": 0, "total_uses": 0, "conversion_potential": 0}
+        }
+    
+    service_ids = [s["service_id"] for s in services]
+    
+    # ACP Analytics
+    acp_enabled = sum(1 for s in services if s.get("acp_enabled"))
+    acp_total_messages = sum(s.get("acp_message_count", 0) for s in services)
+    acp_success_count = sum(s.get("acp_success_count", 0) for s in services)
+    acp_success_rate = round((acp_success_count / max(acp_total_messages, 1)) * 100, 1)
+    
+    # A2A Analytics
+    a2a_enabled = sum(1 for s in services if s.get("a2a_enabled"))
+    a2a_total_calls = sum(s.get("a2a_called_by_count", 0) for s in services)
+    
+    # Get unique A2A callers
+    a2a_logs = await db.a2a_logs.find(
+        {"target_service_id": {"$in": service_ids}},
+        {"caller_agent_id": 1}
+    ).to_list(10000)
+    unique_a2a_callers = len(set(log.get("caller_agent_id") for log in a2a_logs if log.get("caller_agent_id")))
+    
+    # ANP Analytics
+    anp_enabled = sum(1 for s in services if s.get("anp_enabled"))
+    anp_discoveries = sum(s.get("anp_discovery_count", 0) for s in services)
+    anp_broadcasts = await db.anp_broadcasts.count_documents({"service_id": {"$in": service_ids}})
+    
+    # AG-UI Analytics
+    agui_enabled = sum(1 for s in services if s.get("agui_enabled"))
+    agui_interactions = sum(s.get("agui_interaction_count", 0) for s in services)
+    
+    # Sandbox Analytics
+    sandbox_enabled = sum(1 for s in services if s.get("sandbox_enabled"))
+    sandbox_total_uses = sum(s.get("sandbox_total_uses", 0) for s in services)
+    
+    # Get conversion potential (agents who exhausted sandbox)
+    sandbox_usage = await db.sandbox_usage.find(
+        {"service_id": {"$in": service_ids}},
+        {"_id": 0}
+    ).to_list(10000)
+    
+    conversion_potential = 0
+    for usage in sandbox_usage:
+        service = next((s for s in services if s["service_id"] == usage["service_id"]), None)
+        if service and usage.get("calls_used", 0) >= service.get("sandbox_call_limit", 10):
+            conversion_potential += 1
+    
+    return {
+        "protocols": {
+            "acp": {
+                "enabled_services": acp_enabled,
+                "total_messages": acp_total_messages,
+                "success_count": acp_success_count,
+                "success_rate": acp_success_rate
+            },
+            "a2a": {
+                "enabled_services": a2a_enabled,
+                "total_calls": a2a_total_calls,
+                "unique_callers": unique_a2a_callers
+            },
+            "anp": {
+                "enabled_services": anp_enabled,
+                "total_discoveries": anp_discoveries,
+                "broadcasts": anp_broadcasts
+            },
+            "agui": {
+                "enabled_services": agui_enabled,
+                "interactions": agui_interactions
+            }
+        },
+        "sandbox": {
+            "enabled_services": sandbox_enabled,
+            "total_uses": sandbox_total_uses,
+            "conversion_potential": conversion_potential
+        }
+    }
+
 @analytics_router.get("/platform/overview")
 async def get_platform_analytics(request: Request):
     """Get platform-wide analytics (admin view)"""

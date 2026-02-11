@@ -14,6 +14,7 @@ class WSEventType(str, Enum):
     PAYMENT_RECEIVED = "payment_received"
     NEW_AGENT = "new_agent"
     SERVICE_UPDATE = "service_update"
+    SERVICE_STATUS = "service_status"  # For approval/rejection notifications
     TIER_WARNING = "tier_warning"
     RATE_LIMIT = "rate_limit"
     ACP_MESSAGE = "acp_message"

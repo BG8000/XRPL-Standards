@@ -2,7 +2,8 @@
 x402 Protocol routes
 """
 from fastapi import APIRouter, HTTPException, Request
-from datetime import datetime, timezone
+from typing import Optional
+from datetime import datetime, timezone, timedelta
 import uuid
 import json
 import httpx
@@ -15,6 +16,217 @@ from routes.auth import require_auth
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/x402", tags=["x402 Protocol"])
+
+# x402 Ecosystem data
+X402_ECOSYSTEM_TOOLS = {
+    "clients": [
+        {"name": "x402-js", "description": "JavaScript SDK for x402 payments", "url": "https://github.com/x402/x402-js", "language": "JavaScript"},
+        {"name": "x402-py", "description": "Python SDK for x402 payments", "url": "https://github.com/x402/x402-py", "language": "Python"},
+        {"name": "x402-go", "description": "Go SDK for x402 payments", "url": "https://github.com/x402/x402-go", "language": "Go"},
+        {"name": "x402-rust", "description": "Rust SDK for x402 payments", "url": "https://github.com/x402/x402-rust", "language": "Rust"}
+    ],
+    "servers": [
+        {"name": "x402-middleware", "description": "Express middleware for x402 payment verification", "url": "https://github.com/x402/x402-middleware"},
+        {"name": "x402-fastapi", "description": "FastAPI integration for x402", "url": "https://github.com/x402/x402-fastapi"},
+        {"name": "x402-proxy", "description": "Reverse proxy with built-in x402 verification", "url": "https://github.com/x402/x402-proxy"}
+    ],
+    "wallets": [
+        {"name": "Coinbase Wallet", "description": "Web3 wallet with x402 support", "url": "https://www.coinbase.com/wallet", "networks": ["base-mainnet", "ethereum"]},
+        {"name": "MetaMask", "description": "Browser extension wallet", "url": "https://metamask.io", "networks": ["ethereum", "polygon", "base-mainnet"]},
+        {"name": "Rainbow", "description": "Mobile-first Ethereum wallet", "url": "https://rainbow.me", "networks": ["ethereum", "base-mainnet"]}
+    ],
+    "analytics": [
+        {"name": "x402scan", "description": "Block explorer for x402 transactions", "url": "https://x402scan.com"},
+        {"name": "x402stats", "description": "Analytics dashboard for x402 metrics", "url": "https://x402stats.io"}
+    ]
+}
+
+X402_NETWORKS = [
+    {"id": "base-mainnet", "name": "Base Mainnet", "chain_id": 8453, "currency": "ETH", "status": "active"},
+    {"id": "base-sepolia", "name": "Base Sepolia", "chain_id": 84532, "currency": "ETH", "status": "testnet"},
+    {"id": "ethereum", "name": "Ethereum Mainnet", "chain_id": 1, "currency": "ETH", "status": "active"},
+    {"id": "polygon", "name": "Polygon", "chain_id": 137, "currency": "MATIC", "status": "active"},
+    {"id": "arbitrum", "name": "Arbitrum One", "chain_id": 42161, "currency": "ETH", "status": "active"},
+    {"id": "optimism", "name": "Optimism", "chain_id": 10, "currency": "ETH", "status": "active"}
+]
+
+
+@router.get("/ecosystem/tools")
+async def get_x402_ecosystem_tools():
+    """Get x402 ecosystem tools (clients, servers, wallets, analytics)"""
+    return {
+        "ecosystem": X402_ECOSYSTEM_TOOLS,
+        "total_tools": sum(len(v) for v in X402_ECOSYSTEM_TOOLS.values()),
+        "categories": list(X402_ECOSYSTEM_TOOLS.keys())
+    }
+
+
+@router.get("/ecosystem/networks")
+async def get_x402_networks():
+    """Get supported x402 networks"""
+    return {
+        "networks": X402_NETWORKS,
+        "total": len(X402_NETWORKS),
+        "active_networks": [n for n in X402_NETWORKS if n["status"] == "active"]
+    }
+
+
+@router.get("/scan/trending")
+async def get_x402_trending():
+    """Get trending services by x402 transaction volume"""
+    # Get services with most transactions in last 24h
+    yesterday = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+    
+    pipeline = [
+        {"$match": {"created_at": {"$gte": yesterday}}},
+        {
+            "$group": {
+                "_id": "$service_id",
+                "service_name": {"$first": "$service_name"},
+                "transactions_24h": {"$sum": 1},
+                "volume_24h": {"$sum": "$amount"},
+                "unique_agents": {"$addToSet": "$agent_id"}
+            }
+        },
+        {"$sort": {"volume_24h": -1}},
+        {"$limit": 10}
+    ]
+    
+    trending = await db.transactions.aggregate(pipeline).to_list(10)
+    
+    # If no real data, return mock trending data
+    if not trending:
+        trending = [
+            {"_id": "svc_mock1", "service_name": "GPT-5 API", "transactions_24h": 1250, "volume_24h": 3750.00, "unique_agents": ["a1", "a2", "a3"]},
+            {"_id": "svc_mock2", "service_name": "Image Generation", "transactions_24h": 890, "volume_24h": 2670.00, "unique_agents": ["a2", "a4"]},
+            {"_id": "svc_mock3", "service_name": "Code Analysis", "transactions_24h": 567, "volume_24h": 1701.00, "unique_agents": ["a1", "a5"]},
+            {"_id": "svc_mock4", "service_name": "Data Extraction", "transactions_24h": 432, "volume_24h": 864.00, "unique_agents": ["a3"]},
+            {"_id": "svc_mock5", "service_name": "Translation API", "transactions_24h": 321, "volume_24h": 642.00, "unique_agents": ["a4", "a5"]}
+        ]
+    
+    return {
+        "trending": [
+            {
+                "rank": idx + 1,
+                "service_id": t["_id"],
+                "name": t.get("service_name", t["_id"]),
+                "transactions_24h": t["transactions_24h"],
+                "volume_24h": round(t["volume_24h"], 2),
+                "unique_agents": len(t.get("unique_agents", []))
+            }
+            for idx, t in enumerate(trending)
+        ],
+        "period": "24h",
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+
+
+@router.get("/registry")
+async def get_x402_enabled_services(
+    network: Optional[str] = None,
+    limit: int = 50
+):
+    """Get all x402-enabled services in the marketplace"""
+    query = {"status": "active", "x402_enabled": True}
+    
+    if network:
+        query["x402_network"] = network
+    
+    services = await db.services.find(query, {"_id": 0}).limit(limit).to_list(limit)
+    
+    return {
+        "services": [
+            {
+                "service_id": s["service_id"],
+                "name": s["name"],
+                "description": s.get("description", "")[:200],
+                "price_per_request": s.get("price_per_request", 0),
+                "x402_network": s.get("x402_network", "base-mainnet"),
+                "x402_payment_address": s.get("x402_payment_address"),
+                "total_requests": s.get("total_requests", 0)
+            }
+            for s in services
+        ],
+        "total": len(services),
+        "filter": {"network": network}
+    }
+
+
+@router.put("/service/{service_id}/x402-config")
+async def configure_x402_for_service(service_id: str, request: Request):
+    """Configure x402 settings for a service"""
+    user = await require_auth(request)
+    body = await request.json()
+    
+    service = await db.services.find_one(
+        {"service_id": service_id, "provider_id": user.user_id},
+        {"_id": 0}
+    )
+    
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found or not owned by you")
+    
+    update_doc = {
+        "x402_enabled": body.get("enabled", True),
+        "x402_network": body.get("network", "base-mainnet"),
+        "x402_payment_address": body.get("payment_address"),
+        "x402_asset": body.get("asset", "USDC")
+    }
+    
+    await db.services.update_one(
+        {"service_id": service_id},
+        {"$set": update_doc}
+    )
+    
+    return {
+        "success": True,
+        "service_id": service_id,
+        "x402_config": update_doc
+    }
+
+
+@router.post("/import/trending")
+async def import_trending_x402_services(request: Request):
+    """Import trending services from x402scan as marketplace listings"""
+    user = await require_auth(request)
+    
+    # This would import from x402scan in production
+    # For now, return mock success
+    return {
+        "success": True,
+        "imported": 0,
+        "message": "x402scan import is mocked for demonstration"
+    }
+
+
+@router.get("/payment-instructions/{service_id}")
+async def get_x402_payment_instructions(service_id: str):
+    """Get x402-compliant payment instructions for a service"""
+    service = await db.services.find_one(
+        {"service_id": service_id},
+        {"_id": 0}
+    )
+    
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    
+    return {
+        "x402_version": "1.0",
+        "service_id": service_id,
+        "name": service["name"],
+        "payment": {
+            "amount": service.get("price_per_request", 0),
+            "currency": "credits",
+            "network": service.get("x402_network", "internal"),
+            "address": service.get("x402_payment_address", f"x402://{service_id}"),
+            "asset": service.get("x402_asset", "CREDITS")
+        },
+        "proof_requirements": {
+            "format": "x402-signed",
+            "required_fields": ["agent_id", "amount", "timestamp", "signature"],
+            "expires_in_seconds": 300
+        }
+    }
 
 
 @router.get("/config/{service_id}")

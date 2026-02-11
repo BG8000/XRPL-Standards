@@ -324,10 +324,14 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - `GET /api/a2a/graph` - Get service dependency graph for visualization
 
 ### ANP - Agent Network Protocol (Federation-Ready)
-- `GET /api/anp/config` - Get ANP configuration (federation_ready, event_types)
-- `GET /api/anp/services` - List ANP-enabled (network-ready) services
-- `POST /api/anp/broadcast` - Broadcast event to agent network (provider only)
-- `GET /api/anp/feed` - Get network event feed (optional event_type filter)
+- `GET /api/anp/config` - Get ANP configuration (federation_ready, event_types, feed_endpoints)
+- `GET /api/anp/network/info` - Get network info with capabilities and statistics
+- `GET /api/anp/services` - List ANP-enabled services with anp_global_id
+- `GET /api/anp/feed/export` - Export JSON feed (services with standardized schema)
+- `GET /api/anp/feed/export?format=ndjson` - Export NDJSON (JSON Lines) feed for streaming
+- `GET /api/anp/feed/events` - Get ANP events stream
+- `POST /api/anp/broadcast` - Broadcast event (provider only)
+- `GET /api/anp/feed` - Legacy event feed endpoint
 - `GET /api/anp/discover` - Agent network discovery with protocols object
 
 ### AG-UI - Agent-User Interaction Protocol

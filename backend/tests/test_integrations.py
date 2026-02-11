@@ -7,7 +7,7 @@ import requests
 import os
 import json
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://toolhub-44.preview.emergentagent.com').rstrip('/')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://ai-agent-market-9.preview.emergentagent.com').rstrip('/')
 SESSION_TOKEN = "integrations_test"
 
 @pytest.fixture

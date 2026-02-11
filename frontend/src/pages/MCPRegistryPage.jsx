@@ -336,17 +336,18 @@ export default function MCPRegistryPage() {
               {popularImports.map((item) => {
                 const tierInfo = getTierBadge(item.tier);
                 const TierIcon = tierInfo.icon;
+                const serverName = item.server_name || item.mcp_server_name;
                 return (
                   <div
-                    key={item.mcp_server_name}
+                    key={serverName}
                     className="p-3 rounded-lg glass border border-white/5 hover:border-primary/30 transition-colors cursor-pointer"
                     onClick={() => {
-                      const server = servers.find(s => s.mcp_server_name === item.mcp_server_name || s.name === item.mcp_server_name);
+                      const server = servers.find(s => s.name === serverName);
                       if (server) {
                         setImportDialog({ open: true, server });
                       }
                     }}
-                    data-testid={`popular-import-${item.mcp_server_name}`}
+                    data-testid={`popular-import-${serverName}`}
                   >
                     <div className="flex items-center gap-2 mb-2">
                       <TierIcon className="w-4 h-4" style={{ color: tierInfo.className.includes('yellow') ? '#facc15' : tierInfo.className.includes('blue') ? '#60a5fa' : '#fb923c' }} />
@@ -354,8 +355,8 @@ export default function MCPRegistryPage() {
                         {tierInfo.label}
                       </Badge>
                     </div>
-                    <div className="font-medium text-sm truncate" title={item.name}>
-                      {item.name}
+                    <div className="font-medium text-sm truncate" title={serverName}>
+                      {serverName}
                     </div>
                     <div className="text-xs text-muted-foreground truncate mt-1">
                       {item.category}

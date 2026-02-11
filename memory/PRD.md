@@ -453,20 +453,112 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] API Keys page i18n
 - [x] Admin Dashboard i18n
 - [x] Popular Imports feature for MCP Registry
+- [x] Trending Algorithm (Feb 11, 2026)
+- [x] AITP Protocol Integration (Feb 11, 2026)
+- [x] agents.json Support (Feb 11, 2026)
 
 ### P1 - Next Phase
 - [ ] Real payment integration (Stripe/crypto) for tier upgrades
 - [ ] x402 payment configuration in service registration form
+- [ ] Provider ANP readiness dashboard with actionable steps
 
 ### P2 - Future
 - [ ] Provider payout management
 - [ ] Agent reputation system (derive scores from logged behavior signals)
 - [ ] Service versioning
 - [ ] Usage-based pricing tiers
-- [ ] SPA routing fix for direct URL access (server config)
+- [ ] Inbound ANP federation for cross-network discovery
+
+## What's Been Implemented (Feb 11, 2026) - VERIFIED ✅
+
+### Trending Algorithm (Weighted Metrics)
+**Weights Configuration:**
+- `requests`: 1.0 (API request volume)
+- `a2a_calls`: 2.0 (Agent-to-Agent interactions)
+- `acp_messages`: 1.5 (Protocol engagement)
+- `sandbox_conversions`: 3.0 (Free-to-paid conversions)
+- `anp_discoveries`: 0.5 (Network visibility)
+
+**Time Decay:** Exponential decay with 24-hour half-life
+
+**Endpoints:**
+- `GET /api/trending/services` - Top trending services ranked by score
+- `GET /api/trending/hot-sandbox` - Sandbox services by popularity & conversion
+- `GET /api/trending/rising` - Services with growth (24h vs previous 24h)
+- `GET /api/trending/categories` - Top trending per category
+- `GET /api/trending/service/{service_id}` - Detailed trending analytics
+- `POST /api/trending/refresh` - Admin batch score refresh
+
+**Frontend:**
+- ToolRegistry tabs: All Tools, Trending, Try Free, Rising
+- Trending cards with rank badges, scores, and metrics
+- Hot sandbox cards with conversion rates
+- Rising cards with growth percentages
+
+### AITP - AI Transaction Protocol (Unified MCP + x402)
+**Supported Payment Methods:**
+- `credits` - Deduct from agent balance
+- `sandbox` - Free evaluation calls (if enabled)
+- `x402` - Machine-verifiable payment proof (MOCKED)
+
+**Endpoints:**
+- `GET /api/aitp/config` - Protocol configuration
+- `GET /api/aitp/services` - List AITP-enabled services
+- `POST /api/aitp/call/{service_id}` - Unified payment endpoint
+- `GET /api/aitp/stats/{service_id}` - Provider-only AITP statistics
+
+**Features:**
+- Single endpoint for all payment methods
+- Automatic sandbox fallback
+- Transaction logging and analytics
+- Provider-facing statistics
+
+### agents.json Support (Auto-Generation + Custom URL)
+**Configuration Modes:**
+- `auto` - Auto-generate from service configuration (default)
+- `custom_url` - Provider-supplied agents.json URL
+
+**Endpoints:**
+- `GET /api/agents-json/schema` - Schema definition
+- `GET /api/agents-json/generate/{service_id}` - Auto-generate agents.json
+- `POST /api/agents-json/validate` - Validate structure
+- `POST /api/agents-json/set/{service_id}` - Set custom agents.json
+- `GET /api/agents-json/services` - List services with agents.json
+
+**Auto-Generated Schema:**
+```json
+{
+  "$schema": "https://agents-json.org/schema/v1.0",
+  "agent": { "id", "name", "description", "provider", "category", "tags" },
+  "capabilities": ["mcp", "sandbox", "acp", "a2a", "anp", "aitp"],
+  "endpoints": { "primary", "mcp", "aitp", "sandbox", "acp", "a2a" },
+  "schemas": { "input", "output" },
+  "payment": { "methods": [{ "type", "price" }], "marketplace_fee_percent" },
+  "discovery": { "anp_global_id", "trending_score", "total_requests" },
+  "metadata": { "created_at", "status", "generated_at" }
+}
+```
+
+### Sandbox Conversion Tracking
+- Tracks agents who use sandbox then pay
+- `sandbox_conversion_count` field on services
+- `sandbox_conversions` collection for detailed logs
+- Integrated into trending algorithm (weight: 3.0)
+
+### Frontend Updates
+- RegisterService: AITP toggle with generated endpoint display
+- RegisterService: agents.json toggle with Auto/Custom URL modes
+- ProtocolBadges: Added AITP and agents.json badges
+- ToolRegistry: 4 tabs with distinct card designs
+
+### Testing Status
+- Backend: 100% (32 tests passed)
+- Frontend: 100% (All UI components verified)
+- Test Report: /app/test_reports/iteration_25.json
 
 ## Notes
 - Payment system is **MOCKED** for demonstration
+- x402 payment verification in AITP is **MOCKED**
 - Email notifications are **MOCKED** (no RESEND_API_KEY configured)
 - x402scan trending data is **MOCKED** (hardcoded sample data)
 - GPT-5.2 AI Enhancement uses **Emergent LLM Key** integration

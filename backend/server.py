@@ -6634,7 +6634,7 @@ async def get_anp_events(
 
 @anp_router.post("/broadcast")
 async def anp_broadcast(request: Request):
-    """Broadcast an event to the agent network (provider only)"""
+    """Broadcast an event to the agent network (provider only). Internal-only mode."""
     user = await require_auth(request)
     body = await request.json()
     
@@ -6658,11 +6658,18 @@ async def anp_broadcast(request: Request):
     if not service.get("anp_enabled"):
         raise HTTPException(status_code=400, detail="Service does not support ANP")
     
+    # Check readiness for broadcast
+    readiness_status = service.get("anp_readiness_status", "pending")
+    if readiness_status != "ready":
+        # Return warning but still allow internal broadcast
+        readiness = await check_anp_readiness(service)
+    
     now = datetime.now(timezone.utc).isoformat()
     
     # Create standardized broadcast event
     anp_event = create_anp_event_schema(event_type, service)
     anp_event["additional_data"] = event_data
+    anp_event["readiness_status"] = readiness_status
     
     await db.anp_events.insert_one(anp_event)
     

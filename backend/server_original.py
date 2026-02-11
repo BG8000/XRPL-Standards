@@ -7995,6 +7995,23 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.on_event("startup")
+async def startup_db_client():
+    """Initialize database indexes on startup"""
+    # Create indexes for frequently queried collections
+    await db.services.create_index("service_id", unique=True)
+    await db.services.create_index("provider_id")
+    await db.services.create_index("status")
+    await db.users.create_index("user_id", unique=True)
+    await db.transactions.create_index("service_id")
+    await db.transactions.create_index("agent_id")
+    logger.info("Database indexes initialized")
+
 @app.on_event("shutdown")
 async def shutdown_db_client():
     client.close()
+
+# Export WebSocket handlers for new server.py
+ws_provider = websocket_provider
+ws_admin = websocket_admin
+

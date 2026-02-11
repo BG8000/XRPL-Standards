@@ -5718,6 +5718,10 @@ async def send_acp_message(service_id: str, request: Request):
         }
     await db.services.update_one({"service_id": service_id}, update_fields)
     
+    # Auto-update ANP readiness after successful ACP health check
+    if message_type == "health" and success and service.get("anp_enabled"):
+        await update_service_anp_readiness(service_id)
+    
     # Update sandbox usage if in sandbox mode
     if sandbox_mode and service.get("sandbox_enabled"):
         await db.sandbox_usage.update_one(

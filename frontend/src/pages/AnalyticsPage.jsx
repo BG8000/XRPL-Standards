@@ -440,6 +440,188 @@ export default function AnalyticsPage() {
             )}
           </CardContent>
         </Card>
+
+        {/* Protocol Analytics */}
+        <Card className="glass border-white/5 mt-8" data-testid="protocol-analytics">
+          <CardHeader>
+            <CardTitle className="font-chivo text-lg uppercase tracking-tight flex items-center gap-2">
+              <Network className="w-5 h-5 text-cyan-400" />
+              Protocol Analytics
+            </CardTitle>
+            <CardDescription>Performance metrics for ACP, A2A, ANP, AG-UI, and Sandbox protocols</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {/* ACP Stats */}
+              <div className="p-4 rounded-lg bg-black/30 border border-white/5">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center">
+                    <MessageSquare className="w-5 h-5 text-blue-400" />
+                  </div>
+                  <div>
+                    <p className="font-medium">ACP</p>
+                    <p className="text-xs text-muted-foreground">Agent Communication</p>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Enabled Services</span>
+                    <span className="font-mono">{protocolStats?.protocols?.acp?.enabled_services || 0}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Total Messages</span>
+                    <span className="font-mono">{protocolStats?.protocols?.acp?.total_messages || 0}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Success Rate</span>
+                    <span className="font-mono text-green-400">{protocolStats?.protocols?.acp?.success_rate || 0}%</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* A2A Stats */}
+              <div className="p-4 rounded-lg bg-black/30 border border-white/5">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-10 h-10 rounded-lg bg-purple-500/20 flex items-center justify-center">
+                    <Users className="w-5 h-5 text-purple-400" />
+                  </div>
+                  <div>
+                    <p className="font-medium">A2A</p>
+                    <p className="text-xs text-muted-foreground">Agent-to-Agent</p>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Enabled Services</span>
+                    <span className="font-mono">{protocolStats?.protocols?.a2a?.enabled_services || 0}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Total Calls</span>
+                    <span className="font-mono">{protocolStats?.protocols?.a2a?.total_calls || 0}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Unique Callers</span>
+                    <span className="font-mono text-purple-400">{protocolStats?.protocols?.a2a?.unique_callers || 0}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* ANP Stats */}
+              <div className="p-4 rounded-lg bg-black/30 border border-white/5">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-10 h-10 rounded-lg bg-orange-500/20 flex items-center justify-center">
+                    <Radio className="w-5 h-5 text-orange-400" />
+                  </div>
+                  <div>
+                    <p className="font-medium">ANP</p>
+                    <p className="text-xs text-muted-foreground">Network Protocol</p>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Network-Ready</span>
+                    <span className="font-mono">{protocolStats?.protocols?.anp?.enabled_services || 0}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Discoveries</span>
+                    <span className="font-mono">{protocolStats?.protocols?.anp?.total_discoveries || 0}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Broadcasts</span>
+                    <span className="font-mono text-orange-400">{protocolStats?.protocols?.anp?.broadcasts || 0}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* AG-UI Stats */}
+              <div className="p-4 rounded-lg bg-black/30 border border-white/5">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-10 h-10 rounded-lg bg-green-500/20 flex items-center justify-center">
+                    <UserCheck className="w-5 h-5 text-green-400" />
+                  </div>
+                  <div>
+                    <p className="font-medium">AG-UI</p>
+                    <p className="text-xs text-muted-foreground">Human Oversight</p>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Enabled Services</span>
+                    <span className="font-mono">{protocolStats?.protocols?.agui?.enabled_services || 0}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Interactions</span>
+                    <span className="font-mono text-green-400">{protocolStats?.protocols?.agui?.interactions || 0}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Sandbox Stats */}
+              <div className="p-4 rounded-lg bg-black/30 border border-white/5">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-10 h-10 rounded-lg bg-emerald-500/20 flex items-center justify-center">
+                    <FlaskConical className="w-5 h-5 text-emerald-400" />
+                  </div>
+                  <div>
+                    <p className="font-medium">Sandbox</p>
+                    <p className="text-xs text-muted-foreground">Try Before You Buy</p>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Enabled Services</span>
+                    <span className="font-mono">{protocolStats?.sandbox?.enabled_services || 0}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Total Uses</span>
+                    <span className="font-mono">{protocolStats?.sandbox?.total_uses || 0}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Conversion Potential</span>
+                    <span className="font-mono text-yellow-400">{protocolStats?.sandbox?.conversion_potential || 0}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Protocol Summary */}
+              <div className="p-4 rounded-lg bg-black/30 border border-white/5">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
+                    <Zap className="w-5 h-5 text-primary" />
+                  </div>
+                  <div>
+                    <p className="font-medium">Protocol Summary</p>
+                    <p className="text-xs text-muted-foreground">Active Integrations</p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {protocolStats?.protocols?.acp?.enabled_services > 0 && (
+                    <Badge className="bg-blue-500/20 text-blue-400 border-blue-500/30 text-xs">ACP</Badge>
+                  )}
+                  {protocolStats?.protocols?.a2a?.enabled_services > 0 && (
+                    <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/30 text-xs">A2A</Badge>
+                  )}
+                  {protocolStats?.protocols?.anp?.enabled_services > 0 && (
+                    <Badge className="bg-orange-500/20 text-orange-400 border-orange-500/30 text-xs">ANP</Badge>
+                  )}
+                  {protocolStats?.protocols?.agui?.enabled_services > 0 && (
+                    <Badge className="bg-green-500/20 text-green-400 border-green-500/30 text-xs">AG-UI</Badge>
+                  )}
+                  {protocolStats?.sandbox?.enabled_services > 0 && (
+                    <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30 text-xs">Sandbox</Badge>
+                  )}
+                  {!protocolStats?.protocols?.acp?.enabled_services && 
+                   !protocolStats?.protocols?.a2a?.enabled_services && 
+                   !protocolStats?.protocols?.anp?.enabled_services && 
+                   !protocolStats?.protocols?.agui?.enabled_services &&
+                   !protocolStats?.sandbox?.enabled_services && (
+                    <span className="text-xs text-muted-foreground">No protocols enabled</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </main>
     </div>
   );

@@ -7903,11 +7903,10 @@ api_router.include_router(agui_router)
 api_router.include_router(trending_router)
 api_router.include_router(agents_json_router)
 api_router.include_router(aitp_router)
-app.include_router(api_router)
+# Note: api_router is included in the main app via server.py
 
 # ============ WEBSOCKET ENDPOINTS ============
 
-@app.websocket("/ws/provider/{session_token}")
 async def websocket_provider(websocket: WebSocket, session_token: str):
     """WebSocket endpoint for provider real-time notifications"""
     # Validate session
@@ -7948,7 +7947,6 @@ async def websocket_provider(websocket: WebSocket, session_token: str):
     finally:
         ws_manager.disconnect_provider(websocket, user_id)
 
-@app.websocket("/ws/admin/{session_token}")
 async def websocket_admin(websocket: WebSocket, session_token: str):
     """WebSocket endpoint for admin real-time notifications (all platform events)"""
     # Validate session

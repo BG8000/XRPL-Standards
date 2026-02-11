@@ -22,6 +22,10 @@ load_dotenv(ROOT_DIR / '.env')
 # Import LLM integration after loading env
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
@@ -40,10 +44,7 @@ EMAIL_ENABLED = bool(RESEND_API_KEY)
 if EMAIL_ENABLED:
     resend.api_key = RESEND_API_KEY
 
-# Create the main app
-app = FastAPI(title="AI Agent Marketplace", version="1.0.0")
-
-# Create routers
+# Create routers (app is created in main server.py)
 api_router = APIRouter(prefix="/api")
 auth_router = APIRouter(prefix="/auth", tags=["Authentication"])
 services_router = APIRouter(prefix="/services", tags=["Services"])

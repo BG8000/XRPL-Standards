@@ -6690,8 +6690,11 @@ async def anp_broadcast(request: Request):
         "event_id": anp_event["event_id"],
         "event_type": event_type,
         "anp_global_id": anp_event["service"]["anp_global_id"],
+        "readiness_status": readiness_status,
+        "mode": "internal_only",
         "timestamp": now,
-        "federation_ready": True
+        "federation_ready": True,
+        "external_broadcast": False  # External broadcasts deferred until dense listings
     }
 
 @anp_router.get("/feed")

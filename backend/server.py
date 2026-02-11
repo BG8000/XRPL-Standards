@@ -375,9 +375,11 @@ class Service(BaseModel):
     a2a_called_by_count: int = 0
     # ANP - Agent Network Protocol (Federation-ready)
     anp_enabled: bool = False
+    anp_global_id: Optional[str] = None  # Globally unique: anp://{network_id}/{service_id}
     anp_network_id: Optional[str] = None
     anp_broadcast_events: List[str] = []
     anp_last_broadcast: Optional[str] = None
+    anp_last_published: Optional[str] = None  # When service was published to ANP feed
     anp_discovery_count: int = 0
     # AG-UI - Agent-User Interaction Protocol
     agui_enabled: bool = False

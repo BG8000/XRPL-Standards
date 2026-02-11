@@ -2030,9 +2030,16 @@ async def list_mcp_tools():
                 "price_per_request": svc["price_per_request"],
                 "currency": "credits"
             },
-            "provider": svc["provider_name"],
+            "provider": svc.get("provider_name"),
+            "provider_name": svc.get("provider_name"),
             "category": svc["category"],
             "tags": svc["tags"],
+            # Agent Registration Info
+            "registered_by_agent": svc.get("registered_by_agent", False),
+            "registering_agent_id": svc.get("registering_agent_id") if svc.get("registered_by_agent") else None,
+            "sandbox_only": svc.get("sandbox_only", False),
+            "promotion_status": svc.get("promotion_status") if svc.get("registered_by_agent") else None,
+            "requires_human_approval": svc.get("requires_human_approval", False),
             # Sandbox Mode (Try Before You Buy)
             "sandbox_enabled": svc.get("sandbox_enabled", False),
             "sandbox_call_limit": svc.get("sandbox_call_limit", 10) if svc.get("sandbox_enabled") else None,
@@ -2044,7 +2051,9 @@ async def list_mcp_tools():
                 "acp": svc.get("acp_enabled", False),
                 "a2a": svc.get("a2a_enabled", False),
                 "anp": svc.get("anp_enabled", False),
-                "agui": svc.get("agui_enabled", False)
+                "agui": svc.get("agui_enabled", False),
+                "aitp": svc.get("aitp_enabled", False),
+                "agents_json": svc.get("agents_json_enabled", False)
             },
             # ACP details
             "acp_enabled": svc.get("acp_enabled", False),
@@ -2059,6 +2068,10 @@ async def list_mcp_tools():
             # AG-UI details
             "agui_enabled": svc.get("agui_enabled", False),
             "agui_requires_approval": svc.get("agui_requires_approval", False) if svc.get("agui_enabled") else None,
+            # AITP details
+            "aitp_enabled": svc.get("aitp_enabled", False),
+            # agents.json
+            "agents_json_enabled": svc.get("agents_json_enabled", False),
             # Integration fields for badges
             "github_repo_url": svc.get("github_repo_url"),
             "github_metadata": svc.get("github_metadata"),

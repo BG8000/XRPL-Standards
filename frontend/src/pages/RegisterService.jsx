@@ -1112,6 +1112,122 @@ export default function RegisterService() {
                   )}
                 </div>
 
+                {/* AITP - AI Transaction Protocol */}
+                <div className="p-4 rounded-lg bg-black/30 border border-white/5 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-cyan-500/20 flex items-center justify-center">
+                        <Zap className="w-5 h-5 text-cyan-400" />
+                      </div>
+                      <div>
+                        <p className="font-medium flex items-center gap-2">
+                          AITP
+                          <span className="text-xs text-muted-foreground">AI Transaction Protocol</span>
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Unified endpoint combining MCP + x402 for seamless transactions
+                        </p>
+                      </div>
+                    </div>
+                    <Switch
+                      checked={formData.aitp_enabled}
+                      onCheckedChange={(checked) => setFormData(prev => ({ ...prev, aitp_enabled: checked }))}
+                      data-testid="aitp-enabled-toggle"
+                    />
+                  </div>
+                  
+                  {formData.aitp_enabled && (
+                    <div className="space-y-3 pt-3 border-t border-white/5 animate-in fade-in">
+                      <div className="text-xs text-cyan-400/80 bg-cyan-400/10 p-3 rounded space-y-2">
+                        <p className="font-medium">AITP Endpoint Generated:</p>
+                        <code className="font-mono text-[10px] bg-black/30 px-2 py-1 rounded block">
+                          POST /api/aitp/call/{"{service_id}"}
+                        </code>
+                        <p className="text-cyan-300/70 mt-2">Supports: credits, x402, sandbox payment methods</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* agents.json Configuration */}
+                <div className="p-4 rounded-lg bg-black/30 border border-white/5 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-amber-500/20 flex items-center justify-center">
+                        <FileJson className="w-5 h-5 text-amber-400" />
+                      </div>
+                      <div>
+                        <p className="font-medium flex items-center gap-2">
+                          agents.json
+                          <span className="text-xs text-muted-foreground">Agent Discovery</span>
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Standardized service manifest for agent discovery
+                        </p>
+                      </div>
+                    </div>
+                    <Switch
+                      checked={formData.agents_json_enabled}
+                      onCheckedChange={(checked) => setFormData(prev => ({ ...prev, agents_json_enabled: checked }))}
+                      data-testid="agents-json-enabled-toggle"
+                    />
+                  </div>
+                  
+                  {formData.agents_json_enabled && (
+                    <div className="space-y-3 pt-3 border-t border-white/5 animate-in fade-in">
+                      <div>
+                        <Label className="text-xs">Configuration Mode</Label>
+                        <div className="flex flex-wrap gap-3 mt-2">
+                          <label className="flex items-center gap-2 text-xs cursor-pointer">
+                            <input
+                              type="radio"
+                              name="agents_json_mode"
+                              value="auto"
+                              checked={formData.agents_json_mode === "auto"}
+                              onChange={() => setFormData(prev => ({ ...prev, agents_json_mode: "auto" }))}
+                              className="accent-amber-500"
+                            />
+                            Auto-generate
+                          </label>
+                          <label className="flex items-center gap-2 text-xs cursor-pointer">
+                            <input
+                              type="radio"
+                              name="agents_json_mode"
+                              value="custom_url"
+                              checked={formData.agents_json_mode === "custom_url"}
+                              onChange={() => setFormData(prev => ({ ...prev, agents_json_mode: "custom_url" }))}
+                              className="accent-amber-500"
+                            />
+                            Custom URL
+                          </label>
+                        </div>
+                      </div>
+                      
+                      {formData.agents_json_mode === "custom_url" && (
+                        <div>
+                          <Label className="text-xs">agents.json URL</Label>
+                          <Input
+                            type="url"
+                            placeholder="https://your-domain.com/agents.json"
+                            value={formData.agents_json_url}
+                            onChange={(e) => setFormData(prev => ({ ...prev, agents_json_url: e.target.value }))}
+                            className="mt-1 terminal-input font-mono text-sm bg-black/30 border-white/10"
+                            data-testid="agents-json-url-input"
+                          />
+                        </div>
+                      )}
+                      
+                      <div className="text-xs text-amber-400/80 bg-amber-400/10 p-2 rounded">
+                        <FileJson className="w-3 h-3 inline mr-1" />
+                        {formData.agents_json_mode === "auto" 
+                          ? "agents.json will be auto-generated from your service configuration"
+                          : "Provide your own agents.json for advanced customization"
+                        }
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 {/* AG-UI - Agent-User Interaction Protocol */}
                 <div className="p-4 rounded-lg bg-black/30 border border-white/5 space-y-4">
                   <div className="flex items-center justify-between">

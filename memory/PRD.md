@@ -268,6 +268,37 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - All routes (/registry, /dashboard, /services, /analytics, /admin) return 200
 - Test Report: /app/test_reports/iteration_22.json
 
+## ANP Federation-Ready Design (Dec 2025) - VERIFIED ✅
+### Configuration
+- Configurable network ID via `ANP_NETWORK_ID` env var (default: `nexus-primary`)
+- Protocol version: 1.0, Feed version: 1.0
+- Federation status: `outbound_only` (inbound deferred for MVP)
+
+### Globally Unique Identifiers
+- Format: `anp://{network_id}/{service_id}`
+- Example: `anp://nexus-primary/svc_abc123`
+- Stored in `anp_global_id` field on services
+
+### Standardized Event Schema
+- Event types: `service.published`, `service.updated`, `service.deprecated`, `service.discovered`
+- Schema includes: event_id, event_type, source_network, timestamp, protocol_version, service snapshot
+
+### Exportable Read-Only Feeds
+- JSON format: `GET /api/anp/feed/export`
+- NDJSON format: `GET /api/anp/feed/export?format=ndjson`
+- Events stream: `GET /api/anp/feed/events`
+- Includes caching headers (Last-Modified, ETag)
+
+### Deferred Features (Not in MVP)
+- ❌ Inbound federation endpoints
+- ❌ Cross-network service discovery
+- ❌ Remote network registration
+- ❌ Event signature verification
+
+### Testing Status
+- Backend: 100% (44 tests passed)
+- Test Report: /app/test_reports/iteration_23.json
+
 ## API Endpoints
 ### Public
 - `GET /api/mcp/tools` - List all MCP tools (includes protocols object)

@@ -800,7 +800,36 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - Email notifications are **MOCKED** (no RESEND_API_KEY configured)
 - x402scan trending data is **MOCKED** (hardcoded sample data)
 - ACP health checks are **MOCKED** (returns simulated healthy response)
+- MCP Registry servers are **MOCKED** (50 mock servers when external registry unavailable)
 - GPT-5.2 AI Enhancement uses **Emergent LLM Key** integration
 - Emergent LLM Key available for GPT-5.2 integration
 - All MongoDB queries exclude `_id` field
 - Backend fully migrated to modular architecture (Feb 11, 2026)
+
+## Bug Fixes (Dec 2025) - VERIFIED ✅
+
+### X402 Ecosystem Page Fixes
+- Fixed `ecosystemTools.tools` → `ecosystemTools.ecosystem` (API returns `ecosystem` object)
+- Fixed networks iteration from `Object.entries(networks.networks)` → `networks?.networks?.map()` (API returns array)
+- Fixed trending `item.trending_rank` → `item.rank` (API uses `rank` field)
+- Fixed trending `item.resource_id` → `item.service_id` (correct field name)
+
+### MCP Registry Page Fixes
+- Added 50 mock MCP servers when registry.modelcontextprotocol.io is unavailable
+- Added `/api/mcp-registry/popular-imports` endpoint
+- Added `/api/mcp-registry/categories` endpoint
+- Fixed React key warnings (server_name, cat.name)
+- Fixed import API to return `status: "imported"` and `status: "already_exists"`
+
+### New X402 API Endpoints
+- `GET /api/x402/ecosystem/tools` - Returns clients, servers, wallets, analytics
+- `GET /api/x402/ecosystem/networks` - Returns 6 supported blockchain networks
+- `GET /api/x402/scan/trending` - Returns top 5 services by transaction volume
+- `GET /api/x402/registry` - Returns x402-enabled services
+- `PUT /api/x402/service/{id}/x402-config` - Configure x402 settings
+- `GET /api/x402/payment-instructions/{id}` - Get x402 payment instructions
+
+### Testing Status
+- Backend: 100% (35 tests passed)
+- Frontend: 100% (All pages load and display correctly)
+- Test Report: /app/test_reports/iteration_29.json

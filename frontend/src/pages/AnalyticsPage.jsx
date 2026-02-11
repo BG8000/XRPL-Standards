@@ -77,11 +77,12 @@ export default function AnalyticsPage() {
   const fetchAllAnalytics = async () => {
     setLoading(true);
     try {
-      const [overviewRes, requestsRes, topRes, agentsRes] = await Promise.all([
+      const [overviewRes, requestsRes, topRes, agentsRes, protocolsRes] = await Promise.all([
         fetch(`${API}/analytics/provider/overview`, { credentials: "include" }),
         fetch(`${API}/analytics/provider/requests-over-time?days=${period}`, { credentials: "include" }),
         fetch(`${API}/analytics/provider/top-services?limit=5`, { credentials: "include" }),
-        fetch(`${API}/analytics/provider/agents?limit=5`, { credentials: "include" })
+        fetch(`${API}/analytics/provider/agents?limit=5`, { credentials: "include" }),
+        fetch(`${API}/analytics/provider/protocols`, { credentials: "include" })
       ]);
 
       if (overviewRes.ok) setOverview(await overviewRes.json());
@@ -91,6 +92,7 @@ export default function AnalyticsPage() {
       }
       if (topRes.ok) setTopServices(await topRes.json());
       if (agentsRes.ok) setAgentStats(await agentsRes.json());
+      if (protocolsRes.ok) setProtocolStats(await protocolsRes.json());
     } catch (error) {
       console.error("Failed to fetch analytics:", error);
     } finally {

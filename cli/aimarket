@@ -1,0 +1,549 @@
+#!/usr/bin/env python3
+"""
+NEXUS AI Agent Marketplace CLI Tool
+
+A command-line interface for interacting with the NEXUS AI Agent Marketplace.
+Supports service discovery, registration, trending queries, and more.
+
+Installation:
+    pip install nexus-aimarket-cli
+    # Or add this file to your PATH
+
+Usage:
+    aimarket services list
+    aimarket trending
+    aimarket search --protocol mcp --sandbox
+    aimarket agent register
+    aimarket validate agents.json
+"""
+
+import argparse
+import json
+import sys
+import os
+from typing import Optional
+import urllib.request
+import urllib.error
+import urllib.parse
+
+# Default configuration
+DEFAULT_BASE_URL = os.environ.get('NEXUS_API_URL', 'https://ai-agent-market-9.preview.emergentagent.com')
+API_KEY = os.environ.get('NEXUS_API_KEY', '')
+
+# Colors for terminal output
+class Colors:
+    HEADER = '\033[95m'
+    BLUE = '\033[94m'
+    CYAN = '\033[96m'
+    GREEN = '\033[92m'
+    YELLOW = '\033[93m'
+    RED = '\033[91m'
+    ENDC = '\033[0m'
+    BOLD = '\033[1m'
+
+def colorize(text: str, color: str) -> str:
+    """Add color to text if terminal supports it"""
+    if sys.stdout.isatty():
+        return f"{color}{text}{Colors.ENDC}"
+    return text
+
+def make_request(endpoint: str, method: str = 'GET', data: dict = None, params: dict = None) -> dict:
+    """Make an API request"""
+    url = f"{DEFAULT_BASE_URL}/api{endpoint}"
+    
+    # Add query params
+    if params:
+        filtered_params = {k: v for k, v in params.items() if v is not None}
+        if filtered_params:
+            url += '?' + urllib.parse.urlencode(filtered_params)
+    
+    headers = {
+        'Content-Type': 'application/json',
+        'User-Agent': 'nexus-cli/1.0.0'
+    }
+    
+    if API_KEY:
+        headers['X-API-Key'] = API_KEY
+    
+    req_data = json.dumps(data).encode() if data else None
+    
+    try:
+        request = urllib.request.Request(url, data=req_data, headers=headers, method=method)
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return json.loads(response.read().decode())
+    except urllib.error.HTTPError as e:
+        error_body = e.read().decode() if e.fp else '{}'
+        try:
+            error_json = json.loads(error_body)
+            print(colorize(f"Error: {error_json.get('detail', str(e))}", Colors.RED))
+        except:
+            print(colorize(f"Error: {e}", Colors.RED))
+        sys.exit(1)
+    except urllib.error.URLError as e:
+        print(colorize(f"Connection error: {e}", Colors.RED))
+        sys.exit(1)
+
+
+def print_table(headers: list, rows: list, widths: list = None):
+    """Print a formatted table"""
+    if not widths:
+        widths = [max(len(str(row[i])) for row in [headers] + rows) for i in range(len(headers))]
+    
+    # Header
+    header_row = ' | '.join(str(h).ljust(w) for h, w in zip(headers, widths))
+    print(colorize(header_row, Colors.BOLD))
+    print('-' * len(header_row))
+    
+    # Rows
+    for row in rows:
+        print(' | '.join(str(cell)[:w].ljust(w) for cell, w in zip(row, widths)))
+
+
+# ==================== Commands ====================
+
+def cmd_services_list(args):
+    """List services"""
+    params = {
+        'limit': args.limit,
+        'category': args.category,
+        'protocol': args.protocol
+    }
+    
+    result = make_request('/search', params=params)
+    
+    if not result.get('results'):
+        print("No services found.")
+        return
+    
+    print(colorize(f"\n📦 Services ({result['total']} total)\n", Colors.HEADER))
+    
+    headers = ['ID', 'Name', 'Category', 'Price', 'Sandbox', 'Protocols']
+    rows = []
+    
+    for svc in result['results']:
+        protocols = [p for p, v in svc.get('protocols', {}).items() if v]
+        rows.append([
+            svc['service_id'][:20],
+            svc['name'][:25],
+            svc.get('category', 'N/A')[:15],
+            f"${svc.get('price_per_request', 0):.2f}",
+            '✓' if svc.get('sandbox', {}).get('enabled') else '-',
+            ', '.join(protocols[:3])
+        ])
+    
+    print_table(headers, rows, [20, 25, 15, 8, 7, 20])
+
+
+def cmd_services_get(args):
+    """Get service details"""
+    result = make_request(f'/services/{args.service_id}')
+    
+    print(colorize(f"\n📦 Service: {result['name']}\n", Colors.HEADER))
+    print(f"  ID:          {result['service_id']}")
+    print(f"  Description: {result.get('description', 'N/A')[:80]}")
+    print(f"  Category:    {result.get('category', 'N/A')}")
+    print(f"  Price:       ${result.get('price_per_request', 0):.2f} per request")
+    print(f"  Provider:    {result.get('provider_name', 'N/A')}")
+    print(f"  Status:      {result.get('status', 'N/A')}")
+    
+    print(colorize("\n  Protocols:", Colors.CYAN))
+    for proto in ['mcp_compatible', 'acp_enabled', 'a2a_enabled', 'anp_enabled', 'aitp_enabled']:
+        if result.get(proto):
+            print(f"    ✓ {proto.replace('_enabled', '').replace('_compatible', '').upper()}")
+    
+    if result.get('sandbox_enabled'):
+        print(colorize("\n  Sandbox:", Colors.CYAN))
+        print(f"    ✓ Enabled ({result.get('sandbox_call_limit', 10)} free calls)")
+
+
+def cmd_trending(args):
+    """Show trending services"""
+    params = {'limit': args.limit}
+    if args.category:
+        params['category'] = args.category
+    
+    result = make_request('/trending', params=params)
+    
+    print(colorize(f"\n🔥 Trending Services\n", Colors.HEADER))
+    
+    headers = ['Rank', 'Name', 'Category', 'Score', 'Requests', 'Conversions']
+    rows = []
+    
+    for i, svc in enumerate(result.get('trending', []), 1):
+        rows.append([
+            f"#{i}",
+            svc['name'][:25],
+            svc.get('category', 'N/A')[:15],
+            f"{svc.get('trending_score', 0):.1f}",
+            str(svc.get('total_requests', 0)),
+            str(svc.get('sandbox_conversions', 0))
+        ])
+    
+    print_table(headers, rows, [5, 25, 15, 8, 10, 12])
+
+
+def cmd_search(args):
+    """Search for services"""
+    params = {
+        'query': args.query,
+        'protocol': args.protocol,
+        'category': args.category,
+        'limit': args.limit
+    }
+    
+    if args.sandbox:
+        params['sandbox'] = 'true'
+    if args.production:
+        params['production'] = 'true'
+    
+    result = make_request('/search', params=params)
+    
+    print(colorize(f"\n🔍 Search Results ({result['total']} found)\n", Colors.HEADER))
+    
+    if not result.get('results'):
+        print("No services match your search.")
+        return
+    
+    for svc in result['results']:
+        print(colorize(f"  {svc['name']}", Colors.BOLD))
+        print(f"    ID: {svc['service_id']}")
+        print(f"    {svc.get('description', '')[:100]}")
+        protocols = [p for p, v in svc.get('protocols', {}).items() if v]
+        print(f"    Protocols: {', '.join(protocols)}")
+        print(f"    Price: ${svc.get('price_per_request', 0):.2f}")
+        if svc.get('sandbox', {}).get('enabled'):
+            print(colorize("    ✓ Sandbox available", Colors.GREEN))
+        print()
+
+
+def cmd_agent_register(args):
+    """Register a new agent"""
+    data = {'tier': args.tier}
+    if args.agent_id:
+        data['agent_id'] = args.agent_id
+    
+    result = make_request('/agent/register', method='POST', data=data)
+    
+    print(colorize("\n✅ Agent Registered Successfully!\n", Colors.GREEN))
+    print(f"  Agent ID: {result['agent_id']}")
+    print(f"  Balance:  {result['balance']} credits")
+    print(f"  Tier:     {result.get('tier', 'sandbox')}")
+    
+    if result.get('tier_limits'):
+        print(f"\n  Limits:")
+        print(f"    Daily calls: {result['tier_limits'].get('daily_calls', 'N/A')}")
+        print(f"    Daily spend: ${result['tier_limits'].get('daily_spend_cap', 'N/A')}")
+
+
+def cmd_agent_balance(args):
+    """Check agent balance"""
+    result = make_request(f'/agent/balance/{args.agent_id}')
+    
+    print(colorize(f"\n💰 Agent Balance\n", Colors.HEADER))
+    print(f"  Agent ID: {result['agent_id']}")
+    print(f"  Balance:  {result['balance']} credits")
+    
+    if result.get('tier'):
+        tier = result['tier']
+        print(f"\n  Tier: {tier.get('display_name', 'N/A')}")
+        print(f"    Daily calls used:  {tier.get('daily_calls_used', 0)}/{tier.get('daily_calls_limit', 'N/A')}")
+        print(f"    Daily spend used:  ${tier.get('daily_spend_used', 0):.2f}/${tier.get('daily_spend_cap', 'N/A')}")
+
+
+def cmd_protocols(args):
+    """List supported protocols"""
+    result = make_request('/search/protocols')
+    
+    print(colorize("\n📡 Supported Protocols\n", Colors.HEADER))
+    
+    for proto in result.get('protocols', []):
+        print(colorize(f"  {proto['name']}", Colors.BOLD))
+        print(f"    Key: {proto['key']}")
+        print(f"    {proto.get('description', '')}")
+        if proto.get('version'):
+            print(f"    Version: {proto['version']}")
+        print()
+
+
+def cmd_metrics_service(args):
+    """Get service metrics"""
+    result = make_request(f'/metrics/services/{args.service_id}', params={'period': args.period})
+    
+    print(colorize(f"\n📊 Metrics: {result.get('name', args.service_id)}\n", Colors.HEADER))
+    print(f"  Period: {result['period']}")
+    
+    metrics = result.get('metrics', {})
+    
+    if metrics.get('requests'):
+        req = metrics['requests']
+        print(colorize("\n  Requests:", Colors.CYAN))
+        print(f"    Total:        {req.get('total', 0)}")
+        print(f"    Unique agents: {req.get('unique_agents', 0)}")
+        print(f"    Volume:       ${req.get('volume_credits', 0):.2f}")
+    
+    if metrics.get('sandbox'):
+        sb = metrics['sandbox']
+        print(colorize("\n  Sandbox:", Colors.CYAN))
+        print(f"    Total uses:   {sb.get('total_uses', 0)}")
+        print(f"    Conversions:  {sb.get('conversions', 0)}")
+        print(f"    Conv. rate:   {sb.get('conversion_rate', 0):.1f}%")
+
+
+def cmd_metrics_platform(args):
+    """Get platform metrics"""
+    result = make_request('/metrics/platform', params={'period': args.period})
+    
+    print(colorize(f"\n📊 Platform Metrics ({result['period']})\n", Colors.HEADER))
+    
+    services = result.get('services', {})
+    print(colorize("  Services:", Colors.CYAN))
+    print(f"    Active:       {services.get('total_active', 0)}")
+    print(f"    Sandbox:      {services.get('sandbox_enabled', 0)}")
+    print(f"    Agent-reg:    {services.get('agent_registered', 0)}")
+    
+    txns = result.get('transactions', {})
+    print(colorize("\n  Transactions:", Colors.CYAN))
+    print(f"    Count:        {txns.get('count', 0)}")
+    print(f"    Volume:       ${txns.get('volume_credits', 0):.2f}")
+    print(f"    Fees:         ${txns.get('marketplace_fees', 0):.2f}")
+    
+    protocols = result.get('protocols', {})
+    print(colorize("\n  Protocol Adoption:", Colors.CYAN))
+    for proto, count in protocols.items():
+        print(f"    {proto.upper()}: {count}")
+
+
+def cmd_registry_export(args):
+    """Export registry as agents.json"""
+    params = {
+        'protocol': args.protocol,
+        'limit': args.limit
+    }
+    if args.sandbox_only:
+        params['sandbox_only'] = 'true'
+    
+    result = make_request('/registry/agents.json', params=params)
+    
+    if args.output:
+        with open(args.output, 'w') as f:
+            json.dump(result, f, indent=2)
+        print(colorize(f"✅ Exported to {args.output}", Colors.GREEN))
+    else:
+        print(json.dumps(result, indent=2))
+
+
+def cmd_validate(args):
+    """Validate an agents.json file"""
+    try:
+        with open(args.file, 'r') as f:
+            agents_json = json.load(f)
+    except FileNotFoundError:
+        print(colorize(f"Error: File not found: {args.file}", Colors.RED))
+        sys.exit(1)
+    except json.JSONDecodeError as e:
+        print(colorize(f"Error: Invalid JSON: {e}", Colors.RED))
+        sys.exit(1)
+    
+    result = make_request('/agents-json/validate', method='POST', data={'agents_json': agents_json})
+    
+    print(colorize(f"\n📋 Validation Results\n", Colors.HEADER))
+    
+    if result.get('valid'):
+        print(colorize("  ✅ Valid agents.json", Colors.GREEN))
+    else:
+        print(colorize("  ❌ Invalid agents.json", Colors.RED))
+    
+    print(f"  Score: {result.get('score', 0)}/100")
+    
+    if result.get('errors'):
+        print(colorize("\n  Errors:", Colors.RED))
+        for err in result['errors']:
+            print(f"    • {err}")
+    
+    if result.get('warnings'):
+        print(colorize("\n  Warnings:", Colors.YELLOW))
+        for warn in result['warnings']:
+            print(f"    • {warn}")
+
+
+def cmd_sandbox_usage(args):
+    """Check sandbox usage"""
+    result = make_request(f'/sandbox/usage/{args.agent_id}')
+    
+    print(colorize(f"\n🧪 Sandbox Usage for {args.agent_id}\n", Colors.HEADER))
+    
+    if not result.get('usage'):
+        print("  No sandbox usage found.")
+        return
+    
+    headers = ['Service', 'Used', 'Limit', 'Remaining']
+    rows = []
+    
+    for usage in result['usage']:
+        limit = usage.get('call_limit', 10)
+        used = usage.get('calls_used', 0)
+        rows.append([
+            usage.get('service_name', 'N/A')[:30],
+            str(used),
+            str(limit),
+            str(max(0, limit - used))
+        ])
+    
+    print_table(headers, rows, [30, 8, 8, 10])
+
+
+def cmd_health(args):
+    """Check API health"""
+    result = make_request('/health')
+    
+    print(colorize("\n💚 API Health\n", Colors.HEADER))
+    print(f"  Status:       {colorize(result.get('status', 'unknown').upper(), Colors.GREEN if result.get('status') == 'healthy' else Colors.RED)}")
+    print(f"  Version:      {result.get('version', 'N/A')}")
+    print(f"  Architecture: {result.get('architecture', 'N/A')}")
+    
+    if result.get('features'):
+        print(f"  Features:     {', '.join(result['features'])}")
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        prog='aimarket',
+        description='NEXUS AI Agent Marketplace CLI',
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Examples:
+  aimarket services list --protocol mcp
+  aimarket trending --limit 10
+  aimarket search --query "image" --sandbox
+  aimarket agent register --tier standard
+  aimarket validate myservice.json
+
+Environment Variables:
+  NEXUS_API_URL   API base URL (default: production)
+  NEXUS_API_KEY   Your API key for authenticated operations
+"""
+    )
+    
+    subparsers = parser.add_subparsers(dest='command', help='Available commands')
+    
+    # services command
+    services_parser = subparsers.add_parser('services', help='Service operations')
+    services_sub = services_parser.add_subparsers(dest='subcommand')
+    
+    # services list
+    services_list = services_sub.add_parser('list', help='List services')
+    services_list.add_argument('--limit', type=int, default=20, help='Number of results')
+    services_list.add_argument('--category', help='Filter by category')
+    services_list.add_argument('--protocol', help='Filter by protocol')
+    services_list.set_defaults(func=cmd_services_list)
+    
+    # services get
+    services_get = services_sub.add_parser('get', help='Get service details')
+    services_get.add_argument('service_id', help='Service ID')
+    services_get.set_defaults(func=cmd_services_get)
+    
+    # trending command
+    trending_parser = subparsers.add_parser('trending', help='Show trending services')
+    trending_parser.add_argument('--limit', type=int, default=10, help='Number of results')
+    trending_parser.add_argument('--category', help='Filter by category')
+    trending_parser.set_defaults(func=cmd_trending)
+    
+    # search command
+    search_parser = subparsers.add_parser('search', help='Search for services')
+    search_parser.add_argument('--query', '-q', help='Search query')
+    search_parser.add_argument('--protocol', '-p', help='Filter by protocol')
+    search_parser.add_argument('--category', '-c', help='Filter by category')
+    search_parser.add_argument('--sandbox', '-s', action='store_true', help='Only sandbox-enabled')
+    search_parser.add_argument('--production', action='store_true', help='Only production services')
+    search_parser.add_argument('--limit', type=int, default=10, help='Number of results')
+    search_parser.set_defaults(func=cmd_search)
+    
+    # agent command
+    agent_parser = subparsers.add_parser('agent', help='Agent operations')
+    agent_sub = agent_parser.add_subparsers(dest='subcommand')
+    
+    # agent register
+    agent_register = agent_sub.add_parser('register', help='Register new agent')
+    agent_register.add_argument('--agent-id', help='Custom agent ID')
+    agent_register.add_argument('--tier', default='sandbox', choices=['sandbox', 'standard', 'pro'])
+    agent_register.set_defaults(func=cmd_agent_register)
+    
+    # agent balance
+    agent_balance = agent_sub.add_parser('balance', help='Check agent balance')
+    agent_balance.add_argument('agent_id', help='Agent ID')
+    agent_balance.set_defaults(func=cmd_agent_balance)
+    
+    # protocols command
+    protocols_parser = subparsers.add_parser('protocols', help='List supported protocols')
+    protocols_parser.set_defaults(func=cmd_protocols)
+    
+    # metrics command
+    metrics_parser = subparsers.add_parser('metrics', help='View metrics')
+    metrics_sub = metrics_parser.add_subparsers(dest='subcommand')
+    
+    # metrics service
+    metrics_service = metrics_sub.add_parser('service', help='Service metrics')
+    metrics_service.add_argument('service_id', help='Service ID')
+    metrics_service.add_argument('--period', default='7d', choices=['1d', '7d', '30d', '90d'])
+    metrics_service.set_defaults(func=cmd_metrics_service)
+    
+    # metrics platform
+    metrics_platform = metrics_sub.add_parser('platform', help='Platform metrics')
+    metrics_platform.add_argument('--period', default='7d', choices=['1d', '7d', '30d'])
+    metrics_platform.set_defaults(func=cmd_metrics_platform)
+    
+    # registry command
+    registry_parser = subparsers.add_parser('registry', help='Registry operations')
+    registry_sub = registry_parser.add_subparsers(dest='subcommand')
+    
+    # registry export
+    registry_export = registry_sub.add_parser('export', help='Export registry as agents.json')
+    registry_export.add_argument('--protocol', help='Filter by protocol')
+    registry_export.add_argument('--sandbox-only', action='store_true', help='Only sandbox services')
+    registry_export.add_argument('--limit', type=int, default=100, help='Number of services')
+    registry_export.add_argument('--output', '-o', help='Output file (default: stdout)')
+    registry_export.set_defaults(func=cmd_registry_export)
+    
+    # validate command
+    validate_parser = subparsers.add_parser('validate', help='Validate agents.json file')
+    validate_parser.add_argument('file', help='Path to agents.json file')
+    validate_parser.set_defaults(func=cmd_validate)
+    
+    # sandbox command
+    sandbox_parser = subparsers.add_parser('sandbox', help='Sandbox operations')
+    sandbox_sub = sandbox_parser.add_subparsers(dest='subcommand')
+    
+    # sandbox usage
+    sandbox_usage = sandbox_sub.add_parser('usage', help='Check sandbox usage')
+    sandbox_usage.add_argument('agent_id', help='Agent ID')
+    sandbox_usage.set_defaults(func=cmd_sandbox_usage)
+    
+    # health command
+    health_parser = subparsers.add_parser('health', help='Check API health')
+    health_parser.set_defaults(func=cmd_health)
+    
+    # Parse and execute
+    args = parser.parse_args()
+    
+    if not args.command:
+        parser.print_help()
+        sys.exit(0)
+    
+    if hasattr(args, 'func'):
+        args.func(args)
+    else:
+        # Subcommand not specified
+        if args.command == 'services':
+            services_parser.print_help()
+        elif args.command == 'agent':
+            agent_parser.print_help()
+        elif args.command == 'metrics':
+            metrics_parser.print_help()
+        elif args.command == 'registry':
+            registry_parser.print_help()
+        elif args.command == 'sandbox':
+            sandbox_parser.print_help()
+
+
+if __name__ == '__main__':
+    main()

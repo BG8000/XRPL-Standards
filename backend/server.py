@@ -6267,13 +6267,190 @@ async def get_anp_config():
         "feed_endpoints": {
             "json": "/api/anp/feed/export",
             "ndjson": "/api/anp/feed/export?format=ndjson",
-            "events": "/api/anp/feed/events"
+            "events": "/api/anp/feed/events",
+            "ready_only": "/api/anp/internal/services"
+        }
+    }
+
+@anp_router.get("/readiness/{service_id}")
+async def check_service_readiness(service_id: str):
+    """Check ANP readiness status for a specific service"""
+    service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    
+    readiness = await check_anp_readiness(service)
+    
+    # Update the service with new readiness status
+    await db.services.update_one(
+        {"service_id": service_id},
+        {
+            "$set": {
+                "anp_readiness_status": readiness["status"],
+                "anp_readiness_checked_at": readiness["checked_at"],
+                "anp_readiness_criteria": readiness["criteria"]
+            }
+        }
+    )
+    
+    return {
+        "service_id": service_id,
+        "name": service.get("name"),
+        "anp_enabled": service.get("anp_enabled", False),
+        "readiness": readiness,
+        "recommendation": _get_readiness_recommendation(readiness)
+    }
+
+def _get_readiness_recommendation(readiness: dict) -> str:
+    """Get a human-readable recommendation based on readiness status"""
+    if readiness["status"] == "ready":
+        return "Service is ANP-ready and eligible for internal network participation"
+    
+    missing = readiness.get("missing", [])
+    recommendations = []
+    if "mcp_compatible" in missing:
+        recommendations.append("Enable MCP compatibility in service settings")
+    if "sandbox_enabled" in missing:
+        recommendations.append("Enable Sandbox mode to allow agent testing")
+    if "acp_healthy" in missing:
+        recommendations.append("Enable ACP and ensure successful health checks")
+    
+    return " | ".join(recommendations) if recommendations else "Check service configuration"
+
+@anp_router.post("/readiness/check-all")
+async def check_all_services_readiness(request: Request):
+    """Batch check ANP readiness for all ANP-enabled services (admin/provider)"""
+    user = await require_auth(request)
+    
+    # Get all ANP-enabled services (or provider's services)
+    query = {"anp_enabled": True}
+    if not user.email.endswith("@admin.com"):  # Simple admin check
+        query["provider_id"] = user.user_id
+    
+    services = await db.services.find(query, {"_id": 0}).to_list(1000)
+    
+    results = []
+    for service in services:
+        readiness = await check_anp_readiness(service)
+        
+        # Update service
+        await db.services.update_one(
+            {"service_id": service["service_id"]},
+            {
+                "$set": {
+                    "anp_readiness_status": readiness["status"],
+                    "anp_readiness_checked_at": readiness["checked_at"],
+                    "anp_readiness_criteria": readiness["criteria"]
+                }
+            }
+        )
+        
+        results.append({
+            "service_id": service["service_id"],
+            "name": service["name"],
+            "status": readiness["status"],
+            "criteria": readiness["criteria"]
+        })
+    
+    # Aggregate stats
+    ready_count = sum(1 for r in results if r["status"] == "ready")
+    pending_count = sum(1 for r in results if r["status"] == "pending")
+    not_eligible_count = sum(1 for r in results if r["status"] == "not_eligible")
+    
+    return {
+        "checked_at": datetime.now(timezone.utc).isoformat(),
+        "total_services": len(results),
+        "summary": {
+            "ready": ready_count,
+            "pending": pending_count,
+            "not_eligible": not_eligible_count
+        },
+        "services": results
+    }
+
+@anp_router.get("/internal/services")
+async def list_internal_ready_services():
+    """List only ANP-ready services for internal network participation"""
+    services = await db.services.find(
+        {
+            "status": "active",
+            "anp_enabled": True,
+            "anp_readiness_status": "ready"
+        },
+        {"_id": 0}
+    ).to_list(1000)
+    
+    return {
+        "network_id": ANP_NETWORK_ID,
+        "mode": "internal_only",
+        "services": [{
+            "service_id": s["service_id"],
+            "anp_global_id": s.get("anp_global_id") or generate_anp_global_id(s["service_id"]),
+            "name": s["name"],
+            "description": s.get("description", ""),
+            "category": s.get("category", "general"),
+            "provider": s.get("provider_name"),
+            "readiness_status": "ready",
+            "protocols": {
+                "mcp": s.get("mcp_compatible", False),
+                "acp": s.get("acp_enabled", False),
+                "a2a": s.get("a2a_enabled", False),
+                "anp": True,
+                "agui": s.get("agui_enabled", False)
+            },
+            "pricing": {
+                "price_per_request": s.get("price_per_request", 0),
+                "currency": "credits"
+            },
+            "sandbox": {
+                "enabled": s.get("sandbox_enabled", False),
+                "call_limit": s.get("sandbox_call_limit", 10)
+            }
+        } for s in services],
+        "total": len(services),
+        "external_broadcasts_enabled": False
+    }
+
+@anp_router.get("/internal/stats")
+async def get_internal_network_stats():
+    """Get internal network statistics for monitoring readiness progression"""
+    # Count services by readiness status
+    total_anp = await db.services.count_documents({"anp_enabled": True, "status": "active"})
+    ready_count = await db.services.count_documents({"anp_enabled": True, "status": "active", "anp_readiness_status": "ready"})
+    pending_count = await db.services.count_documents({"anp_enabled": True, "status": "active", "anp_readiness_status": "pending"})
+    not_eligible_count = await db.services.count_documents({"anp_enabled": True, "status": "active", "anp_readiness_status": "not_eligible"})
+    
+    # Get criteria breakdown
+    mcp_ready = await db.services.count_documents({"anp_enabled": True, "status": "active", "mcp_compatible": True})
+    sandbox_ready = await db.services.count_documents({"anp_enabled": True, "status": "active", "sandbox_enabled": True})
+    acp_healthy = await db.services.count_documents({"anp_enabled": True, "status": "active", "acp_health_status": "healthy"})
+    
+    return {
+        "network_id": ANP_NETWORK_ID,
+        "mode": "internal_only",
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "readiness_summary": {
+            "total_anp_enabled": total_anp,
+            "ready": ready_count,
+            "pending": pending_count,
+            "not_eligible": not_eligible_count,
+            "readiness_rate": round((ready_count / max(total_anp, 1)) * 100, 1)
+        },
+        "criteria_breakdown": {
+            "mcp_compatible": mcp_ready,
+            "sandbox_enabled": sandbox_ready,
+            "acp_healthy": acp_healthy
+        },
+        "external_broadcast_threshold": {
+            "description": "External broadcasts will be enabled when network has dense, interactive listings",
+            "current_ready": ready_count,
+            "status": "internal_only"
         }
     }
 
 @anp_router.get("/services")
 async def list_anp_services():
-    """List all ANP-enabled (network-ready) services with global IDs"""
+    """List all ANP-enabled services with global IDs and readiness status"""
     services = await db.services.find(
         {"status": "active", "anp_enabled": True},
         {"_id": 0}
@@ -6281,6 +6458,7 @@ async def list_anp_services():
     
     return {
         "network_id": ANP_NETWORK_ID,
+        "mode": "internal_only",
         "services": [{
             "service_id": s["service_id"],
             "anp_global_id": s.get("anp_global_id") or generate_anp_global_id(s["service_id"]),
@@ -6290,6 +6468,7 @@ async def list_anp_services():
             "anp_broadcast_events": s.get("anp_broadcast_events", []),
             "anp_last_published": s.get("anp_last_published"),
             "anp_discovery_count": s.get("anp_discovery_count", 0),
+            "readiness_status": s.get("anp_readiness_status", "pending"),
             "provider": s.get("provider_name"),
             "protocols": {
                 "mcp": s.get("mcp_compatible", False),
@@ -6300,14 +6479,16 @@ async def list_anp_services():
             }
         } for s in services],
         "total": len(services),
+        "ready_count": sum(1 for s in services if s.get("anp_readiness_status") == "ready"),
         "federation_compatible": True
     }
 
 @anp_router.get("/feed/export")
-async def export_anp_feed(response: Response, format: str = "json"):
+async def export_anp_feed(response: Response, format: str = "json", ready_only: bool = False):
     """
     Export read-only ANP feed for federation.
     Supports JSON (default) and NDJSON (JSON Lines) formats.
+    Use ready_only=true to export only ANP-ready services.
     """
     services = await db.services.find(
         {"status": "active", "anp_enabled": True},

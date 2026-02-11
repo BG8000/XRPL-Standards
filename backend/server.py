@@ -1875,6 +1875,28 @@ async def list_mcp_tools():
             "sandbox_enabled": svc.get("sandbox_enabled", False),
             "sandbox_call_limit": svc.get("sandbox_call_limit", 10) if svc.get("sandbox_enabled") else None,
             "sandbox_rate_limit": svc.get("sandbox_rate_limit", 5) if svc.get("sandbox_enabled") else None,
+            # Protocol Compatibility Badges
+            "protocols": {
+                "mcp": svc.get("mcp_compatible", False),
+                "x402": svc.get("x402_enabled", False),
+                "acp": svc.get("acp_enabled", False),
+                "a2a": svc.get("a2a_enabled", False),
+                "anp": svc.get("anp_enabled", False),
+                "agui": svc.get("agui_enabled", False)
+            },
+            # ACP details
+            "acp_enabled": svc.get("acp_enabled", False),
+            "acp_capabilities": svc.get("acp_capabilities", []) if svc.get("acp_enabled") else None,
+            "acp_health_status": svc.get("acp_health_status") if svc.get("acp_enabled") else None,
+            # A2A details
+            "a2a_enabled": svc.get("a2a_enabled", False),
+            "a2a_callable_by": svc.get("a2a_callable_by", []) if svc.get("a2a_enabled") else None,
+            # ANP details
+            "anp_enabled": svc.get("anp_enabled", False),
+            "anp_network_id": svc.get("anp_network_id") if svc.get("anp_enabled") else None,
+            # AG-UI details
+            "agui_enabled": svc.get("agui_enabled", False),
+            "agui_requires_approval": svc.get("agui_requires_approval", False) if svc.get("agui_enabled") else None,
             # Integration fields for badges
             "github_repo_url": svc.get("github_repo_url"),
             "github_metadata": svc.get("github_metadata"),
@@ -1894,7 +1916,13 @@ async def list_mcp_tools():
         "version": "1.0",
         "payment_required": True,
         "payment_method": "x402",
-        "sandbox_available": any(svc.get("sandbox_enabled") for svc in services)
+        "sandbox_available": any(svc.get("sandbox_enabled") for svc in services),
+        "protocols_available": {
+            "acp": any(svc.get("acp_enabled") for svc in services),
+            "a2a": any(svc.get("a2a_enabled") for svc in services),
+            "anp": any(svc.get("anp_enabled") for svc in services),
+            "agui": any(svc.get("agui_enabled") for svc in services)
+        }
     }
 
 @mcp_router.post("/execute")

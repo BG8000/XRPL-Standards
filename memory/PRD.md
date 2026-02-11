@@ -723,17 +723,83 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - All existing endpoints verified working after refactoring
 - Test Report: /app/test_reports/iteration_27.json
 
+## What's Been Implemented (Dec 2025) - Governance UIs - VERIFIED ✅
+
+### Provider ANP Readiness Dashboard
+**Frontend Route:** `/anp-readiness`
+**Purpose:** Help providers understand and improve their services' network readiness
+
+**Features:**
+- [x] Service readiness status: `network_ready`, `partial`, `not_ready`
+- [x] 5-point readiness checklist:
+  - MCP Compatible
+  - Sandbox Mode Enabled
+  - ACP Health Check (within 24 hours)
+  - ANP Protocol Enabled
+  - Global Network ID assigned
+- [x] Progress tracking per service with percentage
+- [x] Benefits visualization: Discovery, Trending, Broadcasts, Federation Ready
+- [x] Health check triggering button (simulates ACP health probe)
+- [x] Service details dialog with protocols, metrics, ACP health status
+
+**API Endpoints:**
+- `GET /api/anp/readiness/dashboard` - Provider's services with readiness status
+- `GET /api/anp/readiness/service/{service_id}` - Detailed service readiness
+- `POST /api/anp/readiness/service/{service_id}/check-health` - Trigger health check
+- `GET /api/anp/readiness/network-stats` - Network-wide readiness statistics
+
+### Admin Approval Interface
+**Frontend Route:** `/admin/approvals`
+**Purpose:** Review and approve/reject agent-registered services for production
+
+**Features:**
+- [x] List pending agent-registered services (sandbox-only by default)
+- [x] Status tabs: Pending Review, Approved, Rejected, Audit Log
+- [x] Service details inspection:
+  - Registration info (agent ID, timestamp, justification)
+  - Protocol support grid (MCP, ACP, A2A, ANP, AITP, x402, agents_json)
+  - Sandbox metrics (call limit, total uses, unique agents)
+  - agents.json configuration (auto-generated vs custom URL)
+  - Input/output schema preview
+- [x] Approve action with optional notes
+- [x] Reject action with required reason
+- [x] Full audit logging for all admin actions
+- [x] Statistics cards: Pending, Approved, Rejected, Approval Rate
+
+**API Endpoints:**
+- `GET /api/admin/approvals/pending` - List services pending approval
+- `GET /api/admin/approvals/service/{service_id}` - Detailed service info
+- `POST /api/admin/approvals/service/{service_id}/approve` - Approve service
+- `POST /api/admin/approvals/service/{service_id}/reject` - Reject service
+- `GET /api/admin/approvals/audit-log` - Admin action audit log
+- `GET /api/admin/approvals/stats` - Approval workflow statistics
+
+### Audit Logging
+- All approval/rejection actions logged to `admin_audit_logs` collection
+- Audit fields: admin_id, action, resource_type, resource_id, details, outcome, timestamp
+- WebSocket notifications sent to registering agent on approval/rejection
+
+### Testing Status
+- Backend: 100% (20 tests passed)
+- Frontend: 100% (All pages load and interactions work)
+- Test Report: /app/test_reports/iteration_28.json
+
 ### Upcoming Tasks (P1)
-- [ ] Provider ANP readiness dashboard with actionable steps
-- [ ] Admin approval UI for agent-registered services
-- [ ] JavaScript/Python SDK implementation (Phase 4)
-- [ ] CLI tool for `aimarket` commands (Phase 4)
+- [x] ~~Provider ANP readiness dashboard with actionable steps~~ DONE
+- [x] ~~Admin approval UI for agent-registered services~~ DONE
+- [ ] JavaScript/Python SDK implementation (Phase 4) - Already implemented in previous session
+- [ ] CLI tool for `aimarket` commands (Phase 4) - Already implemented in previous session
+
+### Remaining P1 Tasks
+- [ ] Implement real payment system (Stripe) for tier upgrades
+- [ ] Allow providers to configure real x402 payments
 
 ## Notes
 - Payment system is **MOCKED** for demonstration
 - x402 payment verification in AITP is **MOCKED**
 - Email notifications are **MOCKED** (no RESEND_API_KEY configured)
 - x402scan trending data is **MOCKED** (hardcoded sample data)
+- ACP health checks are **MOCKED** (returns simulated healthy response)
 - GPT-5.2 AI Enhancement uses **Emergent LLM Key** integration
 - Emergent LLM Key available for GPT-5.2 integration
 - All MongoDB queries exclude `_id` field

@@ -1,0 +1,155 @@
+{
+  "summary": "ANP Internal-Only Mode with Service Readiness Gates - All 29 backend tests passed. Implementation correctly gates ANP participation by service readiness (MCP + Sandbox + ACP health within 24h).",
+  
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  
+  "passed_tests": [
+    "GET /api/anp/config - Returns 200",
+    "GET /api/anp/config - Returns internal_only_mode: true",
+    "GET /api/anp/config - Returns federation_status: internal_only",
+    "GET /api/anp/config - Returns readiness_criteria with all 3 requirements (mcp_compatible, sandbox_enabled, acp_healthy)",
+    "GET /api/anp/readiness/{service_id} - Returns 200",
+    "GET /api/anp/readiness/{service_id} - Returns readiness status and criteria breakdown",
+    "GET /api/anp/readiness/{service_id} - Returns recommendation for unmet criteria",
+    "GET /api/anp/readiness/{invalid_id} - Returns 404",
+    "POST /api/anp/readiness/check-all - Requires authentication (returns 401)",
+    "POST /api/anp/readiness/check-all - With auth returns batch results with summary",
+    "GET /api/anp/internal/services - Returns 200",
+    "GET /api/anp/internal/services - Returns correct structure (mode, services, total, external_broadcasts_enabled)",
+    "GET /api/anp/internal/services - Returns only ANP-ready services",
+    "GET /api/anp/internal/stats - Returns 200",
+    "GET /api/anp/internal/stats - Returns readiness_summary with ready/pending/not_eligible counts",
+    "GET /api/anp/internal/stats - Returns criteria_breakdown showing MCP/sandbox/ACP counts",
+    "GET /api/anp/internal/stats - Returns mode: internal_only",
+    "GET /api/anp/services - Returns 200",
+    "GET /api/anp/services - Returns services with readiness_status field",
+    "GET /api/anp/services - Returns ready_count",
+    "GET /api/anp/feed/export - Returns 200",
+    "GET /api/anp/feed/export - Includes mode: internal_only in metadata",
+    "GET /api/anp/feed/export - Includes ready_count in metadata",
+    "GET /api/anp/feed/export - Services include readiness_status",
+    "GET /api/anp/feed/export?ready_only=true - Filters to only ANP-ready services",
+    "POST /api/anp/broadcast - Requires authentication",
+    "POST /api/anp/broadcast - Returns mode: internal_only, external_broadcast: false",
+    "POST /api/acp/message/{service_id} with type=health - Auto-updates ANP readiness",
+    "Service model includes anp_readiness_status, anp_readiness_criteria fields"
+  ],
+  
+  "test_report_links": [
+    "/app/backend/tests/test_anp_internal_only.py",
+    "/app/test_reports/pytest/anp_internal_only_results.xml"
+  ],
+  
+  "action_items": [],
+  
+  "critical_code_review_comments": [],
+  
+  "updated_files": [
+    "/app/backend/tests/test_anp_internal_only.py - Created comprehensive test suite for ANP internal-only mode (29 tests)"
+  ],
+  
+  "success_rate": {
+    "backend": "100% - All 29 tests passed",
+    "frontend": "N/A - Backend only testing requested"
+  },
+  
+  "test_credentials": {},
+  
+  "seed_data_creation": "Created test services with ANP/ACP enabled and test agents for ACP message testing",
+  
+  "retest_needed": false,
+  
+  "should_main_agent_self_test": false,
+  
+  "context_for_next_testing_agent": "ANP internal-only mode implementation is complete and working. Key features verified: 1) Config returns internal_only_mode=true and federation_status=internal_only, 2) Readiness criteria requires MCP + Sandbox + ACP healthy within 24h, 3) /api/anp/internal/services returns only ready services, 4) /api/anp/internal/stats shows readiness breakdown, 5) Feed export supports ready_only filter, 6) ACP health checks auto-update ANP readiness, 7) Broadcasts return external_broadcast=false. Current stats: 7 ANP-enabled services, 1 ready, 2 pending, 14.3% readiness rate.",
+  
+  "mocked_apis": {
+    "has_mocked_apis": false,
+    "mocked_apis_list": []
+  },
+  
+  "feature_verification_summary": {
+    "anp_config_internal_only": {
+      "status": "WORKING",
+      "endpoint": "GET /api/anp/config",
+      "verified_fields": ["internal_only_mode=true", "federation_status=internal_only", "readiness_criteria with 3 requirements"]
+    },
+    "anp_readiness_check": {
+      "status": "WORKING",
+      "endpoint": "GET /api/anp/readiness/{service_id}",
+      "verified_fields": ["status (ready/pending/not_eligible)", "criteria breakdown", "recommendation for unmet criteria"]
+    },
+    "anp_batch_readiness_check": {
+      "status": "WORKING",
+      "endpoint": "POST /api/anp/readiness/check-all",
+      "verified_fields": ["requires auth", "returns summary with ready/pending/not_eligible counts"]
+    },
+    "anp_internal_services": {
+      "status": "WORKING",
+      "endpoint": "GET /api/anp/internal/services",
+      "verified_fields": ["mode=internal_only", "only ready services", "external_broadcasts_enabled=false"]
+    },
+    "anp_internal_stats": {
+      "status": "WORKING",
+      "endpoint": "GET /api/anp/internal/stats",
+      "verified_fields": ["readiness_summary", "criteria_breakdown (mcp/sandbox/acp counts)", "mode=internal_only"]
+    },
+    "anp_services_with_readiness": {
+      "status": "WORKING",
+      "endpoint": "GET /api/anp/services",
+      "verified_fields": ["readiness_status field", "ready_count"]
+    },
+    "anp_feed_export_internal_only": {
+      "status": "WORKING",
+      "endpoint": "GET /api/anp/feed/export",
+      "verified_fields": ["metadata.mode=internal_only", "metadata.ready_count", "services have readiness_status"]
+    },
+    "anp_feed_ready_only_filter": {
+      "status": "WORKING",
+      "endpoint": "GET /api/anp/feed/export?ready_only=true",
+      "verified_fields": ["filters to only ready services"]
+    },
+    "anp_broadcast_internal_only": {
+      "status": "WORKING",
+      "endpoint": "POST /api/anp/broadcast",
+      "verified_fields": ["mode=internal_only", "external_broadcast=false"]
+    },
+    "acp_health_auto_updates_anp": {
+      "status": "WORKING",
+      "endpoint": "POST /api/acp/message/{service_id}",
+      "verified_fields": ["type=health auto-updates ANP readiness", "acp_healthy becomes true"]
+    },
+    "service_model_anp_fields": {
+      "status": "WORKING",
+      "fields": ["anp_readiness_status", "anp_readiness_criteria", "anp_internal_only"]
+    }
+  },
+  
+  "readiness_criteria_explanation": {
+    "mcp_compatible": "Service must be MCP compatible",
+    "sandbox_enabled": "Service must have sandbox mode enabled",
+    "acp_healthy": "Service must have successful ACP health check within 24 hours"
+  },
+  
+  "current_network_stats": {
+    "total_anp_enabled": 7,
+    "ready": 1,
+    "pending": 2,
+    "not_eligible": 0,
+    "readiness_rate": "14.3%",
+    "criteria_breakdown": {
+      "mcp_compatible": 6,
+      "sandbox_enabled": 7,
+      "acp_healthy": 1
+    }
+  }
+}

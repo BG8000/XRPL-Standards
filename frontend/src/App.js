@@ -18,6 +18,8 @@ import AnalyticsPage from "./pages/AnalyticsPage";
 import X402EcosystemPage from "./pages/X402EcosystemPage";
 import AlertPreferencesPage from "./pages/AlertPreferencesPage";
 import MCPRegistryPage from "./pages/MCPRegistryPage";
+import ANPReadinessPage from "./pages/ANPReadinessPage";
+import AdminApprovalsPage from "./pages/AdminApprovalsPage";
 
 // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -189,6 +191,22 @@ const AppRouter = () => {
         element={
           <ProtectedRoute>
             <MCPRegistryPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route 
+        path="/anp-readiness" 
+        element={
+          <ProtectedRoute>
+            <ANPReadinessPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route 
+        path="/admin/approvals" 
+        element={
+          <ProtectedRoute>
+            <AdminApprovalsPage />
           </ProtectedRoute>
         }
       />

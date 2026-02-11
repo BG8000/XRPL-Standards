@@ -166,6 +166,13 @@ export default function RegisterService() {
           // ANP - Agent Network Protocol
           anp_enabled: data.anp_enabled || false,
           anp_broadcast_events: data.anp_broadcast_events || [],
+          // AITP - AI Transaction Protocol
+          aitp_enabled: data.aitp_enabled || false,
+          aitp_endpoint: data.aitp_endpoint || "",
+          // agents.json Configuration
+          agents_json_enabled: data.agents_json_enabled || false,
+          agents_json_mode: data.agents_json_custom ? "custom_content" : "auto",
+          agents_json_url: "",
           // AG-UI - Agent-User Interaction Protocol
           agui_enabled: data.agui_enabled || false,
           agui_endpoint: data.agui_endpoint || "",

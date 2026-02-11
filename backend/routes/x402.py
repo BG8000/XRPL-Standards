@@ -17,37 +17,118 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/x402", tags=["x402 Protocol"])
 
-# x402 Ecosystem data
+# x402 Ecosystem data - Official Coinbase x402 tools
 X402_ECOSYSTEM_TOOLS = {
     "clients": [
-        {"name": "x402-js", "description": "JavaScript SDK for x402 payments", "url": "https://github.com/x402/x402-js", "language": "JavaScript"},
-        {"name": "x402-py", "description": "Python SDK for x402 payments", "url": "https://github.com/x402/x402-py", "language": "Python"},
-        {"name": "x402-go", "description": "Go SDK for x402 payments", "url": "https://github.com/x402/x402-go", "language": "Go"},
-        {"name": "x402-rust", "description": "Rust SDK for x402 payments", "url": "https://github.com/x402/x402-rust", "language": "Rust"}
+        {
+            "name": "x402 TypeScript Client",
+            "description": "Official TypeScript SDK for x402 client integration",
+            "url": "https://github.com/coinbase/x402",
+            "tags": ["sdk", "TypeScript", "JavaScript"]
+        },
+        {
+            "name": "x402 Go Client",
+            "description": "Go SDK for x402 payment flows",
+            "url": "https://github.com/coinbase/x402",
+            "tags": ["sdk", "Go"]
+        }
     ],
     "servers": [
-        {"name": "x402-middleware", "description": "Express middleware for x402 payment verification", "url": "https://github.com/x402/x402-middleware"},
-        {"name": "x402-fastapi", "description": "FastAPI integration for x402", "url": "https://github.com/x402/x402-fastapi"},
-        {"name": "x402-proxy", "description": "Reverse proxy with built-in x402 verification", "url": "https://github.com/x402/x402-proxy"}
+        {
+            "name": "Express Middleware",
+            "description": "x402 payment middleware for Express.js servers",
+            "url": "https://www.npmjs.com/package/@x402/express-middleware",
+            "tags": ["middleware", "Express", "Node.js"]
+        },
+        {
+            "name": "Hono Middleware",
+            "description": "x402 payment middleware for Hono framework",
+            "url": "https://www.npmjs.com/package/@x402/hono-middleware",
+            "tags": ["middleware", "Hono", "Cloudflare Workers"]
+        }
     ],
     "wallets": [
-        {"name": "Coinbase Wallet", "description": "Web3 wallet with x402 support", "url": "https://www.coinbase.com/wallet", "networks": ["base-mainnet", "ethereum"]},
-        {"name": "MetaMask", "description": "Browser extension wallet", "url": "https://metamask.io", "networks": ["ethereum", "polygon", "base-mainnet"]},
-        {"name": "Rainbow", "description": "Mobile-first Ethereum wallet", "url": "https://rainbow.me", "networks": ["ethereum", "base-mainnet"]}
+        {
+            "name": "Coinbase Wallet",
+            "description": "Web3 wallet with native x402 support",
+            "url": "https://www.coinbase.com/wallet",
+            "networks": ["base-mainnet", "ethereum"],
+            "tags": ["wallet", "web3"]
+        },
+        {
+            "name": "MetaMask",
+            "description": "Browser extension wallet for EVM chains",
+            "url": "https://metamask.io",
+            "networks": ["ethereum", "polygon", "base-mainnet", "arbitrum", "optimism"],
+            "tags": ["wallet", "browser", "extension"]
+        },
+        {
+            "name": "Rainbow",
+            "description": "Mobile-first Ethereum wallet",
+            "url": "https://rainbow.me",
+            "networks": ["ethereum", "base-mainnet", "arbitrum", "optimism"],
+            "tags": ["wallet", "mobile"]
+        }
     ],
     "analytics": [
-        {"name": "x402scan", "description": "Block explorer for x402 transactions", "url": "https://x402scan.com"},
-        {"name": "x402stats", "description": "Analytics dashboard for x402 metrics", "url": "https://x402stats.io"}
+        {
+            "name": "x402scan",
+            "description": "Block explorer for x402 transactions",
+            "url": "https://x402scan.com",
+            "tags": ["explorer", "analytics"]
+        }
     ]
 }
 
 X402_NETWORKS = [
-    {"id": "base-mainnet", "name": "Base Mainnet", "chain_id": 8453, "currency": "ETH", "status": "active"},
-    {"id": "base-sepolia", "name": "Base Sepolia", "chain_id": 84532, "currency": "ETH", "status": "testnet"},
-    {"id": "ethereum", "name": "Ethereum Mainnet", "chain_id": 1, "currency": "ETH", "status": "active"},
-    {"id": "polygon", "name": "Polygon", "chain_id": 137, "currency": "MATIC", "status": "active"},
-    {"id": "arbitrum", "name": "Arbitrum One", "chain_id": 42161, "currency": "ETH", "status": "active"},
-    {"id": "optimism", "name": "Optimism", "chain_id": 10, "currency": "ETH", "status": "active"}
+    {
+        "id": "base-mainnet",
+        "name": "Base Mainnet",
+        "chain_id": 8453,
+        "currency": "ETH",
+        "status": "active",
+        "explorer": "https://basescan.org"
+    },
+    {
+        "id": "base-sepolia",
+        "name": "Base Sepolia",
+        "chain_id": 84532,
+        "currency": "ETH",
+        "status": "testnet",
+        "explorer": "https://sepolia.basescan.org"
+    },
+    {
+        "id": "ethereum",
+        "name": "Ethereum Mainnet",
+        "chain_id": 1,
+        "currency": "ETH",
+        "status": "active",
+        "explorer": "https://etherscan.io"
+    },
+    {
+        "id": "polygon",
+        "name": "Polygon",
+        "chain_id": 137,
+        "currency": "MATIC",
+        "status": "active",
+        "explorer": "https://polygonscan.com"
+    },
+    {
+        "id": "arbitrum",
+        "name": "Arbitrum One",
+        "chain_id": 42161,
+        "currency": "ETH",
+        "status": "active",
+        "explorer": "https://arbiscan.io"
+    },
+    {
+        "id": "optimism",
+        "name": "Optimism",
+        "chain_id": 10,
+        "currency": "ETH",
+        "status": "active",
+        "explorer": "https://optimistic.etherscan.io"
+    }
 ]
 
 

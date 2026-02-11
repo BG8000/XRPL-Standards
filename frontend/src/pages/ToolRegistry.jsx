@@ -309,8 +309,13 @@ export default function ToolRegistry() {
                       </div>
                     )}
 
-                    {/* Integration Badges */}
+                    {/* Protocol Badges */}
                     <div className="mt-3 pt-3 border-t border-white/5">
+                      <ProtocolBadges service={tool} compact />
+                    </div>
+
+                    {/* Integration Badges */}
+                    <div className="mt-2">
                       <IntegrationBadges service={tool} compact />
                     </div>
                   </CardContent>

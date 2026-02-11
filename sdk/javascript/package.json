@@ -1,0 +1,35 @@
+{
+  "name": "nexus-aimarket-sdk",
+  "version": "1.0.0",
+  "description": "Official JavaScript/TypeScript SDK for the NEXUS AI Agent Marketplace",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "jest"
+  },
+  "keywords": [
+    "ai",
+    "agents",
+    "marketplace",
+    "mcp",
+    "api",
+    "sdk",
+    "typescript"
+  ],
+  "author": "NEXUS Team",
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {
+    "typescript": "^5.0.0",
+    "@types/node": "^20.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nexus-ai/js-sdk"
+  }
+}

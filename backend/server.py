@@ -6130,11 +6130,87 @@ async def get_a2a_graph():
         "total_connections": len(edges)
     }
 
-# ============ ANP - AGENT NETWORK PROTOCOL ROUTER (Federation-Ready) ============
+# ============ ANP - AGENT NETWORK PROTOCOL ROUTER (Federation-Ready, Internal-Only Mode) ============
+
+# ANP Readiness Configuration
+ANP_READINESS_CRITERIA = {
+    "mcp_compatible": True,      # Must be MCP compatible
+    "sandbox_enabled": True,     # Must have sandbox mode
+    "acp_healthy": True          # Must have successful ACP health check
+}
+ANP_ACP_HEALTH_MAX_AGE_HOURS = 24  # ACP health check must be within this many hours
 
 def generate_anp_global_id(service_id: str) -> str:
     """Generate a globally unique ANP identifier"""
     return f"anp://{ANP_NETWORK_ID}/{service_id}"
+
+async def check_anp_readiness(service: dict) -> dict:
+    """
+    Check if a service meets ANP readiness criteria.
+    Criteria: MCP compatible + Sandbox enabled + Successful ACP health check
+    """
+    now = datetime.now(timezone.utc)
+    
+    # Check MCP compatibility
+    mcp_ready = service.get("mcp_compatible", False)
+    
+    # Check Sandbox enabled
+    sandbox_ready = service.get("sandbox_enabled", False)
+    
+    # Check ACP health status
+    acp_ready = False
+    acp_status = service.get("acp_health_status", "unknown")
+    acp_last_check = service.get("acp_last_health_check")
+    
+    if acp_status == "healthy" and acp_last_check:
+        try:
+            if isinstance(acp_last_check, str):
+                last_check_dt = datetime.fromisoformat(acp_last_check.replace("Z", "+00:00"))
+            else:
+                last_check_dt = acp_last_check
+            
+            hours_since_check = (now - last_check_dt).total_seconds() / 3600
+            acp_ready = hours_since_check <= ANP_ACP_HEALTH_MAX_AGE_HOURS
+        except:
+            acp_ready = False
+    
+    # Determine overall readiness
+    criteria = {
+        "mcp_compatible": mcp_ready,
+        "sandbox_enabled": sandbox_ready,
+        "acp_healthy": acp_ready
+    }
+    
+    all_ready = all(criteria.values())
+    status = "ready" if all_ready else ("pending" if any(criteria.values()) else "not_eligible")
+    
+    return {
+        "status": status,
+        "criteria": criteria,
+        "checked_at": now.isoformat(),
+        "missing": [k for k, v in criteria.items() if not v]
+    }
+
+async def update_service_anp_readiness(service_id: str) -> dict:
+    """Update ANP readiness status for a service"""
+    service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    if not service:
+        return None
+    
+    readiness = await check_anp_readiness(service)
+    
+    await db.services.update_one(
+        {"service_id": service_id},
+        {
+            "$set": {
+                "anp_readiness_status": readiness["status"],
+                "anp_readiness_checked_at": readiness["checked_at"],
+                "anp_readiness_criteria": readiness["criteria"]
+            }
+        }
+    )
+    
+    return readiness
 
 def create_anp_event_schema(event_type: str, service: dict, event_id: str = None) -> dict:
     """Create a standardized ANP event schema for federation"""
@@ -6144,6 +6220,7 @@ def create_anp_event_schema(event_type: str, service: dict, event_id: str = None
         "source_network": ANP_NETWORK_ID,
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "protocol_version": ANP_PROTOCOL_VERSION,
+        "internal_only": True,  # Flag for internal-only mode
         "service": {
             "anp_global_id": service.get("anp_global_id") or generate_anp_global_id(service["service_id"]),
             "service_id": service["service_id"],
@@ -6163,13 +6240,14 @@ def create_anp_event_schema(event_type: str, service: dict, event_id: str = None
                 "price_per_request": service.get("price_per_request", 0),
                 "currency": "credits"
             },
-            "sandbox_enabled": service.get("sandbox_enabled", False)
+            "sandbox_enabled": service.get("sandbox_enabled", False),
+            "readiness_status": service.get("anp_readiness_status", "pending")
         }
     }
 
 @anp_router.get("/config")
 async def get_anp_config():
-    """Get ANP configuration options including federation info"""
+    """Get ANP configuration options including federation and readiness info"""
     return {
         "protocol": "ANP",
         "version": ANP_PROTOCOL_VERSION,
@@ -6177,7 +6255,13 @@ async def get_anp_config():
         "network_id": ANP_NETWORK_ID,
         "event_types": ANP_EVENT_TYPES,
         "federation_ready": True,
-        "federation_status": "outbound_only",  # MVP: only export, no inbound
+        "federation_status": "internal_only",  # Internal-only until dense listings
+        "internal_only_mode": True,
+        "readiness_criteria": {
+            "mcp_compatible": "Service must be MCP compatible",
+            "sandbox_enabled": "Service must have sandbox mode enabled",
+            "acp_healthy": f"Service must have successful ACP health check within {ANP_ACP_HEALTH_MAX_AGE_HOURS} hours"
+        },
         "global_id_format": "anp://{network_id}/{service_id}",
         "description": "Agent Network Protocol for network-level discovery and ecosystem broadcasting",
         "feed_endpoints": {

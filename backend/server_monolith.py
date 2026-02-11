@@ -2610,6 +2610,655 @@ async def generate_proof(request: Request):
     proof = generate_payment_proof(agent_id, amount)
     return {"payment_proof": proof}
 
+# ============ AGENT SERVICE REGISTRATION API ============
+# Enables agents to programmatically register and manage sandbox services
+
+async def require_agent_api_key(request: Request) -> dict:
+    """Require valid agent API key for service registration"""
+    auth_header = request.headers.get("X-API-Key") or request.headers.get("Authorization")
+    
+    if not auth_header:
+        raise HTTPException(
+            status_code=401, 
+            detail="API key required. Use X-API-Key header or Authorization: Bearer <key>"
+        )
+    
+    # Handle Bearer token format
+    if auth_header.startswith("Bearer "):
+        key = auth_header.split(" ")[1]
+    else:
+        key = auth_header
+    
+    api_key = await validate_api_key(key)
+    if not api_key:
+        raise HTTPException(status_code=401, detail="Invalid or inactive API key")
+    
+    # Check scopes
+    if "service:write" not in api_key.get("scopes", []) and "admin" not in api_key.get("scopes", []):
+        raise HTTPException(
+            status_code=403, 
+            detail="API key missing 'service:write' scope. Required scopes: service:write or admin"
+        )
+    
+    return api_key
+
+async def check_agent_service_rate_limit(agent_id: str, action: str) -> tuple[bool, dict]:
+    """Check rate limits for agent service registration/updates"""
+    now = datetime.now(timezone.utc)
+    key = f"agent_service:{agent_id}:{action}"
+    
+    # Get or create usage record
+    usage = await db.agent_service_rate_limits.find_one({"key": key}, {"_id": 0})
+    
+    if not usage:
+        usage = {
+            "key": key,
+            "hour_count": 0,
+            "day_count": 0,
+            "hour_reset": (now + timedelta(hours=1)).isoformat(),
+            "day_reset": (now + timedelta(days=1)).isoformat()
+        }
+        await db.agent_service_rate_limits.insert_one(usage)
+    
+    # Check and reset if needed
+    hour_reset = datetime.fromisoformat(usage["hour_reset"].replace("Z", "+00:00"))
+    day_reset = datetime.fromisoformat(usage["day_reset"].replace("Z", "+00:00"))
+    
+    updates = {}
+    if now >= hour_reset:
+        usage["hour_count"] = 0
+        updates["hour_count"] = 0
+        updates["hour_reset"] = (now + timedelta(hours=1)).isoformat()
+    if now >= day_reset:
+        usage["day_count"] = 0
+        updates["day_count"] = 0
+        updates["day_reset"] = (now + timedelta(days=1)).isoformat()
+    
+    if updates:
+        await db.agent_service_rate_limits.update_one({"key": key}, {"$set": updates})
+    
+    # Get limits based on action
+    if action == "register":
+        hour_limit = AGENT_SERVICE_RATE_LIMITS["registrations_per_hour"]
+        day_limit = AGENT_SERVICE_RATE_LIMITS["registrations_per_day"]
+    else:  # update
+        hour_limit = AGENT_SERVICE_RATE_LIMITS["updates_per_hour"]
+        day_limit = AGENT_SERVICE_RATE_LIMITS["registrations_per_day"]
+    
+    rate_info = {
+        "hour_used": usage["hour_count"],
+        "hour_limit": hour_limit,
+        "day_used": usage["day_count"],
+        "day_limit": day_limit
+    }
+    
+    if usage["hour_count"] >= hour_limit:
+        return False, {**rate_info, "blocked": "hour_limit"}
+    if usage["day_count"] >= day_limit:
+        return False, {**rate_info, "blocked": "day_limit"}
+    
+    # Increment counters
+    await db.agent_service_rate_limits.update_one(
+        {"key": key},
+        {"$inc": {"hour_count": 1, "day_count": 1}}
+    )
+    
+    return True, rate_info
+
+@agent_services_router.get("/config")
+async def get_agent_service_config():
+    """Get configuration for agent service registration"""
+    return {
+        "description": "Agent Service Registration API - Register sandbox-only services programmatically",
+        "rate_limits": AGENT_SERVICE_RATE_LIMITS,
+        "sandbox_limits": {
+            "default": AGENT_SERVICE_DEFAULT_SANDBOX_LIMIT,
+            "max": AGENT_SERVICE_MAX_SANDBOX_LIMIT
+        },
+        "required_scopes": ["service:write"],
+        "supported_protocols": ["mcp", "x402", "acp", "a2a", "aitp", "agents_json"],
+        "restrictions": [
+            "Services are sandbox-only until human approval",
+            "No production payment flows allowed",
+            "Rate limits enforced on registrations and updates",
+            "Maximum sandbox call limit: 100"
+        ],
+        "authentication": {
+            "header": "X-API-Key or Authorization: Bearer <key>",
+            "key_format": "nxs_*"
+        }
+    }
+
+@agent_services_router.post("/register")
+async def agent_register_service(
+    service_data: AgentServiceCreate,
+    request: Request
+):
+    """
+    Register a new service as an agent (sandbox-only).
+    
+    Services registered by agents are automatically:
+    - Marked as sandbox-only
+    - Subject to enforced rate limits
+    - Blocked from production payment flows
+    - Require human approval for promotion
+    
+    Authentication: X-API-Key header with 'service:write' scope
+    """
+    api_key = await require_agent_api_key(request)
+    agent_id = api_key["agent_id"]
+    
+    # Check rate limits
+    allowed, rate_info = await check_agent_service_rate_limit(agent_id, "register")
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail={
+                "error": "Rate limit exceeded",
+                "rate_info": rate_info,
+                "message": f"Too many registrations. Blocked by {rate_info.get('blocked')}"
+            }
+        )
+    
+    # Enforce sandbox limits
+    sandbox_limit = min(
+        service_data.sandbox_call_limit, 
+        AGENT_SERVICE_MAX_SANDBOX_LIMIT
+    )
+    
+    # Generate service ID
+    service_id = f"asvc_{uuid.uuid4().hex[:12]}"  # 'asvc_' prefix for agent services
+    now = datetime.now(timezone.utc).isoformat()
+    
+    # Build service document with sandbox-only restrictions
+    service = {
+        "service_id": service_id,
+        "name": service_data.name,
+        "description": service_data.description,
+        "endpoint_url": service_data.endpoint_url,
+        "input_schema": service_data.input_schema,
+        "output_schema": service_data.output_schema,
+        "category": service_data.category,
+        "tags": service_data.tags,
+        "price_per_request": 0,  # No paid access for agent services
+        
+        # Agent registration metadata
+        "registered_by_agent": True,
+        "registering_agent_id": agent_id,
+        "registering_api_key_id": api_key["key_id"],
+        "registration_type": "agent_api",
+        
+        # Sandbox enforcement
+        "sandbox_enabled": True,  # Always enabled
+        "sandbox_only": True,  # Cannot be disabled
+        "sandbox_call_limit": sandbox_limit,
+        "sandbox_rate_limit": min(service_data.sandbox_rate_limit, 10),
+        "sandbox_endpoints": service_data.sandbox_endpoints,
+        "sandbox_total_uses": 0,
+        
+        # Promotion workflow
+        "requires_human_approval": True,
+        "promotion_status": "sandbox_only",  # sandbox_only, pending_review, approved, rejected
+        "promotion_requested_at": None,
+        "promotion_reviewed_at": None,
+        "promotion_reviewer_id": None,
+        "promotion_notes": None,
+        
+        # Protocol flags
+        "mcp_compatible": service_data.mcp_compatible,
+        "mcp_server_name": service_data.mcp_server_name,
+        "x402_enabled": False,  # Disabled for agent services
+        "acp_enabled": service_data.acp_enabled,
+        "acp_endpoint": service_data.acp_endpoint,
+        "acp_capabilities": service_data.acp_capabilities,
+        "a2a_enabled": service_data.a2a_enabled,
+        "a2a_endpoint": service_data.a2a_endpoint,
+        "a2a_callable_by": service_data.a2a_callable_by,
+        "aitp_enabled": service_data.aitp_enabled,
+        "agents_json_enabled": service_data.agents_json_enabled,
+        "agents_json_custom": service_data.agents_json_custom,
+        
+        # Additional metadata
+        "documentation_url": service_data.documentation_url,
+        "contact_email": service_data.contact_email,
+        
+        # Status and stats
+        "status": "active",
+        "total_requests": 0,
+        "total_revenue": 0.0,
+        "created_at": now,
+        "updated_at": now,
+        
+        # Rate limits for sandbox
+        "rate_limits": {
+            "requests_per_minute": min(service_data.sandbox_rate_limit, 10),
+            "requests_per_hour": 100,
+            "requests_per_day": 500
+        }
+    }
+    
+    # Insert service
+    await db.services.insert_one(service)
+    
+    # Log agent behavior
+    await log_agent_behavior(
+        agent_id=agent_id,
+        signal_type=AgentBehaviorSignal.GOOD_STANDING,
+        service_id=service_id,
+        service_name=service_data.name,
+        details={
+            "action": "service_registered",
+            "registration_type": "agent_api"
+        },
+        severity="info"
+    )
+    
+    logger.info(f"Agent {agent_id} registered service {service_id}: {service_data.name}")
+    
+    # Return sanitized response
+    return {
+        "success": True,
+        "service_id": service_id,
+        "name": service_data.name,
+        "status": "active",
+        "sandbox_only": True,
+        "sandbox_call_limit": sandbox_limit,
+        "promotion_status": "sandbox_only",
+        "message": "Service registered successfully. This is a sandbox-only service until human approval.",
+        "endpoints": {
+            "sandbox_execute": f"/api/sandbox/execute",
+            "service_info": f"/api/mcp/tools/{service_id}",
+            "agents_json": f"/api/agents-json/generate/{service_id}" if service_data.agents_json_enabled else None
+        },
+        "rate_info": rate_info,
+        "created_at": now
+    }
+
+@agent_services_router.get("/my")
+async def agent_list_my_services(request: Request):
+    """List all services registered by the authenticated agent"""
+    api_key = await require_agent_api_key(request)
+    agent_id = api_key["agent_id"]
+    
+    services = await db.services.find(
+        {"registering_agent_id": agent_id, "registered_by_agent": True},
+        {"_id": 0}
+    ).to_list(100)
+    
+    return {
+        "services": [{
+            "service_id": s["service_id"],
+            "name": s["name"],
+            "description": s.get("description", "")[:200],
+            "status": s["status"],
+            "sandbox_only": s.get("sandbox_only", True),
+            "sandbox_call_limit": s.get("sandbox_call_limit", 0),
+            "sandbox_total_uses": s.get("sandbox_total_uses", 0),
+            "promotion_status": s.get("promotion_status", "sandbox_only"),
+            "mcp_compatible": s.get("mcp_compatible", False),
+            "acp_enabled": s.get("acp_enabled", False),
+            "a2a_enabled": s.get("a2a_enabled", False),
+            "aitp_enabled": s.get("aitp_enabled", False),
+            "created_at": s.get("created_at"),
+            "updated_at": s.get("updated_at")
+        } for s in services],
+        "total": len(services),
+        "agent_id": agent_id
+    }
+
+@agent_services_router.get("/{service_id}")
+async def agent_get_service(service_id: str, request: Request):
+    """Get details of a specific agent-registered service"""
+    api_key = await require_agent_api_key(request)
+    agent_id = api_key["agent_id"]
+    
+    service = await db.services.find_one(
+        {"service_id": service_id, "registering_agent_id": agent_id, "registered_by_agent": True},
+        {"_id": 0}
+    )
+    
+    if not service:
+        raise HTTPException(
+            status_code=404, 
+            detail="Service not found or not owned by this agent"
+        )
+    
+    return {
+        "service": service,
+        "endpoints": {
+            "sandbox_execute": f"/api/sandbox/execute",
+            "update": f"/api/agent/services/{service_id}",
+            "request_promotion": f"/api/agent/services/{service_id}/request-promotion"
+        }
+    }
+
+@agent_services_router.put("/{service_id}")
+async def agent_update_service(
+    service_id: str,
+    update_data: AgentServiceUpdate,
+    request: Request
+):
+    """
+    Update an agent-registered service.
+    
+    Restrictions:
+    - Cannot disable sandbox mode
+    - Cannot enable production payments
+    - Cannot exceed max sandbox limits
+    """
+    api_key = await require_agent_api_key(request)
+    agent_id = api_key["agent_id"]
+    
+    # Check rate limits
+    allowed, rate_info = await check_agent_service_rate_limit(agent_id, "update")
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail={
+                "error": "Rate limit exceeded",
+                "rate_info": rate_info
+            }
+        )
+    
+    # Verify ownership
+    service = await db.services.find_one(
+        {"service_id": service_id, "registering_agent_id": agent_id, "registered_by_agent": True},
+        {"_id": 0}
+    )
+    
+    if not service:
+        raise HTTPException(
+            status_code=404,
+            detail="Service not found or not owned by this agent"
+        )
+    
+    # Build update document
+    update_doc = {"updated_at": datetime.now(timezone.utc).isoformat()}
+    
+    if update_data.name is not None:
+        update_doc["name"] = update_data.name
+    if update_data.description is not None:
+        update_doc["description"] = update_data.description
+    if update_data.endpoint_url is not None:
+        update_doc["endpoint_url"] = update_data.endpoint_url
+    if update_data.input_schema is not None:
+        update_doc["input_schema"] = update_data.input_schema
+    if update_data.output_schema is not None:
+        update_doc["output_schema"] = update_data.output_schema
+    if update_data.category is not None:
+        update_doc["category"] = update_data.category
+    if update_data.tags is not None:
+        update_doc["tags"] = update_data.tags
+    
+    # Sandbox limits (enforce max)
+    if update_data.sandbox_call_limit is not None:
+        update_doc["sandbox_call_limit"] = min(
+            update_data.sandbox_call_limit, 
+            AGENT_SERVICE_MAX_SANDBOX_LIMIT
+        )
+    if update_data.sandbox_rate_limit is not None:
+        update_doc["sandbox_rate_limit"] = min(update_data.sandbox_rate_limit, 10)
+    if update_data.sandbox_endpoints is not None:
+        update_doc["sandbox_endpoints"] = update_data.sandbox_endpoints
+    
+    # Protocol flags
+    if update_data.mcp_compatible is not None:
+        update_doc["mcp_compatible"] = update_data.mcp_compatible
+    if update_data.mcp_server_name is not None:
+        update_doc["mcp_server_name"] = update_data.mcp_server_name
+    if update_data.acp_enabled is not None:
+        update_doc["acp_enabled"] = update_data.acp_enabled
+    if update_data.acp_endpoint is not None:
+        update_doc["acp_endpoint"] = update_data.acp_endpoint
+    if update_data.acp_capabilities is not None:
+        update_doc["acp_capabilities"] = update_data.acp_capabilities
+    if update_data.a2a_enabled is not None:
+        update_doc["a2a_enabled"] = update_data.a2a_enabled
+    if update_data.a2a_endpoint is not None:
+        update_doc["a2a_endpoint"] = update_data.a2a_endpoint
+    if update_data.aitp_enabled is not None:
+        update_doc["aitp_enabled"] = update_data.aitp_enabled
+    if update_data.agents_json_enabled is not None:
+        update_doc["agents_json_enabled"] = update_data.agents_json_enabled
+    if update_data.agents_json_custom is not None:
+        update_doc["agents_json_custom"] = update_data.agents_json_custom
+    if update_data.documentation_url is not None:
+        update_doc["documentation_url"] = update_data.documentation_url
+    
+    # Status (limited)
+    if update_data.is_active is not None:
+        update_doc["status"] = "active" if update_data.is_active else "inactive"
+    
+    # Apply update
+    await db.services.update_one(
+        {"service_id": service_id},
+        {"$set": update_doc}
+    )
+    
+    logger.info(f"Agent {agent_id} updated service {service_id}")
+    
+    return {
+        "success": True,
+        "service_id": service_id,
+        "updated_fields": list(update_doc.keys()),
+        "rate_info": rate_info
+    }
+
+@agent_services_router.post("/{service_id}/request-promotion")
+async def agent_request_promotion(
+    service_id: str,
+    promotion_request: AgentServicePromotionRequest,
+    request: Request
+):
+    """
+    Request promotion of an agent-registered service to production.
+    
+    This creates a pending review request that must be approved by a human admin.
+    """
+    api_key = await require_agent_api_key(request)
+    agent_id = api_key["agent_id"]
+    
+    # Verify ownership
+    service = await db.services.find_one(
+        {"service_id": service_id, "registering_agent_id": agent_id, "registered_by_agent": True},
+        {"_id": 0}
+    )
+    
+    if not service:
+        raise HTTPException(
+            status_code=404,
+            detail="Service not found or not owned by this agent"
+        )
+    
+    # Check current status
+    if service.get("promotion_status") == "pending_review":
+        raise HTTPException(
+            status_code=400,
+            detail="Promotion request already pending review"
+        )
+    
+    if service.get("promotion_status") == "approved":
+        raise HTTPException(
+            status_code=400,
+            detail="Service has already been approved for production"
+        )
+    
+    now = datetime.now(timezone.utc).isoformat()
+    
+    # Create promotion request
+    promotion_record = {
+        "request_id": f"promo_{uuid.uuid4().hex[:12]}",
+        "service_id": service_id,
+        "service_name": service["name"],
+        "agent_id": agent_id,
+        "reason": promotion_request.reason,
+        "contact_email": promotion_request.contact_email,
+        "additional_info": promotion_request.additional_info,
+        "status": "pending_review",
+        "requested_at": now,
+        "reviewed_at": None,
+        "reviewer_id": None,
+        "review_notes": None
+    }
+    
+    await db.service_promotion_requests.insert_one(promotion_record)
+    
+    # Update service status
+    await db.services.update_one(
+        {"service_id": service_id},
+        {
+            "$set": {
+                "promotion_status": "pending_review",
+                "promotion_requested_at": now,
+                "promotion_contact_email": promotion_request.contact_email
+            }
+        }
+    )
+    
+    logger.info(f"Agent {agent_id} requested promotion for service {service_id}")
+    
+    return {
+        "success": True,
+        "request_id": promotion_record["request_id"],
+        "service_id": service_id,
+        "status": "pending_review",
+        "message": "Promotion request submitted. A human reviewer will evaluate your service.",
+        "submitted_at": now
+    }
+
+@agent_services_router.delete("/{service_id}")
+async def agent_delete_service(service_id: str, request: Request):
+    """Delete an agent-registered service"""
+    api_key = await require_agent_api_key(request)
+    agent_id = api_key["agent_id"]
+    
+    # Verify ownership
+    service = await db.services.find_one(
+        {"service_id": service_id, "registering_agent_id": agent_id, "registered_by_agent": True},
+        {"_id": 0}
+    )
+    
+    if not service:
+        raise HTTPException(
+            status_code=404,
+            detail="Service not found or not owned by this agent"
+        )
+    
+    # Delete service
+    await db.services.delete_one({"service_id": service_id})
+    
+    # Also delete any related records
+    await db.sandbox_usage.delete_many({"service_id": service_id})
+    await db.service_promotion_requests.delete_many({"service_id": service_id})
+    
+    logger.info(f"Agent {agent_id} deleted service {service_id}")
+    
+    return {
+        "success": True,
+        "service_id": service_id,
+        "message": "Service deleted successfully"
+    }
+
+# Admin endpoint to review promotion requests
+@admin_router.get("/promotion-requests")
+async def list_promotion_requests(
+    request: Request,
+    status: Optional[str] = None,
+    limit: int = 50
+):
+    """List pending service promotion requests (admin only)"""
+    user = await require_auth(request)
+    user_data = await db.users.find_one({"user_id": user.user_id}, {"_id": 0})
+    if not user_data or user_data.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    query = {}
+    if status:
+        query["status"] = status
+    
+    requests = await db.service_promotion_requests.find(
+        query,
+        {"_id": 0}
+    ).sort("requested_at", -1).limit(limit).to_list(limit)
+    
+    return {
+        "requests": requests,
+        "total": len(requests),
+        "filter": {"status": status}
+    }
+
+@admin_router.post("/promotion-requests/{request_id}/review")
+async def review_promotion_request(
+    request_id: str,
+    request: Request
+):
+    """Review and approve/reject a service promotion request (admin only)"""
+    user = await require_auth(request)
+    user_data = await db.users.find_one({"user_id": user.user_id}, {"_id": 0})
+    if not user_data or user_data.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    body = await request.json()
+    decision = body.get("decision")  # "approve" or "reject"
+    notes = body.get("notes", "")
+    
+    if decision not in ["approve", "reject"]:
+        raise HTTPException(status_code=400, detail="Decision must be 'approve' or 'reject'")
+    
+    # Get promotion request
+    promo_request = await db.service_promotion_requests.find_one(
+        {"request_id": request_id},
+        {"_id": 0}
+    )
+    
+    if not promo_request:
+        raise HTTPException(status_code=404, detail="Promotion request not found")
+    
+    now = datetime.now(timezone.utc).isoformat()
+    new_status = "approved" if decision == "approve" else "rejected"
+    
+    # Update promotion request
+    await db.service_promotion_requests.update_one(
+        {"request_id": request_id},
+        {
+            "$set": {
+                "status": new_status,
+                "reviewed_at": now,
+                "reviewer_id": user.user_id,
+                "review_notes": notes
+            }
+        }
+    )
+    
+    # Update service
+    service_update = {
+        "promotion_status": new_status,
+        "promotion_reviewed_at": now,
+        "promotion_reviewer_id": user.user_id,
+        "promotion_notes": notes
+    }
+    
+    if decision == "approve":
+        # Remove sandbox-only restriction
+        service_update["sandbox_only"] = False
+        service_update["requires_human_approval"] = False
+    
+    await db.services.update_one(
+        {"service_id": promo_request["service_id"]},
+        {"$set": service_update}
+    )
+    
+    logger.info(f"Admin {user.user_id} {decision}d promotion for service {promo_request['service_id']}")
+    
+    return {
+        "success": True,
+        "request_id": request_id,
+        "service_id": promo_request["service_id"],
+        "decision": decision,
+        "new_status": new_status,
+        "reviewed_at": now
+    }
+
 # ============ ADMIN ROUTES ============
 
 @admin_router.get("/agent-behavior-logs")

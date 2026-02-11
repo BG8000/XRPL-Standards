@@ -1301,10 +1301,16 @@ export default function RegisterService() {
                     {formData.anp_enabled && (
                       <span className="px-2 py-1 rounded-full text-xs bg-orange-500/20 text-orange-400 border border-orange-500/30">ANP</span>
                     )}
+                    {formData.aitp_enabled && (
+                      <span className="px-2 py-1 rounded-full text-xs bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">AITP</span>
+                    )}
+                    {formData.agents_json_enabled && (
+                      <span className="px-2 py-1 rounded-full text-xs bg-amber-500/20 text-amber-400 border border-amber-500/30">agents.json</span>
+                    )}
                     {formData.agui_enabled && (
                       <span className="px-2 py-1 rounded-full text-xs bg-green-500/20 text-green-400 border border-green-500/30">AG-UI</span>
                     )}
-                    {!formData.mcp_compatible && !formData.sandbox_enabled && !formData.acp_enabled && !formData.a2a_enabled && !formData.anp_enabled && !formData.agui_enabled && (
+                    {!formData.mcp_compatible && !formData.sandbox_enabled && !formData.acp_enabled && !formData.a2a_enabled && !formData.anp_enabled && !formData.aitp_enabled && !formData.agents_json_enabled && !formData.agui_enabled && (
                       <span className="text-xs text-muted-foreground">No protocols enabled</span>
                     )}
                   </div>

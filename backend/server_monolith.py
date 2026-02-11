@@ -513,6 +513,71 @@ class AgentBalance(BaseModel):
     balance: float = 100.0  # Start with 100 credits for demo
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
+# Agent Service Registration Models
+class AgentServiceCreate(BaseModel):
+    """Model for agent-registered services (sandbox-only)"""
+    name: str
+    description: str
+    endpoint_url: str
+    input_schema: Dict[str, Any] = {}
+    output_schema: Dict[str, Any] = {}
+    category: str = "general"
+    tags: List[str] = []
+    # Sandbox Configuration (enforced for agent services)
+    sandbox_call_limit: int = 25  # Default, max 100
+    sandbox_rate_limit: int = 5
+    sandbox_endpoints: List[str] = []
+    # Protocol flags
+    mcp_compatible: bool = False
+    mcp_server_name: Optional[str] = None
+    x402_compatible: bool = False
+    acp_enabled: bool = False
+    acp_endpoint: Optional[str] = None
+    acp_capabilities: List[str] = []
+    a2a_enabled: bool = False
+    a2a_endpoint: Optional[str] = None
+    a2a_callable_by: List[str] = ["any"]
+    aitp_enabled: bool = False
+    # agents.json configuration
+    agents_json_enabled: bool = False
+    agents_json_custom: Optional[Dict[str, Any]] = None
+    # Additional metadata
+    documentation_url: Optional[str] = None
+    contact_email: Optional[str] = None
+
+class AgentServiceUpdate(BaseModel):
+    """Model for updating agent-registered services"""
+    name: Optional[str] = None
+    description: Optional[str] = None
+    endpoint_url: Optional[str] = None
+    input_schema: Optional[Dict[str, Any]] = None
+    output_schema: Optional[Dict[str, Any]] = None
+    category: Optional[str] = None
+    tags: Optional[List[str]] = None
+    sandbox_call_limit: Optional[int] = None
+    sandbox_rate_limit: Optional[int] = None
+    sandbox_endpoints: Optional[List[str]] = None
+    # Protocol flags
+    mcp_compatible: Optional[bool] = None
+    mcp_server_name: Optional[str] = None
+    acp_enabled: Optional[bool] = None
+    acp_endpoint: Optional[str] = None
+    acp_capabilities: Optional[List[str]] = None
+    a2a_enabled: Optional[bool] = None
+    a2a_endpoint: Optional[str] = None
+    aitp_enabled: Optional[bool] = None
+    agents_json_enabled: Optional[bool] = None
+    agents_json_custom: Optional[Dict[str, Any]] = None
+    documentation_url: Optional[str] = None
+    is_active: Optional[bool] = None  # Agent can deactivate but not fully activate for production
+
+class AgentServicePromotionRequest(BaseModel):
+    """Request to promote agent service to production (requires human approval)"""
+    service_id: str
+    reason: str
+    contact_email: str
+    additional_info: Optional[str] = None
+
 # AI Assistant Models
 class AIParseRequest(BaseModel):
     description: str

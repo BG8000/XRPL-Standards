@@ -382,8 +382,8 @@ export default function X402EcosystemPage() {
                 </SelectTrigger>
                 <SelectContent className="glass border-white/10">
                   <SelectItem value="all">All Networks</SelectItem>
-                  {networks && Object.entries(networks.networks).map(([key, net]) => (
-                    <SelectItem key={key} value={key}>{net.name}</SelectItem>
+                  {networks?.networks?.map((net) => (
+                    <SelectItem key={net.id} value={net.id}>{net.name}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

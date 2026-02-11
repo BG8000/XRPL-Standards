@@ -6876,6 +6876,450 @@ async def list_agui_services():
         "total": len(services)
     }
 
+# ============ TRENDING & DISCOVERY ENDPOINTS ============
+
+async def calculate_trending_score(service: dict, hours: int = 168) -> dict:
+    """
+    Calculate trending score using weighted metrics with time decay.
+    
+    Weights:
+    - requests: 1.0
+    - a2a_calls: 2.0 (agent-to-agent interactions are high value)
+    - acp_messages: 1.5 (protocol engagement)
+    - sandbox_conversions: 3.0 (highest signal - free to paid conversion)
+    - anp_discoveries: 0.5 (network visibility)
+    
+    Time decay: Recent activity weighted more heavily
+    """
+    service_id = service.get("service_id")
+    now = datetime.now(timezone.utc)
+    cutoff = now - timedelta(hours=hours)
+    cutoff_str = cutoff.isoformat()
+    
+    # Get recent transactions (API requests)
+    recent_transactions = await db.transactions.count_documents({
+        "service_id": service_id,
+        "created_at": {"$gte": cutoff_str}
+    })
+    
+    # Get recent A2A calls
+    recent_a2a = await db.a2a_logs.count_documents({
+        "target_service_id": service_id,
+        "timestamp": {"$gte": cutoff_str}
+    })
+    
+    # Get recent ACP messages
+    recent_acp = await db.acp_logs.count_documents({
+        "service_id": service_id,
+        "timestamp": {"$gte": cutoff_str}
+    })
+    
+    # Calculate sandbox conversions (agents who used sandbox then paid)
+    sandbox_users = await db.sandbox_usage.find(
+        {"service_id": service_id},
+        {"_id": 0, "agent_id": 1}
+    ).to_list(1000)
+    sandbox_agent_ids = [u.get("agent_id") for u in sandbox_users]
+    
+    # Count how many sandbox users later made paid transactions
+    conversions = 0
+    if sandbox_agent_ids:
+        conversions = await db.transactions.count_documents({
+            "service_id": service_id,
+            "agent_id": {"$in": sandbox_agent_ids},
+            "created_at": {"$gte": cutoff_str}
+        })
+    
+    # Get ANP discovery count (from broadcasts/events)
+    anp_discoveries = service.get("anp_discovery_count", 0)
+    
+    # Apply weights
+    raw_score = (
+        recent_transactions * TRENDING_WEIGHTS["requests"] +
+        recent_a2a * TRENDING_WEIGHTS["a2a_calls"] +
+        recent_acp * TRENDING_WEIGHTS["acp_messages"] +
+        conversions * TRENDING_WEIGHTS["sandbox_conversions"] +
+        anp_discoveries * TRENDING_WEIGHTS["anp_discoveries"]
+    )
+    
+    # Apply time decay factor (services with recent activity score higher)
+    last_activity = service.get("last_activity_at")
+    decay_factor = 1.0
+    if last_activity:
+        try:
+            last_dt = datetime.fromisoformat(last_activity.replace("Z", "+00:00"))
+            hours_since = (now - last_dt).total_seconds() / 3600
+            # Exponential decay: half-life of 24 hours
+            decay_factor = 0.5 ** (hours_since / 24) if hours_since > 0 else 1.0
+        except:
+            pass
+    
+    trending_score = raw_score * decay_factor
+    
+    return {
+        "trending_score": round(trending_score, 2),
+        "raw_score": round(raw_score, 2),
+        "decay_factor": round(decay_factor, 4),
+        "metrics": {
+            "recent_requests": recent_transactions,
+            "a2a_calls": recent_a2a,
+            "acp_messages": recent_acp,
+            "sandbox_conversions": conversions,
+            "anp_discoveries": anp_discoveries
+        },
+        "period_hours": hours
+    }
+
+async def update_service_trending_score(service_id: str) -> dict:
+    """Update and store trending score for a service"""
+    service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    if not service:
+        return None
+    
+    score_data = await calculate_trending_score(service)
+    
+    # Update service with new scores
+    await db.services.update_one(
+        {"service_id": service_id},
+        {"$set": {
+            "trending_score": score_data["trending_score"],
+            "trending_updated_at": datetime.now(timezone.utc).isoformat(),
+            "trending_metrics": score_data["metrics"]
+        }}
+    )
+    
+    return score_data
+
+@trending_router.get("/services")
+async def get_trending_services(
+    limit: int = 20, 
+    category: Optional[str] = None,
+    period_hours: int = 168
+):
+    """
+    Get trending services ranked by weighted activity metrics.
+    
+    This endpoint surfaces services with high:
+    - API request volume
+    - Agent-to-agent interactions
+    - Protocol engagement (ACP)
+    - Sandbox-to-paid conversions
+    - Network discovery activity
+    """
+    # Build query
+    query = {"status": "active"}
+    if category and category != "all":
+        query["category"] = category
+    
+    # Fetch all active services
+    services = await db.services.find(query, {"_id": 0}).to_list(500)
+    
+    # Calculate trending scores for all services
+    scored_services = []
+    for service in services:
+        score_data = await calculate_trending_score(service, period_hours)
+        scored_services.append({
+            "service_id": service["service_id"],
+            "name": service["name"],
+            "description": service.get("description", "")[:150],
+            "provider_name": service.get("provider_name"),
+            "category": service.get("category"),
+            "price_per_request": service.get("price_per_request", 0),
+            "tags": service.get("tags", []),
+            # Capabilities
+            "sandbox_enabled": service.get("sandbox_enabled", False),
+            "sandbox_call_limit": service.get("sandbox_call_limit", 0),
+            "acp_enabled": service.get("acp_enabled", False),
+            "a2a_enabled": service.get("a2a_enabled", False),
+            "anp_enabled": service.get("anp_enabled", False),
+            "aitp_enabled": service.get("aitp_enabled", False),
+            "mcp_compatible": service.get("mcp_compatible", False),
+            # Trending data
+            "trending_score": score_data["trending_score"],
+            "trending_metrics": score_data["metrics"],
+            "total_requests": service.get("total_requests", 0),
+            "total_revenue": service.get("total_revenue", 0)
+        })
+    
+    # Sort by trending score
+    scored_services.sort(key=lambda x: x["trending_score"], reverse=True)
+    
+    # Assign ranks
+    for i, svc in enumerate(scored_services[:limit]):
+        svc["trending_rank"] = i + 1
+    
+    return {
+        "trending": scored_services[:limit],
+        "total_services": len(services),
+        "period_hours": period_hours,
+        "weights": TRENDING_WEIGHTS,
+        "generated_at": datetime.now(timezone.utc).isoformat()
+    }
+
+@trending_router.get("/service/{service_id}")
+async def get_service_trending_details(service_id: str):
+    """Get detailed trending analytics for a specific service"""
+    service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    
+    # Calculate scores for multiple time periods
+    scores_24h = await calculate_trending_score(service, 24)
+    scores_7d = await calculate_trending_score(service, 168)
+    scores_30d = await calculate_trending_score(service, 720)
+    
+    # Get historical trend (last 7 days, daily)
+    daily_trend = []
+    for days_ago in range(7):
+        day_start = datetime.now(timezone.utc) - timedelta(days=days_ago + 1)
+        day_end = datetime.now(timezone.utc) - timedelta(days=days_ago)
+        
+        day_requests = await db.transactions.count_documents({
+            "service_id": service_id,
+            "created_at": {"$gte": day_start.isoformat(), "$lt": day_end.isoformat()}
+        })
+        
+        daily_trend.append({
+            "date": day_start.strftime("%Y-%m-%d"),
+            "requests": day_requests
+        })
+    
+    daily_trend.reverse()  # Oldest first
+    
+    return {
+        "service_id": service_id,
+        "name": service.get("name"),
+        "scores": {
+            "24h": scores_24h,
+            "7d": scores_7d,
+            "30d": scores_30d
+        },
+        "daily_trend": daily_trend,
+        "current_rank": None,  # Would need to calculate across all services
+        "capabilities": {
+            "sandbox_enabled": service.get("sandbox_enabled", False),
+            "acp_enabled": service.get("acp_enabled", False),
+            "a2a_enabled": service.get("a2a_enabled", False),
+            "anp_enabled": service.get("anp_enabled", False),
+            "aitp_enabled": service.get("aitp_enabled", False)
+        }
+    }
+
+@trending_router.get("/categories")
+async def get_trending_by_category():
+    """Get top trending service in each category"""
+    categories = ["general", "ai", "data", "utility", "finance", "communication", "search"]
+    
+    result = {}
+    for category in categories:
+        services = await db.services.find(
+            {"status": "active", "category": category},
+            {"_id": 0}
+        ).to_list(100)
+        
+        if services:
+            # Calculate scores and find top
+            top_score = 0
+            top_service = None
+            for service in services:
+                score_data = await calculate_trending_score(service, 168)
+                if score_data["trending_score"] > top_score:
+                    top_score = score_data["trending_score"]
+                    top_service = {
+                        "service_id": service["service_id"],
+                        "name": service["name"],
+                        "provider_name": service.get("provider_name"),
+                        "trending_score": score_data["trending_score"],
+                        "sandbox_enabled": service.get("sandbox_enabled", False)
+                    }
+            
+            result[category] = top_service
+        else:
+            result[category] = None
+    
+    return {
+        "categories": result,
+        "generated_at": datetime.now(timezone.utc).isoformat()
+    }
+
+@trending_router.get("/rising")
+async def get_rising_services(limit: int = 10):
+    """
+    Get services with fastest growth in activity.
+    Compares last 24h to previous 24h.
+    """
+    services = await db.services.find({"status": "active"}, {"_id": 0}).to_list(500)
+    
+    now = datetime.now(timezone.utc)
+    last_24h_start = now - timedelta(hours=24)
+    prev_24h_start = now - timedelta(hours=48)
+    
+    rising = []
+    for service in services:
+        service_id = service["service_id"]
+        
+        # Last 24h requests
+        current_requests = await db.transactions.count_documents({
+            "service_id": service_id,
+            "created_at": {"$gte": last_24h_start.isoformat()}
+        })
+        
+        # Previous 24h requests
+        prev_requests = await db.transactions.count_documents({
+            "service_id": service_id,
+            "created_at": {"$gte": prev_24h_start.isoformat(), "$lt": last_24h_start.isoformat()}
+        })
+        
+        # Calculate growth rate
+        if prev_requests > 0:
+            growth_rate = ((current_requests - prev_requests) / prev_requests) * 100
+        elif current_requests > 0:
+            growth_rate = 100  # New activity
+        else:
+            growth_rate = 0
+        
+        if growth_rate > 0 or current_requests > 0:
+            rising.append({
+                "service_id": service_id,
+                "name": service["name"],
+                "provider_name": service.get("provider_name"),
+                "category": service.get("category"),
+                "current_24h_requests": current_requests,
+                "previous_24h_requests": prev_requests,
+                "growth_rate_percent": round(growth_rate, 1),
+                "sandbox_enabled": service.get("sandbox_enabled", False),
+                "price_per_request": service.get("price_per_request", 0)
+            })
+    
+    # Sort by growth rate
+    rising.sort(key=lambda x: x["growth_rate_percent"], reverse=True)
+    
+    return {
+        "rising": rising[:limit],
+        "total_analyzed": len(services),
+        "period": "24h_vs_previous_24h",
+        "generated_at": datetime.now(timezone.utc).isoformat()
+    }
+
+@trending_router.get("/hot-sandbox")
+async def get_hot_sandbox_services(limit: int = 10):
+    """
+    Get services with highest sandbox activity and conversion rates.
+    Great for discovering services to try.
+    """
+    services = await db.services.find(
+        {"status": "active", "sandbox_enabled": True},
+        {"_id": 0}
+    ).to_list(500)
+    
+    hot_sandbox = []
+    for service in services:
+        service_id = service["service_id"]
+        
+        # Get sandbox usage stats
+        sandbox_users = await db.sandbox_usage.count_documents({"service_id": service_id})
+        total_sandbox_calls = service.get("sandbox_total_uses", 0)
+        
+        # Count conversions
+        sandbox_user_records = await db.sandbox_usage.find(
+            {"service_id": service_id},
+            {"_id": 0, "agent_id": 1}
+        ).to_list(1000)
+        sandbox_agent_ids = [u.get("agent_id") for u in sandbox_user_records]
+        
+        conversions = 0
+        if sandbox_agent_ids:
+            conversions = await db.transactions.count_documents({
+                "service_id": service_id,
+                "agent_id": {"$in": sandbox_agent_ids}
+            })
+        
+        conversion_rate = (conversions / sandbox_users * 100) if sandbox_users > 0 else 0
+        
+        # Score = sandbox_users * (1 + conversion_rate/100)
+        hot_score = sandbox_users * (1 + conversion_rate / 100)
+        
+        hot_sandbox.append({
+            "service_id": service_id,
+            "name": service["name"],
+            "provider_name": service.get("provider_name"),
+            "category": service.get("category"),
+            "sandbox_call_limit": service.get("sandbox_call_limit", 10),
+            "sandbox_users": sandbox_users,
+            "total_sandbox_calls": total_sandbox_calls,
+            "conversions": conversions,
+            "conversion_rate_percent": round(conversion_rate, 1),
+            "hot_score": round(hot_score, 2),
+            "price_per_request": service.get("price_per_request", 0)
+        })
+    
+    # Sort by hot score
+    hot_sandbox.sort(key=lambda x: x["hot_score"], reverse=True)
+    
+    return {
+        "hot_sandbox": hot_sandbox[:limit],
+        "total_sandbox_services": len(services),
+        "description": "Services ranked by sandbox popularity and conversion rate",
+        "generated_at": datetime.now(timezone.utc).isoformat()
+    }
+
+@trending_router.post("/refresh")
+async def refresh_trending_scores(request: Request):
+    """Admin endpoint to refresh all trending scores (batch update)"""
+    user = await require_auth(request)
+    
+    # Check admin role
+    user_data = await db.users.find_one({"user_id": user.user_id}, {"_id": 0})
+    if not user_data or user_data.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    
+    services = await db.services.find({"status": "active"}, {"_id": 0, "service_id": 1}).to_list(1000)
+    
+    updated = 0
+    for service in services:
+        await update_service_trending_score(service["service_id"])
+        updated += 1
+    
+    return {
+        "success": True,
+        "updated_count": updated,
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+
+# Track sandbox conversions in MCP execute
+async def track_sandbox_conversion(agent_id: str, service_id: str):
+    """Check if this is a sandbox-to-paid conversion and track it"""
+    # Check if agent used sandbox for this service
+    sandbox_usage = await db.sandbox_usage.find_one({
+        "service_id": service_id,
+        "agent_id": agent_id
+    })
+    
+    if sandbox_usage:
+        # Check if this is first paid transaction
+        existing_transactions = await db.transactions.count_documents({
+            "service_id": service_id,
+            "agent_id": agent_id
+        })
+        
+        if existing_transactions == 0:
+            # This is a conversion!
+            await db.services.update_one(
+                {"service_id": service_id},
+                {"$inc": {"sandbox_conversion_count": 1}}
+            )
+            
+            # Log the conversion event
+            await db.sandbox_conversions.insert_one({
+                "conversion_id": f"conv_{uuid.uuid4().hex[:12]}",
+                "service_id": service_id,
+                "agent_id": agent_id,
+                "sandbox_calls_before": sandbox_usage.get("calls_used", 0),
+                "converted_at": datetime.now(timezone.utc).isoformat()
+            })
+            
+            logger.info(f"Sandbox conversion tracked: agent {agent_id} -> service {service_id}")
+
 # Include routers
 api_router.include_router(auth_router)
 api_router.include_router(services_router)

@@ -627,6 +627,109 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - Frontend: 100% (All UI components verified)
 - Test Report: /app/test_reports/iteration_25.json
 
+## What's Been Implemented (Feb 11, 2026) - VERIFIED ✅
+
+### Complete Backend Modular Refactoring
+**Migration:** Monolithic `server_monolith.py` (~8700 lines) → Modular architecture
+
+**New Structure:**
+```
+/app/backend/
+├── server.py                    # Slim entry point (~200 lines)
+├── routes/                      # 22 route files
+│   ├── auth.py, services.py, mcp.py, agent.py
+│   ├── admin.py, ai.py, webhooks.py, apikeys.py
+│   ├── tiers.py, analytics.py, alerts.py, sandbox.py
+│   ├── x402.py, integrations.py, mcp_registry.py
+│   ├── agent_services.py, trending.py
+│   ├── search.py, metrics.py, registry.py      # NEW Phase 1
+│   ├── agent_keys.py, webhook_subscriptions.py # NEW Phase 2-3
+│   ├── rate_limiting.py, realtime_feeds.py     # NEW Phase 4-5
+│   └── protocols/                              # Protocol routes
+│       ├── acp.py, a2a.py, anp.py, agui.py
+│       ├── aitp.py, agents_json.py
+├── services/                    # Business logic
+│   ├── websocket.py, behavior.py, alerts.py
+├── utils/                       # Utilities
+│   ├── webhooks.py, rate_limiting.py, tiers.py
+└── models/                      # Pydantic models (existing)
+```
+
+### Programmatic Access APIs (Phases 1-5)
+
+#### Phase 1: Core Discovery & Search APIs
+- `GET /api/search` - Advanced service search with filters
+  - Protocol filter: `?protocol=mcp|acp|a2a|anp|aitp`
+  - Sandbox filter: `?sandbox=true|false`
+  - Production filter: `?production=true`
+  - Trending sort: `?trending=score|rising|hot`
+  - Category filter: `?category=<name>`
+  - Price range: `?min_price=0&max_price=10`
+- `GET /api/search/protocols` - List all 7+ supported protocols
+- `GET /api/search/categories` - Categories with service counts
+
+#### Phase 1: Registry-Level agents.json Export
+- `GET /api/registry/agents.json` - Aggregate registry export
+  - Query filters: protocol, sandbox_only, trending, category
+  - Returns: registry metadata, agents list, pagination
+- `GET /api/registry/stats` - Registry statistics
+- `GET /api/registry/services/{id}/health` - Service health check
+
+#### Phase 1: Metrics APIs
+- `GET /api/metrics/platform` - Platform-wide metrics
+  - Period support: `?period=1d|7d|30d`
+- `GET /api/metrics/services/{id}` - Service-specific metrics
+  - Requests, protocol usage, sandbox conversions
+- `GET /api/metrics/protocols/{name}` - Protocol-specific metrics
+
+#### Phase 2: Webhook Subscription System
+- `GET /api/webhook-subscriptions/events` - 10+ supported events
+  - `service.registered`, `service.updated`, `service.trending`
+  - `sandbox.limit_warning`, `sandbox.exhausted`
+  - `payment.received`, `agent.registered`
+  - `protocol.acp_message`, `protocol.a2a_call`, `protocol.anp_broadcast`
+- `POST /api/webhook-subscriptions` - Create subscription
+- `GET /api/webhook-subscriptions` - List subscriptions
+- `POST /api/webhook-subscriptions/{id}/test` - Test webhook
+- HMAC signature verification for security
+
+#### Phase 2: Real-Time WebSocket Feeds
+- `WS /ws/trending` - Trending services stream
+- `WS /ws/anp-feed` - ANP network announcements
+- `WS /ws/events` - All marketplace events
+
+#### Phase 3: Agent Authentication APIs
+- `GET /api/agent-keys/scopes` - Available scopes
+  - `discovery`, `registration`, `metrics`, `execute`, `sandbox`, `full`
+- `POST /api/agent-keys` - Create scoped API key
+- `GET /api/agent-keys/{id}/introspect` - Key details & usage
+- `POST /api/agent-keys/{id}/rotate` - Rotate key secret
+- `DELETE /api/agent-keys/{id}` - Revoke key
+
+#### Phase 3: OpenAPI Export
+- `GET /api/openapi.json` - Auto-generated OpenAPI spec
+
+#### Phase 5: Rate Limiting & Abuse Protection
+- `GET /api/rate-limits/config` - Limits by scope
+  - Sandbox: 30/min, 300/hr, 1000/day
+  - Discovery: 60/min, 1000/hr, 10000/day
+  - Execute: 100/min, 2000/hr, 20000/day
+  - Full: 200/min, 5000/hr, 50000/day
+- `GET /api/rate-limits/status` - Current usage
+- `GET /api/rate-limits/usage/{key_id}` - Key usage stats
+- Auto-block after 10 violations/hour
+
+### Testing Status
+- Backend: 100% (47 tests passed)
+- All existing endpoints verified working after refactoring
+- Test Report: /app/test_reports/iteration_27.json
+
+### Upcoming Tasks (P1)
+- [ ] Provider ANP readiness dashboard with actionable steps
+- [ ] Admin approval UI for agent-registered services
+- [ ] JavaScript/Python SDK implementation (Phase 4)
+- [ ] CLI tool for `aimarket` commands (Phase 4)
+
 ## Notes
 - Payment system is **MOCKED** for demonstration
 - x402 payment verification in AITP is **MOCKED**
@@ -635,3 +738,4 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - GPT-5.2 AI Enhancement uses **Emergent LLM Key** integration
 - Emergent LLM Key available for GPT-5.2 integration
 - All MongoDB queries exclude `_id` field
+- Backend fully migrated to modular architecture (Feb 11, 2026)

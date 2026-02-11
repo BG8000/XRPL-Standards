@@ -367,6 +367,7 @@ async def import_mcp_server(server_name: str, request: Request):
     await db.services.insert_one(service_doc)
     
     return {
+        "status": "imported",
         "success": True,
         "service_id": service_id,
         "name": service_doc["name"],

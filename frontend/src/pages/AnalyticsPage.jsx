@@ -27,7 +27,13 @@ import {
   RefreshCw,
   Globe,
   Bell,
-  Database
+  Database,
+  MessageSquare,
+  Radio,
+  UserCheck,
+  FlaskConical,
+  Network,
+  Zap
 } from "lucide-react";
 import {
   LineChart,
@@ -62,6 +68,7 @@ export default function AnalyticsPage() {
   const [requestsData, setRequestsData] = useState([]);
   const [topServices, setTopServices] = useState({ by_requests: [], by_revenue: [] });
   const [agentStats, setAgentStats] = useState({ top_agents: [], total_unique_agents: 0 });
+  const [protocolStats, setProtocolStats] = useState(null);
 
   useEffect(() => {
     fetchAllAnalytics();

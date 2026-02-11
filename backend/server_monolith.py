@@ -2856,7 +2856,7 @@ async def agent_register_service(
     # Log agent behavior
     await log_agent_behavior(
         agent_id=agent_id,
-        signal_type=AgentBehaviorSignal.GOOD_STANDING,
+        signal_type=AgentBehaviorSignal.REGISTRATION,
         service_id=service_id,
         service_name=service_data.name,
         details={

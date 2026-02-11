@@ -76,7 +76,7 @@ Return only valid JSON, no markdown or explanation."""
                 output_schema=parsed.get("output_schema", {}),
                 suggested_price=float(parsed.get("suggested_price", 1.0))
             )
-        except json.JSONDecodeError as e:
+        except json.JSONDecodeError:
             logger.error(f"Failed to parse AI response: {response}")
             return AIParseResponse(
                 enhanced_description=request.description,

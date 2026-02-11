@@ -94,8 +94,8 @@ async def get_registry_agents_json(
                 "agents_json": s.get("agents_json_enabled", False)
             },
             "endpoints": {
-                "mcp_execute": f"/api/mcp/execute",
-                "sandbox_execute": f"/api/sandbox/execute" if s.get("sandbox_enabled") else None,
+                "mcp_execute": "/api/mcp/execute",
+                "sandbox_execute": "/api/sandbox/execute" if s.get("sandbox_enabled") else None,
                 "aitp_execute": f"/api/aitp/execute/{s['service_id']}" if s.get("aitp_enabled") else None,
                 "agents_json": f"/api/agents-json/generate/{s['service_id']}" if s.get("agents_json_enabled") else None
             },

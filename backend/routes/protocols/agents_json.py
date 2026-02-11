@@ -66,8 +66,8 @@ async def generate_agents_json(service_id: str):
         "provider": service.get("provider_name"),
         "capabilities": service.get("tags", []) + [service.get("category", "general")],
         "endpoints": {
-            "mcp_execute": f"/api/mcp/execute",
-            "sandbox_execute": f"/api/sandbox/execute" if service.get("sandbox_enabled") else None,
+            "mcp_execute": "/api/mcp/execute",
+            "sandbox_execute": "/api/sandbox/execute" if service.get("sandbox_enabled") else None,
             "aitp_execute": f"/api/aitp/execute/{service_id}" if service.get("aitp_enabled") else None
         },
         "input_schema": service.get("input_schema", {}),

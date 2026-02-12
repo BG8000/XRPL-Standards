@@ -1033,3 +1033,75 @@ Transformed the AI Agent Marketplace from a protocol-ready platform into an acti
 5. BenchmarkAgent (NEW)
 6. OnboardingAgent (NEW)
 7. DocumentationAgent (NEW)
+
+
+## Phase D: Workflow Marketplace & Network Effects (Feb 12, 2026) ✅
+
+### Workflow Marketplace
+A viral marketplace where users can publish, discover, fork, and monetize workflow templates.
+
+**Features:**
+- **Publish Workflows**: Create multi-step workflow templates from service chains
+- **Fork/Remix**: Clone and modify existing workflows with attribution
+- **Creator Royalties**: 5% royalty on workflow usage paid to creators
+- **Ratings & Reviews**: Star ratings and usage metrics
+- **Categories**: ai, finance, data, automation, research, etc.
+- **Trending & Featured**: Discover popular workflows
+
+**API Endpoints:**
+| Endpoint | Description |
+|----------|-------------|
+| GET /api/workflow-marketplace/templates | List all workflows |
+| GET /api/workflow-marketplace/templates/{id} | Get workflow details |
+| POST /api/workflow-marketplace/templates | Publish new workflow |
+| POST /api/workflow-marketplace/templates/{id}/fork | Fork a workflow |
+| POST /api/workflow-marketplace/templates/{id}/execute | Execute workflow |
+| POST /api/workflow-marketplace/templates/{id}/rate | Rate workflow |
+| GET /api/workflow-marketplace/my-templates | Creator dashboard |
+| GET /api/workflow-marketplace/my-royalties | Royalty earnings |
+| GET /api/workflow-marketplace/trending | Trending workflows |
+| GET /api/workflow-marketplace/featured | Featured workflows |
+| GET /api/workflow-marketplace/categories | Category list |
+
+### Service Dependency Graph
+Tracks which services work well together for "Works well with" recommendations.
+
+**API Endpoints:**
+| Endpoint | Description |
+|----------|-------------|
+| GET /api/network/dependencies/{service_id} | Service dependencies |
+| GET /api/network/graph | Full dependency graph |
+| GET /api/network/related/{service_id} | Related services |
+
+### Referral System
+Viral discovery through referral chains with rewards.
+
+**API Endpoints:**
+| Endpoint | Description |
+|----------|-------------|
+| POST /api/network/referral/create | Create referral link |
+| GET /api/network/referral/{id} | Get referral info |
+| POST /api/network/referral/{id}/convert | Record conversion |
+| GET /api/network/my-referrals | User's referral stats |
+| GET /api/network/referral-chain/{user_id} | Referral chain |
+| GET /api/network/top-referrers | Referrer leaderboard |
+
+**Referral Rewards:**
+- Signup: 10 credits
+- Service use: 5 credits
+- Subscription: 50 credits
+
+### Files Created
+- `/app/backend/routes/workflow_marketplace.py`
+- `/app/backend/routes/network_effects.py`
+- `/app/frontend/src/pages/WorkflowMarketplacePage.jsx`
+
+### Seeded Data
+- 6 workflow templates with usage metrics
+- Categories: ai, finance, data, automation, research
+
+### Live Stats
+- 6 Workflows
+- 887 Total Uses
+- 182 Total Forks
+- 5% Creator Royalty

@@ -139,18 +139,36 @@ class BaseBlockchainService:
     """
     Service for interacting with Base Sepolia blockchain.
     Handles USDC transfers, balance checks, and transaction verification.
+    
+    Feature Flag:
+    - Set BLOCKCHAIN_ENABLED=true in .env to enable
+    - When disabled, all methods return appropriate disabled responses
     """
     
     def __init__(self):
         self.config = BASE_SEPOLIA_CONFIG
-        self.w3: Optional[Web3] = None
-        self.usdc_contract: Optional[Contract] = None
+        self.w3 = None
+        self.usdc_contract = None
         self.platform_wallet: Optional[str] = None
         self.platform_account = None
         self._initialized = False
+        self._enabled = BLOCKCHAIN_ENABLED
+    
+    @property
+    def is_enabled(self) -> bool:
+        """Check if blockchain features are enabled"""
+        return self._enabled
     
     def initialize(self) -> bool:
         """Initialize Web3 connection and contracts"""
+        if not self._enabled:
+            logger.info("Blockchain service disabled - skipping initialization")
+            return False
+        
+        if Web3 is None:
+            logger.error("web3 package not available")
+            return False
+        
         try:
             # Connect to Base Sepolia
             self.w3 = Web3(Web3.HTTPProvider(self.config["rpc_url"]))

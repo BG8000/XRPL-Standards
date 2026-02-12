@@ -18,7 +18,7 @@ async def get_analytics_by_service(request: Request):
     
     services = await db.services.find(
         {"provider_id": user.user_id},
-        {"_id": 0, "service_id": 1}
+        {"_id": 0, "service_id": 1, "name": 1}
     ).to_list(100)
     
     service_ids = [s["service_id"] for s in services]
@@ -56,14 +56,9 @@ async def get_analytics_by_service(request: Request):
             "unique_agent_count": 0
         })
         
-        service_doc = await db.services.find_one(
-            {"service_id": sid},
-            {"_id": 0, "name": 1}
-        )
-        
         analytics.append({
             "service_id": sid,
-            "name": service_doc.get("name", "Unknown") if service_doc else "Unknown",
+            "name": s.get("name", "Unknown"),
             "total_calls": data.get("total_calls", 0),
             "total_revenue": round(data.get("total_revenue", 0), 2),
             "unique_agents": data.get("unique_agent_count", 0)

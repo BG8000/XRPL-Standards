@@ -224,6 +224,9 @@ app.include_router(admin_approvals_router, prefix="/api")
 # Agent Economy router
 app.include_router(agent_economy_router, prefix="/api")
 
+# Leaderboard router
+app.include_router(leaderboard_router, prefix="/api")
+
 
 # Health check endpoint
 @app.get("/api/health")

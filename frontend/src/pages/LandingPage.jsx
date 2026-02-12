@@ -74,6 +74,14 @@ export default function LandingPage() {
             <Button 
               variant="ghost" 
               className="text-muted-foreground hover:text-foreground"
+              onClick={() => navigate('/agents')}
+              data-testid="nav-agents-btn"
+            >
+              For Agents
+            </Button>
+            <Button 
+              variant="ghost" 
+              className="text-muted-foreground hover:text-foreground"
               onClick={() => navigate('/registry')}
               data-testid="nav-registry-btn"
             >

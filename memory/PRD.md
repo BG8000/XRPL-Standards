@@ -810,6 +810,7 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - Emergent LLM Key available for GPT-5.2 integration
 - All MongoDB queries exclude `_id` field
 - Backend fully migrated to modular architecture (Feb 11, 2026)
+- **Blockchain/web3 is OPTIONAL** - disabled by default via `BLOCKCHAIN_ENABLED` flag (Feb 12, 2026)
 
 ## Bug Fixes (Dec 2025) - VERIFIED ✅
 

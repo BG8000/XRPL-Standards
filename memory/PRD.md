@@ -1455,11 +1455,72 @@ tools = toolkit.get_tools(category="ai", healthy_only=True)
 ```
 
 
+## What's Been Implemented (Feb 12, 2026) - Recommendation Engine & SDK Plugins ✅
+
+### AI-Powered Recommendation Engine
+Full recommendation engine with multiple strategies for intelligent service discovery.
+
+**Strategies:**
+1. **Intent-Based** - AI classifies natural language query (GPT-5.2/Claude/Gemini)
+2. **Similar Services** - Find services similar to a given service
+3. **Collaborative Filtering** - Based on what similar agents use
+4. **Trending** - Popular services by recent activity (24h/7d)
+5. **Personalized** - Based on agent's usage history
+6. **Combined** - All strategies in one response
+
+**API Endpoints:**
+| Endpoint | Description |
+|----------|-------------|
+| GET /api/recommendations/strategies | List all 6 strategies |
+| POST /api/recommendations/intent | AI-powered intent matching |
+| GET /api/recommendations/trending | Trending services |
+| GET /api/recommendations/similar/{service_id} | Similar services |
+| GET /api/recommendations/collaborative/{agent_id} | Collaborative filtering |
+| GET /api/recommendations/personalized/{agent_id} | Personalized recommendations |
+| GET /api/recommendations/all | Combined recommendations |
+
+**Files:**
+- `/app/backend/services/recommendation_engine.py` - RecommendationEngine class
+- `/app/backend/routes/recommendations.py` - API routes
+
+### SDK Framework Plugins v2.0
+
+**Semantic Kernel Plugin** (`/app/sdk/python/plugins/semantic_kernel_plugin.py`)
+- `NexusSemanticKernelPlugin` class with kernel_function decorators
+- Methods: search_services, get_service, get_trending, sandbox_execute, execute_service, smart_execute, get_balance, get_usage_stats, recommend_services, enhance_description
+- Automatic caching with TTL
+- Graceful fallback when semantic-kernel not installed
+
+**AutoGen Plugin** (`/app/sdk/python/plugins/autogen_plugin.py`)
+- `NexusAutoGenPlugin` class with sync/async methods
+- `create_nexus_tools()` - Creates AutoGen-compatible tool definitions
+- `create_tool_executor()` - Creates tool executor function
+- Tools: nexus_search_services, nexus_get_service, nexus_execute, nexus_get_trending, nexus_get_recommendations, nexus_get_balance
+- Retry logic with exponential backoff
+
+### SDK Publishing Configuration
+
+**Python SDK** (`pyproject.toml`):
+- Package: `nexus-aimarket-sdk` v2.0.0
+- Optional deps: semantic-kernel, autogen, crewai, autogpt, all
+- Entry point: autogpt.plugins.nexus
+
+**JavaScript SDK** (`package.json`):
+- Package: `@nexus/aimarket-sdk` v2.0.0
+- Exports: `.`, `./langchain`
+- Peer dep: langchain (optional)
+
+### Testing Status
+- **Backend:** 72 tests passed (37 recommendation + 35 SDK plugin tests)
+- **Test Report:** `/app/test_reports/iteration_36.json`
+
+
 ## Testing Status (Feb 2026)
-- **Backend:** 12 agents running + ANP Subscription Manager + Base Blockchain Service + AI Service
+- **Backend:** 12 agents running + ANP Subscription Manager + Base Blockchain Service + AI Service + Recommendation Engine
 - **Frontend:** New pages: /anp-events, /sdk, /services/wizard, /payments
 - **On-Chain**: Connected to Base Sepolia (Block ~37.5M)
 - **AI Providers**: All 3 providers REAL (not mocked)
+- **Recommendation Engine**: All 6 strategies working
 
 ### Live Metrics
 - Total Agents: 12
@@ -1470,6 +1531,7 @@ tools = toolkit.get_tools(category="ai", healthy_only=True)
 - Federated Services: 6
 - Peer Networks: 0 (ready for peering)
 - On-Chain Payments: 0 confirmed (testnet ready)
-- AI Requests: 2+ (GPT-5.2, Gemini tested)
+- AI Requests: 5+ (GPT-5.2, Gemini, Claude tested)
+- Recommendation Strategies: 6 (all working)
 
 

@@ -185,6 +185,9 @@ app.include_router(agents_json_router, prefix="/api")
 app.include_router(anp_readiness_router, prefix="/api")
 app.include_router(admin_approvals_router, prefix="/api")
 
+# Agent Economy router
+app.include_router(agent_economy_router, prefix="/api")
+
 
 # Health check endpoint
 @app.get("/api/health")

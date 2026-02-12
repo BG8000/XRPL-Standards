@@ -232,6 +232,7 @@ const AppRouter = () => {
           </ProtectedRoute>
         }
       />
+      <Route path="/sdk" element={<SDKDocumentationPage />} />
     </Routes>
   );
 };

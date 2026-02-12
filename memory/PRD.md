@@ -1105,3 +1105,168 @@ Viral discovery through referral chains with rewards.
 - 887 Total Uses
 - 182 Total Forks
 - 5% Creator Royalty
+
+
+## Phase B: Quality Agents (Feb 12, 2026) ✅
+
+### 3 New Quality-Focused Agents Implemented
+
+| Agent | Purpose | Schedule |
+|-------|---------|----------|
+| **QualityAuditAgent** | Tests service output accuracy and consistency, awards quality badges | Every 4 hours |
+| **TestSuiteAgent** | Runs regression tests, tracks test history, awards reliability badges | Every 2 hours |
+| **UsageAnalyticsAgent** | Analyzes usage trends, detects opportunities and anomalies | Every 6 hours |
+
+### QualityAuditAgent
+**Tests Performed:**
+1. Response Consistency - Multiple calls, check for consistent outputs
+2. Response Latency - Verify response time meets threshold
+3. Output Format Validation - Check for schemas and descriptions
+4. Error Handling - Verify error codes and retry config
+
+**Quality Badges:**
+- `verified` - Quality score ≥ 80%
+- `consistent` - Response consistency ≥ 90%
+- `fast` - Latency ≤ 500ms
+- `reliable` - ACP success rate ≥ 99%
+- `popular` - 100+ total requests
+
+### TestSuiteAgent
+**Test Cases:**
+1. Basic API Call - Endpoint or sandbox available
+2. Input Validation - Input schema defined
+3. Error Response Handling - Simulated pass
+4. Rate Limit Behavior - Rate limits configured
+5. Timeout Handling - Simulated pass
+
+**Reliability Badges:**
+- `gold` - Pass rate ≥ 95%, 10+ runs
+- `silver` - Pass rate ≥ 85%, 5+ runs
+- `bronze` - Pass rate ≥ 70%, 3+ runs
+
+### UsageAnalyticsAgent
+**Analytics Generated:**
+- Platform Trends - Daily transaction counts, growth rates
+- Category Trends - Per-category analysis
+- Opportunities - Underserved categories, growing categories, workflow gaps
+- Anomalies - Usage drops, spikes detection
+
+### Files Created
+- `/app/backend/agents/quality_audit_agent.py`
+- `/app/backend/agents/test_suite_agent.py`
+- `/app/backend/agents/usage_analytics_agent.py`
+- `/app/frontend/src/pages/QualityDashboardPage.jsx`
+
+
+## Phase E: Advanced Mechanics (Feb 12, 2026) ✅
+
+### Agent Reputation Portability System
+Reputation scores that transfer across all services an agent uses.
+
+**Score Components:**
+- 40% Success Rate (transaction success %)
+- 30% Activity Score (total calls, max 100)
+- 20% Workflow Score (workflow executions, max 100)
+- 10% Referral Score (referrals, max 100)
+
+**Reputation Tiers:**
+- `diamond` - Score ≥ 90
+- `gold` - Score ≥ 75
+- `silver` - Score ≥ 50
+- `bronze` - Score ≥ 25
+- `standard` - Score < 25
+
+**Tier Benefits:**
+| Tier | Discount | Priority | Rate Limits | Early Access | Support |
+|------|----------|----------|-------------|--------------|---------|
+| Diamond | 20% | Yes | 3.0x | Yes | Dedicated |
+| Gold | 15% | Yes | 2.0x | Yes | - |
+| Silver | 10% | - | 1.5x | - | - |
+| Bronze | 5% | - | 1.2x | - | - |
+| Standard | 0% | - | 1.0x | - | - |
+
+**API Endpoints:**
+| Endpoint | Description |
+|----------|-------------|
+| GET /api/advanced/reputation/agent/{id} | Get agent reputation and tier |
+| GET /api/advanced/reputation/leaderboard | Top agents by reputation |
+
+### Bounty System
+Providers post bounties for agent achievements with credit rewards.
+
+**Bounty Categories:**
+- `general` - General tasks
+- `integration` - API integrations
+- `documentation` - Docs improvements
+- `testing` - Test coverage
+- `performance` - Performance optimization
+
+**API Endpoints:**
+| Endpoint | Description |
+|----------|-------------|
+| GET /api/advanced/bounties | List bounties (filter by status) |
+| POST /api/advanced/bounties | Create new bounty (auth required) |
+| GET /api/advanced/bounties/{id} | Get bounty details |
+| POST /api/advanced/bounties/{id}/claim | Submit claim |
+| POST /api/advanced/bounties/{id}/claims/{claim_id}/approve | Approve claim |
+
+### Time-Limited Promotions (Happy Hour)
+Providers create time-limited discounts to boost usage during low-traffic periods.
+
+**Promotion Types:**
+- `happy_hour` - Short-duration discounts
+- `flash_sale` - Time-limited deals
+- `weekend_special` - Weekend promotions
+
+**API Endpoints:**
+| Endpoint | Description |
+|----------|-------------|
+| GET /api/advanced/promotions | List promotions |
+| POST /api/advanced/promotions | Create promotion (auth required) |
+| GET /api/advanced/promotions/{id} | Get promotion details |
+| POST /api/advanced/promotions/{id}/use | Apply promotion |
+| DELETE /api/advanced/promotions/{id} | Cancel promotion |
+| GET /api/advanced/promotions/service/{id} | Service promotions |
+| GET /api/advanced/happy-hour/suggestions | AI-suggested happy hours |
+
+### Files Created
+- `/app/backend/routes/advanced_mechanics.py`
+- `/app/frontend/src/pages/BountyHubPage.jsx`
+- `/app/frontend/src/pages/PromotionsPage.jsx`
+
+### Navigation Updates
+Tool Registry page now has 5 navigation buttons:
+1. Leaderboard - Service rankings
+2. Workflows - Workflow marketplace
+3. Bounties - Bounty hub (NEW)
+4. Promotions - Time-limited deals (NEW)
+5. Quality - Quality dashboard (NEW)
+
+
+## Total Marketplace Agents: 10
+
+| Agent | Type | Purpose |
+|-------|------|---------|
+| DiscoveryAgent | Core | Discover new services from external sources |
+| HealthCheckAgent | Core | Monitor service health via ACP |
+| WorkflowAgent | Core | Execute workflow templates |
+| RecommendationAgent | Phase A | Generate "works well with" suggestions |
+| BenchmarkAgent | Phase A | Performance benchmarking |
+| OnboardingAgent | Phase A | Auto-onboard new services |
+| DocumentationAgent | Phase A | Auto-generate SDK docs |
+| QualityAuditAgent | Phase B | Quality scoring and badges |
+| TestSuiteAgent | Phase B | Automated testing and reliability |
+| UsageAnalyticsAgent | Phase B | Usage trends and anomalies |
+
+
+## Testing Status (Phase B & E)
+- **Backend:** 100% - All 20 API tests passed
+- **Frontend:** 100% - All pages load correctly
+- **Test Report:** `/app/test_reports/iteration_31.json`
+
+### Live Metrics
+- Total Agents: 10
+- Phase B Agents Active: 3
+- Total Services: 81
+- Healthy Services: 36
+- Health Rate: 44.4%

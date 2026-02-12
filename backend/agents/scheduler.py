@@ -17,6 +17,10 @@ from database import db
 from .discovery_agent import DiscoveryAgent
 from .health_check_agent import HealthCheckAgent
 from .workflow_agent import WorkflowAgent
+from .recommendation_agent import RecommendationAgent
+from .benchmark_agent import BenchmarkAgent
+from .onboarding_agent import OnboardingAgent
+from .documentation_agent import DocumentationAgent
 
 logger = logging.getLogger(__name__)
 
@@ -30,15 +34,26 @@ class AgentScheduler:
     
     # Schedule configuration (in seconds)
     SCHEDULES = {
-        "discovery": 6 * 3600,      # Every 6 hours
-        "health_check": 1 * 3600,   # Every 1 hour
-        "workflow": 2 * 3600        # Every 2 hours
+        "discovery": 6 * 3600,        # Every 6 hours
+        "health_check": 1 * 3600,     # Every 1 hour
+        "workflow": 2 * 3600,         # Every 2 hours
+        "recommendation": 4 * 3600,   # Every 4 hours
+        "benchmark": 3 * 3600,        # Every 3 hours
+        "onboarding": 1 * 3600,       # Every 1 hour
+        "documentation": 2 * 3600     # Every 2 hours
     }
     
     def __init__(self):
+        # Core agents
         self.discovery_agent = DiscoveryAgent()
         self.health_check_agent = HealthCheckAgent()
         self.workflow_agent = WorkflowAgent()
+        
+        # Phase A agents
+        self.recommendation_agent = RecommendationAgent()
+        self.benchmark_agent = BenchmarkAgent()
+        self.onboarding_agent = OnboardingAgent()
+        self.documentation_agent = DocumentationAgent()
         
         self._running = False
         self._tasks: Dict[str, asyncio.Task] = {}
@@ -46,11 +61,18 @@ class AgentScheduler:
     
     async def initialize(self):
         """Initialize all agents"""
+        # Core agents
         await self.discovery_agent.initialize()
         await self.health_check_agent.initialize()
         await self.workflow_agent.initialize()
         
-        logger.info("All marketplace agents initialized")
+        # Phase A agents
+        await self.recommendation_agent.initialize()
+        await self.benchmark_agent.initialize()
+        await self.onboarding_agent.initialize()
+        await self.documentation_agent.initialize()
+        
+        logger.info("All marketplace agents initialized (7 agents)")
     
     async def start(self):
         """Start the scheduler with all background tasks"""
@@ -63,32 +85,32 @@ class AgentScheduler:
         # Initialize agents
         await self.initialize()
         
-        # Start scheduled tasks
+        # Start core agent tasks
         self._tasks["discovery"] = asyncio.create_task(
-            self._run_scheduled(
-                "discovery",
-                self.discovery_agent.run,
-                self.SCHEDULES["discovery"]
-            )
+            self._run_scheduled("discovery", self.discovery_agent.run, self.SCHEDULES["discovery"])
         )
-        
         self._tasks["health_check"] = asyncio.create_task(
-            self._run_scheduled(
-                "health_check", 
-                self.health_check_agent.run,
-                self.SCHEDULES["health_check"]
-            )
+            self._run_scheduled("health_check", self.health_check_agent.run, self.SCHEDULES["health_check"])
         )
-        
         self._tasks["workflow"] = asyncio.create_task(
-            self._run_scheduled(
-                "workflow",
-                self.workflow_agent.run,
-                self.SCHEDULES["workflow"]
-            )
+            self._run_scheduled("workflow", self.workflow_agent.run, self.SCHEDULES["workflow"])
         )
         
-        logger.info("Agent scheduler started with all background tasks")
+        # Start Phase A agent tasks
+        self._tasks["recommendation"] = asyncio.create_task(
+            self._run_scheduled("recommendation", self.recommendation_agent.run, self.SCHEDULES["recommendation"])
+        )
+        self._tasks["benchmark"] = asyncio.create_task(
+            self._run_scheduled("benchmark", self.benchmark_agent.run, self.SCHEDULES["benchmark"])
+        )
+        self._tasks["onboarding"] = asyncio.create_task(
+            self._run_scheduled("onboarding", self.onboarding_agent.run, self.SCHEDULES["onboarding"])
+        )
+        self._tasks["documentation"] = asyncio.create_task(
+            self._run_scheduled("documentation", self.documentation_agent.run, self.SCHEDULES["documentation"])
+        )
+        
+        logger.info("Agent scheduler started with 7 background tasks")
     
     async def stop(self):
         """Stop the scheduler and all tasks"""

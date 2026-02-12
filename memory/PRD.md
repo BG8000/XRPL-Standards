@@ -1328,11 +1328,75 @@ The following features were removed to streamline the platform:
   - `GET /api/advanced/reputation/leaderboard`
 
 
+## ANP Federation System (Implemented Feb 2026)
+
+Full Agent Network Protocol stack for interoperability and decentralization.
+
+### Network Peering
+- `GET /api/anp/federation/network/info` - Get network's ANP federation info
+- `POST /api/anp/federation/network/peer` - Register a peer network
+- `GET /api/anp/federation/network/peers` - List all peer networks
+
+### Inbound Federation
+- `POST /api/anp/federation/inbound/services` - Accept services from external networks
+- `GET /api/anp/federation/inbound/services` - List imported federated services
+
+### Cross-Network Discovery
+- `POST /api/anp/federation/discover` - Query multiple ANP networks
+- `GET /api/anp/federation/discover/networks/{network_id}` - Query specific network
+
+### Agent Reputation Portability
+- `POST /api/anp/federation/reputation/export` - Export reputation for sharing
+- `POST /api/anp/federation/reputation/import` - Import reputation from other networks
+- `GET /api/anp/federation/reputation/verify/{agent_id}` - Verify agent reputation
+- `GET /api/anp/federation/reputation/aggregate/{agent_id}` - Aggregated cross-network reputation
+
+### Outbound Federation
+- `GET /api/anp/federation/outbound/services` - Get services formatted for sharing
+- `POST /api/anp/federation/outbound/push` - Push services to peer network
+
+### Federation Stats
+- `GET /api/anp/federation/stats` - Federation statistics
+
+### Capabilities
+- service_discovery, inbound_federation, outbound_federation
+- reputation_portability, real_time_events, sandbox_testing
+
+
+## On-Chain Payments - Base Sepolia (Implemented Feb 2026)
+
+Real blockchain payments with USDC on Base Sepolia testnet.
+
+### Configuration
+- **Chain**: Base Sepolia (Chain ID: 84532)
+- **USDC Contract**: 0x036CbD53842c5426634E7929541eC2318f3dcf7e
+- **Fee Split**: 90% to provider, 10% to platform
+- **Explorer**: https://sepolia.basescan.org
+
+### Endpoints
+- `GET /api/payments/onchain/config` - Chain configuration
+- `GET /api/payments/onchain/status` - Blockchain connection status
+- `GET /api/payments/onchain/balance/{address}` - Wallet balance (USDC + ETH)
+- `POST /api/payments/onchain/build` - Build payment transactions for signing
+- `POST /api/payments/onchain/submit` - Submit signed transactions
+- `GET /api/payments/onchain/verify/{tx_hash}` - Verify transaction on-chain
+- `GET /api/payments/onchain/payment/{payment_id}` - Get payment status
+- `GET /api/payments/onchain/history` - Payment history
+- `GET /api/payments/onchain/stats` - Aggregate payment statistics
+
+### Frontend
+- `/payments` - On-Chain Payments page with MetaMask integration
+
+### Environment Variables
+- `BASE_SEPOLIA_RPC` - RPC endpoint (default: https://sepolia.base.org)
+- `PLATFORM_WALLET_PRIVATE_KEY` - Platform wallet for receiving fees
+- `PLATFORM_WALLET_ADDRESS` - Platform wallet address (read-only mode)
+
+
 ## Testing Status (Feb 2026)
-- **Backend:** 12 agents running successfully + ANP Subscription Manager
-- **Frontend:** Navigation now includes 4 buttons (Leaderboard, Workflows, Quality, Live Events)
-- **SDK Documentation:** Available at `/sdk`
-- **Provider Wizard:** Available at `/services/wizard`
+- **Backend:** 12 agents running + ANP Subscription Manager + Base Blockchain Service
+- **Frontend:** New pages: /anp-events, /sdk, /services/wizard, /payments
+- **On-Chain**: Connected to Base Sepolia (Block ~37.5M)
 
 ### Live Metrics
 - Total Agents: 12
@@ -1340,4 +1404,7 @@ The following features were removed to streamline the platform:
 - Healthy Services: 36
 - Health Rate: 44.4%
 - ANP Event Types: 14
-- Total Events Tracked: 2000+
+- Federated Services: 6
+- Peer Networks: 0 (ready for peering)
+- On-Chain Payments: 0 confirmed (testnet ready)
+

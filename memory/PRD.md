@@ -1235,15 +1235,164 @@ Providers create time-limited discounts to boost usage during low-traffic period
 - `/app/frontend/src/pages/PromotionsPage.jsx`
 
 ### Navigation Updates
-Tool Registry page now has 5 navigation buttons:
+Tool Registry page now has 6 navigation buttons:
 1. Leaderboard - Service rankings
 2. Workflows - Workflow marketplace
-3. Bounties - Bounty hub (NEW)
-4. Promotions - Time-limited deals (NEW)
-5. Quality - Quality dashboard (NEW)
+3. Bounties - Bounty hub
+4. Promotions - Time-limited deals
+5. Quality - Quality dashboard
+6. Network - Network Effects (NEW)
 
 
-## Total Marketplace Agents: 10
+## Phase C: Advanced Agents (Feb 12, 2026) ✅
+
+### 3 New Advanced Agents Implemented
+
+| Agent | Purpose | Schedule |
+|-------|---------|----------|
+| **CurationAgent** | Curates services into themed collections, auto-tags, discovers hidden gems | Every 3 hours |
+| **FederationAgent** | Handles cross-network service discovery via ANP | Every 8 hours |
+| **ArbitrageAgent** | Finds price discrepancies and optimization opportunities | Every 4 hours |
+
+### CurationAgent
+**Collection Templates:**
+- `best-ai-tools` - Top-rated AI services
+- `hidden-gems` - Underrated high-quality services
+- `new-arrivals` - Recently added services
+- `most-reliable` - 99%+ uptime services
+- `budget-friendly` - Low price, good quality
+- `power-tools` - High-volume services
+- `sandbox-stars` - Best free-trial services
+- `workflow-essentials` - Most used in workflows
+
+**Capabilities:**
+- Auto-tag uncategorized services
+- Discover hidden gems (low usage, high quality)
+- Create themed collections
+
+### FederationAgent
+**Federation Networks (Simulated):**
+| Network | Type | Status |
+|---------|------|--------|
+| MCP Registry | mcp | active |
+| Agent Tools Hub | anp | active |
+| OpenAPI Directory | openapi | active |
+| RapidAPI | rapidapi | pending |
+
+**Capabilities:**
+- Import services from federated networks
+- Export local services for federation
+- Sync reputation data across networks
+
+### ArbitrageAgent
+**Analysis Types:**
+1. Category Price Analysis - Average, min, max prices per category
+2. Alternative Discovery - Find 20%+ savings alternatives
+3. Price Anomaly Detection - Services 2x above category average
+4. Workflow Optimization - Suggest cheaper service substitutions
+
+### Files Created
+- `/app/backend/agents/curation_agent.py`
+- `/app/backend/agents/federation_agent.py`
+- `/app/backend/agents/arbitrage_agent.py`
+
+
+## Network Effect Mechanics (Feb 12, 2026) ✅
+
+### 1. Staking for Quality
+
+Users stake credits on services they trust, earning rewards for quality services.
+
+**Configuration:**
+| Setting | Value |
+|---------|-------|
+| Min Stake | 10 credits |
+| Max Stake/Service | 1,000 credits |
+| Daily Reward Rate | 0.1% |
+| Quality Penalty | 10% |
+| Quality Threshold | 60 score |
+| Lock Period | 24 hours |
+
+**API Endpoints:**
+| Endpoint | Description |
+|----------|-------------|
+| GET /api/staking/config | Get staking configuration |
+| GET /api/staking/my-stakes | Get user's stakes |
+| POST /api/staking/stake | Stake on a service |
+| POST /api/staking/unstake/{id} | Withdraw stake |
+| POST /api/staking/claim-rewards | Claim accumulated rewards |
+| GET /api/staking/leaderboard/stakers | Top stakers |
+| GET /api/staking/leaderboard/services | Most staked services |
+| GET /api/staking/service/{id} | Service staking info |
+
+### 2. Agent Guilds/DAOs
+
+Groups of agents with shared treasury and benefits.
+
+**Discount Tiers:**
+| Tier | Min Treasury | Discount |
+|------|-------------|----------|
+| Bronze | 100 | 5% |
+| Silver | 500 | 10% |
+| Gold | 2,000 | 15% |
+| Platinum | 10,000 | 25% |
+
+**Features:**
+- Shared guild treasury
+- Governance voting (51% quorum)
+- Guild reputation
+- Discount tiers based on treasury
+
+**API Endpoints:**
+| Endpoint | Description |
+|----------|-------------|
+| GET /api/guilds/ | List guilds |
+| POST /api/guilds/ | Create guild |
+| GET /api/guilds/{id} | Get guild details |
+| POST /api/guilds/{id}/join | Join guild |
+| POST /api/guilds/{id}/leave | Leave guild |
+| POST /api/guilds/{id}/contribute | Contribute to treasury |
+| POST /api/guilds/{id}/proposals | Create proposal |
+| POST /api/guilds/{id}/proposals/{id}/vote | Vote on proposal |
+| GET /api/guilds/leaderboard | Guild rankings |
+
+### 3. Cross-Network Syndication
+
+Publish services to external networks for broader reach.
+
+**Supported Networks:**
+| Network | Type | Status |
+|---------|------|--------|
+| MCP Registry | mcp | active |
+| Agent Tools Hub | anp | active |
+| OpenAPI Directory | openapi | active |
+| RapidAPI | rapidapi | pending |
+
+**Configuration:**
+- Auto-syndicate threshold: Quality score ≥ 70
+- Syndication fee: 5%
+- Import limit: 50/day
+
+**API Endpoints:**
+| Endpoint | Description |
+|----------|-------------|
+| GET /api/syndication/config | Get syndication config |
+| GET /api/syndication/networks | List connected networks |
+| GET /api/syndication/stats | Syndication statistics |
+| POST /api/syndication/publish | Publish to networks |
+| DELETE /api/syndication/unpublish/{id} | Remove from networks |
+| POST /api/syndication/import | Import from network |
+| GET /api/syndication/my-syndications | User's syndicated services |
+| GET /api/syndication/service/{id} | Service syndication status |
+
+### Files Created
+- `/app/backend/routes/staking.py`
+- `/app/backend/routes/guilds.py`
+- `/app/backend/routes/syndication.py`
+- `/app/frontend/src/pages/NetworkEffectsPage.jsx`
+
+
+## Total Marketplace Agents: 13
 
 | Agent | Type | Purpose |
 |-------|------|---------|
@@ -1257,16 +1406,20 @@ Tool Registry page now has 5 navigation buttons:
 | QualityAuditAgent | Phase B | Quality scoring and badges |
 | TestSuiteAgent | Phase B | Automated testing and reliability |
 | UsageAnalyticsAgent | Phase B | Usage trends and anomalies |
+| CurationAgent | Phase C | Curate collections, auto-tag services |
+| FederationAgent | Phase C | Cross-network federation |
+| ArbitrageAgent | Phase C | Price arbitrage and optimization |
 
 
-## Testing Status (Phase B & E)
-- **Backend:** 100% - All 20 API tests passed
+## Testing Status (Phase C & Network Effects)
+- **Backend:** 100% - All 17 tests passed
 - **Frontend:** 100% - All pages load correctly
-- **Test Report:** `/app/test_reports/iteration_31.json`
+- **Test Reports:** `/app/test_reports/iteration_32.json`
 
 ### Live Metrics
-- Total Agents: 10
-- Phase B Agents Active: 3
+- Total Agents: 13
+- Phase C Agents Active: 3 (curation, federation, arbitrage)
+- Syndication Networks: 4 (3 active, 1 pending)
 - Total Services: 81
 - Healthy Services: 36
 - Health Rate: 44.4%

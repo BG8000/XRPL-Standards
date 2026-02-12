@@ -1230,124 +1230,61 @@ Providers create time-limited discounts to boost usage during low-traffic period
 | GET /api/advanced/happy-hour/suggestions | AI-suggested happy hours |
 
 ### Files Created
-- `/app/backend/routes/advanced_mechanics.py`
-- `/app/frontend/src/pages/BountyHubPage.jsx`
-- `/app/frontend/src/pages/PromotionsPage.jsx`
+- `/app/backend/routes/advanced_mechanics.py` (Agent Reputation only)
 
 ### Navigation Updates
-Tool Registry page now has 6 navigation buttons:
+Tool Registry page now has 3 navigation buttons:
 1. Leaderboard - Service rankings
 2. Workflows - Workflow marketplace
-3. Bounties - Bounty hub
-4. Promotions - Time-limited deals
-5. Quality - Quality dashboard
-6. Network - Network Effects (NEW)
+3. Quality - Quality dashboard
 
 
-## Phase C: Advanced Agents (Feb 12, 2026) ✅
+## Total Marketplace Agents: 11
 
-### 3 New Advanced Agents Implemented
-
-| Agent | Purpose | Schedule |
-|-------|---------|----------|
-| **CurationAgent** | Curates services into themed collections, auto-tags, discovers hidden gems | Every 3 hours |
-| **FederationAgent** | Handles cross-network service discovery via ANP | Every 8 hours |
-| **ArbitrageAgent** | Finds price discrepancies and optimization opportunities | Every 4 hours |
-
-### CurationAgent
-**Collection Templates:**
-- `best-ai-tools` - Top-rated AI services
-- `hidden-gems` - Underrated high-quality services
-- `new-arrivals` - Recently added services
-- `most-reliable` - 99%+ uptime services
-- `budget-friendly` - Low price, good quality
-- `power-tools` - High-volume services
-- `sandbox-stars` - Best free-trial services
-- `workflow-essentials` - Most used in workflows
-
-**Capabilities:**
-- Auto-tag uncategorized services
-- Discover hidden gems (low usage, high quality)
-- Create themed collections
-
-### FederationAgent
-**Federation Networks (Simulated):**
-| Network | Type | Status |
-|---------|------|--------|
-| MCP Registry | mcp | active |
-| Agent Tools Hub | anp | active |
-| OpenAPI Directory | openapi | active |
-| RapidAPI | rapidapi | pending |
-
-**Capabilities:**
-- Import services from federated networks
-- Export local services for federation
-- Sync reputation data across networks
-
-### ArbitrageAgent
-**Analysis Types:**
-1. Category Price Analysis - Average, min, max prices per category
-2. Alternative Discovery - Find 20%+ savings alternatives
-3. Price Anomaly Detection - Services 2x above category average
-4. Workflow Optimization - Suggest cheaper service substitutions
-
-### Files Created
-- `/app/backend/agents/curation_agent.py`
-- `/app/backend/agents/federation_agent.py`
-- `/app/backend/agents/arbitrage_agent.py`
+| Agent | Type | Purpose |
+|-------|------|---------|
+| DiscoveryAgent | Core | Discover new services from external sources |
+| HealthCheckAgent | Core | Monitor service health via ACP |
+| WorkflowAgent | Core | Execute workflow templates |
+| RecommendationAgent | Phase A | Generate "works well with" suggestions |
+| BenchmarkAgent | Phase A | Performance benchmarking |
+| OnboardingAgent | Phase A | Auto-onboard new services |
+| DocumentationAgent | Phase A | Auto-generate SDK docs |
+| QualityAuditAgent | Phase B | Quality scoring and badges |
+| TestSuiteAgent | Phase B | Automated testing and reliability |
+| UsageAnalyticsAgent | Phase B | Usage trends and anomalies |
+| CurationAgent | Curation | Curate collections, auto-tag services |
 
 
-## Network Effect Mechanics (Feb 12, 2026) ✅
+## Removed Features (Feb 12, 2026)
 
-### 1. Staking for Quality
+The following features were removed to streamline the platform:
 
-Users stake credits on services they trust, earning rewards for quality services.
+### Removed:
+1. **Bounty System** - `/api/advanced/bounties` endpoints
+2. **Time-Limited Promotions** - `/api/advanced/promotions` endpoints
+3. **Staking for Quality** - `/api/staking/*` endpoints
+4. **Agent Guilds/DAOs** - `/api/guilds/*` endpoints
+5. **Cross-Network Syndication** - `/api/syndication/*` endpoints
+6. **FederationAgent** - Cross-network service discovery
+7. **ArbitrageAgent** - Price arbitrage and optimization
 
-**Configuration:**
-| Setting | Value |
-|---------|-------|
-| Min Stake | 10 credits |
-| Max Stake/Service | 1,000 credits |
-| Daily Reward Rate | 0.1% |
-| Quality Penalty | 10% |
-| Quality Threshold | 60 score |
-| Lock Period | 24 hours |
+### Remaining Advanced Mechanics:
+- **Agent Reputation Portability** - Reputation scores that transfer across services
+  - `GET /api/advanced/reputation/agent/{agent_id}`
+  - `GET /api/advanced/reputation/leaderboard`
 
-**API Endpoints:**
-| Endpoint | Description |
-|----------|-------------|
-| GET /api/staking/config | Get staking configuration |
-| GET /api/staking/my-stakes | Get user's stakes |
-| POST /api/staking/stake | Stake on a service |
-| POST /api/staking/unstake/{id} | Withdraw stake |
-| POST /api/staking/claim-rewards | Claim accumulated rewards |
-| GET /api/staking/leaderboard/stakers | Top stakers |
-| GET /api/staking/leaderboard/services | Most staked services |
-| GET /api/staking/service/{id} | Service staking info |
 
-### 2. Agent Guilds/DAOs
+## Testing Status (After Removal)
+- **Backend:** 11 agents running successfully
+- **Frontend:** Navigation reduced to 3 buttons (Leaderboard, Workflows, Quality)
+- **Removed endpoints:** Return 404 as expected
 
-Groups of agents with shared treasury and benefits.
-
-**Discount Tiers:**
-| Tier | Min Treasury | Discount |
-|------|-------------|----------|
-| Bronze | 100 | 5% |
-| Silver | 500 | 10% |
-| Gold | 2,000 | 15% |
-| Platinum | 10,000 | 25% |
-
-**Features:**
-- Shared guild treasury
-- Governance voting (51% quorum)
-- Guild reputation
-- Discount tiers based on treasury
-
-**API Endpoints:**
-| Endpoint | Description |
-|----------|-------------|
-| GET /api/guilds/ | List guilds |
-| POST /api/guilds/ | Create guild |
+### Live Metrics
+- Total Agents: 11
+- Total Services: 81
+- Healthy Services: 36
+- Health Rate: 44.4%
 | GET /api/guilds/{id} | Get guild details |
 | POST /api/guilds/{id}/join | Join guild |
 | POST /api/guilds/{id}/leave | Leave guild |

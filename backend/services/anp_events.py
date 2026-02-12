@@ -8,6 +8,8 @@ Emits events for:
 - service.health.updated
 - workflow.executed
 - agent.registered
+- transaction.completed
+- And many more...
 """
 
 from datetime import datetime, timezone
@@ -21,6 +23,20 @@ from services.websocket import ws_manager, WSEventType
 
 logger = logging.getLogger(__name__)
 
+# Lazy import to avoid circular dependency
+_subscription_manager = None
+
+def _get_subscription_manager():
+    """Get subscription manager (lazy load to avoid circular import)"""
+    global _subscription_manager
+    if _subscription_manager is None:
+        try:
+            from services.anp_subscriptions import anp_subscription_manager
+            _subscription_manager = anp_subscription_manager
+        except ImportError:
+            pass
+    return _subscription_manager
+
 
 class ANPEventType:
     """Supported ANP event types"""
@@ -28,16 +44,34 @@ class ANPEventType:
     SERVICE_REGISTERED = "service.registered"
     SERVICE_PROMOTED = "service.promoted_to_production"
     SERVICE_HEALTH_UPDATED = "service.health.updated"
+    SERVICE_QUALITY_AUDITED = "service.quality.audited"
+    SERVICE_TESTS_COMPLETED = "service.tests.completed"
+    SERVICE_ONBOARDED = "service.onboarded"
+    SERVICE_UPDATED = "service.updated"
     WORKFLOW_EXECUTED = "workflow.executed"
     AGENT_REGISTERED = "agent.registered"
+    TRANSACTION_COMPLETED = "transaction.completed"
+    BENCHMARK_UPDATED = "benchmark.category.updated"
+    COLLECTION_UPDATED = "collection.updated"
+    HIDDEN_GEMS_DISCOVERED = "hidden_gems.discovered"
+    FEDERATION_SERVICE_IMPORTED = "federation.service.imported"
     
     ALL_TYPES = [
         SERVICE_DISCOVERED,
         SERVICE_REGISTERED,
         SERVICE_PROMOTED,
         SERVICE_HEALTH_UPDATED,
+        SERVICE_QUALITY_AUDITED,
+        SERVICE_TESTS_COMPLETED,
+        SERVICE_ONBOARDED,
+        SERVICE_UPDATED,
         WORKFLOW_EXECUTED,
-        AGENT_REGISTERED
+        AGENT_REGISTERED,
+        TRANSACTION_COMPLETED,
+        BENCHMARK_UPDATED,
+        COLLECTION_UPDATED,
+        HIDDEN_GEMS_DISCOVERED,
+        FEDERATION_SERVICE_IMPORTED
     ]
 
 
@@ -118,6 +152,24 @@ async def emit_anp_event(
         )
     except Exception as e:
         logger.debug(f"WebSocket broadcast skipped: {e}")
+    
+    # Publish to ANP subscription manager for real-time streaming
+    try:
+        sub_manager = _get_subscription_manager()
+        if sub_manager and sub_manager.get_connection_count() > 0:
+            await sub_manager.publish_event({
+                "event_id": event_id,
+                "event_type": event_type,
+                "timestamp": now,
+                "service_id": service_id,
+                "provider_id": provider_id,
+                "agent_id": agent_id,
+                "payload": payload or {},
+                "summary": feed_doc["summary"],
+                "network_id": ANP_NETWORK_ID
+            })
+    except Exception as e:
+        logger.debug(f"ANP subscription broadcast skipped: {e}")
     
     logger.info(f"ANP event emitted: {event_type} - {event_id}")
     

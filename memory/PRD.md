@@ -867,3 +867,109 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - **Root cause:** Link pointed to non-existent `github.com/nexus-marketplace/agent-sdk`
 - **Fix:** Changed button to "View on PyPI" linking to the actual published SDK at `pypi.org/project/nexus-agent-sdk/`
 - **File:** `/app/frontend/src/pages/AgentOnboarding.jsx`
+
+
+## Phase: Activate the Agent Economy (Feb 12, 2026) ✅
+
+### Overview
+Transformed the AI Agent Marketplace from a protocol-ready platform into an active, self-operating agent network with first-party agents, event-driven ANP signaling, and visible agent activity loops.
+
+### Phase 1 — Marketplace Resident Agents (P0) ✅
+
+**Implemented 3 First-Party Agents:**
+
+| Agent | Purpose | Schedule |
+|-------|---------|----------|
+| DiscoveryAgent | Crawls agents.json URLs and MCP registry, registers sandbox services | Every 6 hours |
+| HealthCheckAgent | Performs ACP pings and A2A test calls, tracks latency/errors | Every 1 hour |
+| WorkflowAgent | Executes predefined A2A workflow chains | Every 2 hours |
+
+**5 Workflow Templates:**
+1. Weather Translation (Weather API → Translation)
+2. Sentiment Analysis & Summary
+3. Data Enrichment Pipeline
+4. Search & Analyze
+5. Image Processing Pipeline
+
+**Files Created:**
+- `/app/backend/agents/__init__.py`
+- `/app/backend/agents/base.py` - Base agent class with rate limiting
+- `/app/backend/agents/discovery_agent.py`
+- `/app/backend/agents/health_check_agent.py`
+- `/app/backend/agents/workflow_agent.py`
+- `/app/backend/agents/scheduler.py` - Scheduled + event-triggered execution
+
+### Phase 2 — Event-Driven ANP Activation (P0) ✅
+
+**ANP Event Types Implemented:**
+- `service.discovered`
+- `service.registered`
+- `service.promoted_to_production`
+- `service.health.updated`
+- `workflow.executed`
+- `agent.registered`
+
+**Files Created:**
+- `/app/backend/services/anp_events.py` - Central event emission system
+
+### Phase 3 — Agent Activity Surface (P1) ✅
+
+**UI Components:**
+- `ActivityFeed` - Real-time activity feed with refresh
+- `ActivitySummaryCards` - 24h metrics (ANP Events, Health Checks, Workflows, Health Rate)
+
+**Landing Page:** Live Agent Activity section with summary cards and feed
+**Dashboard:** Agent Activity Feed at bottom
+**Tool Registry:** Service cards show Health/A2A/Flows metrics
+
+**Files Created:**
+- `/app/frontend/src/components/ActivityFeed.jsx`
+
+**Files Modified:**
+- `/app/frontend/src/pages/LandingPage.jsx` - Added activity section
+- `/app/frontend/src/pages/Dashboard.jsx` - Added activity feed
+- `/app/frontend/src/pages/ToolRegistry.jsx` - Added agent activity metrics to cards
+
+### Phase 4 — Incentive & Reputation Signals (P1) ✅
+
+**Metrics Tracked:**
+- ACP success rate
+- A2A call count
+- Sandbox → production conversion
+- Workflow reuse count
+
+**Reputation Scores:**
+- Service Reliability Score (ACP success rate)
+- Agent Activity Score (calls, workflows)
+- Conversion Score
+- Overall Score with tiers: excellent, good, average, below_average, new
+
+### API Endpoints Created
+
+| Endpoint | Description |
+|----------|-------------|
+| GET /api/agent-economy/status | Agent economy status |
+| GET /api/agent-economy/agents | List marketplace agents |
+| GET /api/agent-economy/agents/{type} | Agent details |
+| POST /api/agent-economy/trigger/discovery | Event-trigger discovery |
+| POST /api/agent-economy/trigger/health-check | Event-trigger health check |
+| POST /api/agent-economy/trigger/workflow | Event-trigger workflow |
+| GET /api/agent-economy/workflows/templates | Workflow templates |
+| GET /api/agent-economy/workflows/executions | Execution history |
+| GET /api/agent-economy/anp/feed | ANP event feed |
+| GET /api/agent-economy/anp/stats | ANP statistics |
+| GET /api/agent-economy/activity/feed | Unified activity feed |
+| GET /api/agent-economy/activity/summary | 24h summary metrics |
+| GET /api/agent-economy/services/{id}/activity | Service activity |
+| GET /api/agent-economy/reputation/service/{id} | Service reputation |
+
+### Testing Status
+- **Backend:** 100% - All 27 tests passed
+- **Frontend:** 100% - All pages display agent activity correctly
+- **Test Report:** `/app/test_reports/iteration_30.json`
+
+### Live Metrics Observed
+- ANP Events: 235+
+- Health Checks: 205+
+- Workflows Executed: 10 (6 successful)
+- Services Healthy: 44.4%

@@ -1,0 +1,235 @@
+"""
+Agent Scheduler - Manages scheduled and event-triggered agent execution
+
+Supports:
+- Fixed interval scheduling (cron-like)
+- Event-triggered execution
+- Background task management
+"""
+
+import asyncio
+import logging
+from datetime import datetime, timezone
+from typing import Dict, Any, Optional, Callable
+import uuid
+
+from database import db
+from .discovery_agent import DiscoveryAgent
+from .health_check_agent import HealthCheckAgent
+from .workflow_agent import WorkflowAgent
+
+logger = logging.getLogger(__name__)
+
+
+class AgentScheduler:
+    """
+    Scheduler for marketplace resident agents.
+    
+    Manages both scheduled (periodic) and event-triggered agent execution.
+    """
+    
+    # Schedule configuration (in seconds)
+    SCHEDULES = {
+        "discovery": 6 * 3600,      # Every 6 hours
+        "health_check": 1 * 3600,   # Every 1 hour
+        "workflow": 2 * 3600        # Every 2 hours
+    }
+    
+    def __init__(self):
+        self.discovery_agent = DiscoveryAgent()
+        self.health_check_agent = HealthCheckAgent()
+        self.workflow_agent = WorkflowAgent()
+        
+        self._running = False
+        self._tasks: Dict[str, asyncio.Task] = {}
+        self._last_run: Dict[str, str] = {}
+    
+    async def initialize(self):
+        """Initialize all agents"""
+        await self.discovery_agent.initialize()
+        await self.health_check_agent.initialize()
+        await self.workflow_agent.initialize()
+        
+        logger.info("All marketplace agents initialized")
+    
+    async def start(self):
+        """Start the scheduler with all background tasks"""
+        if self._running:
+            logger.warning("Scheduler already running")
+            return
+        
+        self._running = True
+        
+        # Initialize agents
+        await self.initialize()
+        
+        # Start scheduled tasks
+        self._tasks["discovery"] = asyncio.create_task(
+            self._run_scheduled(
+                "discovery",
+                self.discovery_agent.run,
+                self.SCHEDULES["discovery"]
+            )
+        )
+        
+        self._tasks["health_check"] = asyncio.create_task(
+            self._run_scheduled(
+                "health_check", 
+                self.health_check_agent.run,
+                self.SCHEDULES["health_check"]
+            )
+        )
+        
+        self._tasks["workflow"] = asyncio.create_task(
+            self._run_scheduled(
+                "workflow",
+                self.workflow_agent.run,
+                self.SCHEDULES["workflow"]
+            )
+        )
+        
+        logger.info("Agent scheduler started with all background tasks")
+    
+    async def stop(self):
+        """Stop the scheduler and all tasks"""
+        self._running = False
+        
+        for name, task in self._tasks.items():
+            task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
+        
+        self._tasks.clear()
+        logger.info("Agent scheduler stopped")
+    
+    async def _run_scheduled(
+        self,
+        agent_name: str,
+        run_func: Callable,
+        interval_seconds: int
+    ):
+        """Run an agent on a schedule"""
+        # Initial delay to stagger agent starts
+        initial_delay = {
+            "discovery": 10,
+            "health_check": 30,
+            "workflow": 60
+        }.get(agent_name, 0)
+        
+        await asyncio.sleep(initial_delay)
+        
+        while self._running:
+            try:
+                logger.info(f"Running scheduled {agent_name} agent")
+                result = await run_func()
+                
+                self._last_run[agent_name] = datetime.now(timezone.utc).isoformat()
+                
+                # Log result
+                await db.agent_scheduler_logs.insert_one({
+                    "log_id": f"sched_{uuid.uuid4().hex[:12]}",
+                    "agent_name": agent_name,
+                    "trigger": "scheduled",
+                    "timestamp": self._last_run[agent_name],
+                    "result": result,
+                    "next_run_seconds": interval_seconds
+                })
+                
+            except Exception as e:
+                logger.error(f"Scheduled {agent_name} agent error: {e}")
+                
+                await db.agent_scheduler_logs.insert_one({
+                    "log_id": f"sched_{uuid.uuid4().hex[:12]}",
+                    "agent_name": agent_name,
+                    "trigger": "scheduled",
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "error": str(e)
+                })
+            
+            # Wait for next scheduled run
+            await asyncio.sleep(interval_seconds)
+    
+    # Event-triggered methods
+    async def trigger_discovery(self, url: Optional[str] = None) -> Dict[str, Any]:
+        """Trigger discovery agent (event-triggered)"""
+        logger.info(f"Event-triggered discovery: {url or 'full cycle'}")
+        
+        if url:
+            result = await self.discovery_agent.discover_single_url(url)
+        else:
+            result = await self.discovery_agent.run()
+        
+        await db.agent_scheduler_logs.insert_one({
+            "log_id": f"event_{uuid.uuid4().hex[:12]}",
+            "agent_name": "discovery",
+            "trigger": "event",
+            "trigger_data": {"url": url},
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "result": result
+        })
+        
+        return result
+    
+    async def trigger_health_check(self, service_id: Optional[str] = None) -> Dict[str, Any]:
+        """Trigger health check agent (event-triggered)"""
+        logger.info(f"Event-triggered health check: {service_id or 'all services'}")
+        
+        if service_id:
+            result = await self.health_check_agent.check_service(service_id)
+        else:
+            result = await self.health_check_agent.run()
+        
+        await db.agent_scheduler_logs.insert_one({
+            "log_id": f"event_{uuid.uuid4().hex[:12]}",
+            "agent_name": "health_check",
+            "trigger": "event",
+            "trigger_data": {"service_id": service_id},
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "result": result
+        })
+        
+        return result
+    
+    async def trigger_workflow(self, workflow_id: Optional[str] = None) -> Dict[str, Any]:
+        """Trigger workflow agent (event-triggered)"""
+        logger.info(f"Event-triggered workflow: {workflow_id or 'all templates'}")
+        
+        if workflow_id:
+            result = await self.workflow_agent.execute_workflow_template(workflow_id)
+        else:
+            result = await self.workflow_agent.run()
+        
+        await db.agent_scheduler_logs.insert_one({
+            "log_id": f"event_{uuid.uuid4().hex[:12]}",
+            "agent_name": "workflow",
+            "trigger": "event",
+            "trigger_data": {"workflow_id": workflow_id},
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "result": result
+        })
+        
+        return result
+    
+    async def get_status(self) -> Dict[str, Any]:
+        """Get scheduler and agent status"""
+        return {
+            "scheduler_running": self._running,
+            "agents": {
+                "discovery": await self.discovery_agent.get_status(),
+                "health_check": await self.health_check_agent.get_status(),
+                "workflow": await self.workflow_agent.get_status()
+            },
+            "schedules": self.SCHEDULES,
+            "last_runs": self._last_run,
+            "active_tasks": list(self._tasks.keys())
+        }
+    
+    def get_workflow_templates(self) -> list:
+        """Get available workflow templates"""
+        return WorkflowAgent.get_workflow_templates()
+
+
+# Global scheduler instance
+agent_scheduler = AgentScheduler()

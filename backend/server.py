@@ -190,6 +190,9 @@ from routes.network_effects import router as network_effects_router
 # Advanced Mechanics router
 from routes.advanced_mechanics import router as advanced_mechanics_router
 
+# ANP Subscriptions router
+from routes.anp_subscriptions import router as anp_subscriptions_router
+
 # Include all routers with /api prefix
 # Core routes
 app.include_router(auth_router, prefix="/api")

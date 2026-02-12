@@ -489,8 +489,13 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] Trending Algorithm (Feb 11, 2026)
 - [x] AITP Protocol Integration (Feb 11, 2026)
 - [x] agents.json Support (Feb 11, 2026)
+- [x] AI-Powered Recommendation Engine (Feb 12, 2026)
+- [x] Semantic Kernel Plugin v2.0 (Feb 12, 2026)
+- [x] AutoGen Plugin v2.0 (Feb 12, 2026)
+- [x] SDK Publishing Configuration (Feb 12, 2026)
 
 ### P1 - Next Phase
+- [ ] Create integration guide/test wallet flow for agent on-chain payments
 - [ ] Real payment integration (Stripe/crypto) for tier upgrades
 - [ ] x402 payment configuration in service registration form
 - [ ] Provider ANP readiness dashboard with actionable steps

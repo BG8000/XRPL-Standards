@@ -187,6 +187,9 @@ from routes.workflow_marketplace import router as workflow_marketplace_router
 # Network Effects router
 from routes.network_effects import router as network_effects_router
 
+# Advanced Mechanics router
+from routes.advanced_mechanics import router as advanced_mechanics_router
+
 # Include all routers with /api prefix
 # Core routes
 app.include_router(auth_router, prefix="/api")
@@ -238,6 +241,9 @@ app.include_router(workflow_marketplace_router, prefix="/api")
 
 # Network Effects router
 app.include_router(network_effects_router, prefix="/api")
+
+# Advanced Mechanics router
+app.include_router(advanced_mechanics_router, prefix="/api")
 
 
 # Health check endpoint

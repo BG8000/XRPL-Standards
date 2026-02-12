@@ -9,6 +9,10 @@ from .base import BaseAgent
 from .discovery_agent import DiscoveryAgent
 from .health_check_agent import HealthCheckAgent
 from .workflow_agent import WorkflowAgent
+from .recommendation_agent import RecommendationAgent
+from .benchmark_agent import BenchmarkAgent
+from .onboarding_agent import OnboardingAgent
+from .documentation_agent import DocumentationAgent
 from .scheduler import AgentScheduler
 
 __all__ = [
@@ -16,5 +20,9 @@ __all__ = [
     "DiscoveryAgent", 
     "HealthCheckAgent",
     "WorkflowAgent",
+    "RecommendationAgent",
+    "BenchmarkAgent",
+    "OnboardingAgent",
+    "DocumentationAgent",
     "AgentScheduler"
 ]

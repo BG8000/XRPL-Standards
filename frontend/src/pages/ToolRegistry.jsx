@@ -152,7 +152,7 @@ export default function ToolRegistry() {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="font-chivo font-bold text-lg tracking-tight truncate">
-                {tool.name}
+                {tool.display_name || tool.name}
               </h3>
               {showTrendingRank && tool.trending_rank && (
                 <TrendingBadge rank={tool.trending_rank} />
@@ -335,7 +335,7 @@ export default function ToolRegistry() {
         <div className="flex items-start justify-between mb-3">
           <div className="flex-1 min-w-0">
             <h3 className="font-chivo font-bold tracking-tight truncate">
-              {tool.name}
+              {tool.display_name || tool.name}
             </h3>
             <p className="text-xs text-muted-foreground">
               by {tool.provider_name}

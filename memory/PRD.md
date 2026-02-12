@@ -1256,6 +1256,59 @@ Tool Registry page now has 3 navigation buttons:
 | CurationAgent | Curation | Curate collections, auto-tag services |
 
 
+## ANP Subscriptions (Implemented Feb 2026)
+
+Real-time event streaming via WebSocket for AI agents to subscribe to marketplace events.
+
+### WebSocket Endpoint
+- `WS /api/anp/subscriptions/ws?agent_id=xxx&agent_name=xxx` - Connect and subscribe to events
+
+### REST Endpoints
+- `GET /api/anp/subscriptions/stats` - Subscription statistics
+- `GET /api/anp/subscriptions/event-types` - Available event types (14 types)
+- `GET /api/anp/subscriptions/feed` - Event feed with filtering
+- `GET /api/anp/subscriptions/recent` - Recent events
+- `GET /api/anp/subscriptions/examples` - Code examples
+
+### Supported Event Types
+- `agent.registered`, `service.registered`, `service.health.updated`
+- `transaction.completed`, `service.onboarded`, `workflow.executed`
+- And 8 more event types
+
+### Frontend
+- `/anp-events` - ANP Subscriptions page with live event stream
+
+
+## SDK Documentation & Framework Plugins (Implemented Feb 2026)
+
+### SDKs
+- **Python SDK**: `pip install nexus-aimarket-sdk`
+- **JavaScript SDK**: `npm install @nexus/aimarket-sdk`
+
+### Framework Plugins
+1. **LangChain** - NexusLangChainTool for LangChain agents
+2. **LlamaIndex** - NexusLlamaIndexTool for RAG pipelines
+3. **OpenAI Functions** - NexusOpenAIFunction for function calling
+4. **AutoGPT Plugin** - `/app/sdk/python/plugins/autogpt_plugin.py`
+5. **CrewAI Tools** - `/app/sdk/python/plugins/crewai_tools.py`
+
+### Frontend
+- `/sdk` - SDK Documentation page with code examples
+
+
+## Provider Onboarding Wizard (Implemented Feb 2026)
+
+5-step wizard for providers to register new services:
+1. **Import Source** - OpenAPI/Swagger, GitHub, or Manual
+2. **Basic Info** - Name, description, category
+3. **API Configuration** - Endpoint, schemas, protocols
+4. **Pricing & Access** - Price per request, sandbox mode
+5. **Review & Submit** - Final review and publish
+
+### Frontend
+- `/services/wizard` - Provider Onboarding Wizard (requires auth)
+
+
 ## Removed Features (Feb 12, 2026)
 
 The following features were removed to streamline the platform:
@@ -1275,13 +1328,16 @@ The following features were removed to streamline the platform:
   - `GET /api/advanced/reputation/leaderboard`
 
 
-## Testing Status (After Removal)
-- **Backend:** 11 agents running successfully
-- **Frontend:** Navigation reduced to 3 buttons (Leaderboard, Workflows, Quality)
-- **Removed endpoints:** Return 404 as expected
+## Testing Status (Feb 2026)
+- **Backend:** 12 agents running successfully + ANP Subscription Manager
+- **Frontend:** Navigation now includes 4 buttons (Leaderboard, Workflows, Quality, Live Events)
+- **SDK Documentation:** Available at `/sdk`
+- **Provider Wizard:** Available at `/services/wizard`
 
 ### Live Metrics
-- Total Agents: 11
+- Total Agents: 12
 - Total Services: 81
 - Healthy Services: 36
 - Health Rate: 44.4%
+- ANP Event Types: 14
+- Total Events Tracked: 2000+

@@ -21,6 +21,7 @@ import MCPRegistryPage from "./pages/MCPRegistryPage";
 import ANPReadinessPage from "./pages/ANPReadinessPage";
 import AdminApprovalsPage from "./pages/AdminApprovalsPage";
 import AgentOnboarding from "./pages/AgentOnboarding";
+import LeaderboardPage from "./pages/LeaderboardPage";
 
 // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;

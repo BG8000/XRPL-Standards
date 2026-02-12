@@ -93,12 +93,10 @@ class AgentScheduler:
         await self.test_suite_agent.initialize()
         await self.usage_analytics_agent.initialize()
         
-        # Phase C agents
+        # Curation agent
         await self.curation_agent.initialize()
-        await self.federation_agent.initialize()
-        await self.arbitrage_agent.initialize()
         
-        logger.info("All marketplace agents initialized (13 agents)")
+        logger.info("All marketplace agents initialized (11 agents)")
     
     async def start(self):
         """Start the scheduler with all background tasks"""
@@ -147,18 +145,12 @@ class AgentScheduler:
             self._run_scheduled("usage_analytics", self.usage_analytics_agent.run, self.SCHEDULES["usage_analytics"])
         )
         
-        # Start Phase C agent tasks
+        # Start Curation agent task
         self._tasks["curation"] = asyncio.create_task(
             self._run_scheduled("curation", self.curation_agent.run, self.SCHEDULES["curation"])
         )
-        self._tasks["federation"] = asyncio.create_task(
-            self._run_scheduled("federation", self.federation_agent.run, self.SCHEDULES["federation"])
-        )
-        self._tasks["arbitrage"] = asyncio.create_task(
-            self._run_scheduled("arbitrage", self.arbitrage_agent.run, self.SCHEDULES["arbitrage"])
-        )
         
-        logger.info("Agent scheduler started with 13 background tasks")
+        logger.info("Agent scheduler started with 11 background tasks")
     
     async def stop(self):
         """Stop the scheduler and all tasks"""

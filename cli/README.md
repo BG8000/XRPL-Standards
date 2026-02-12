@@ -18,7 +18,7 @@ pip install nexus-aimarket-cli
 Set environment variables for configuration:
 
 ```bash
-export NEXUS_API_URL="https://aimarketplace-20.preview.emergentagent.com"
+export NEXUS_API_URL="https://ai-tool-hub-9.preview.emergentagent.com"
 export NEXUS_API_KEY="nxs_your_api_key_here"  # For authenticated operations
 ```
 

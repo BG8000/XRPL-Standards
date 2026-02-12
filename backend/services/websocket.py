@@ -116,6 +116,39 @@ class WebSocketManager:
         
         # Notify all admins
         await self.notify_admins(message)
+    
+    async def subscribe_to_channel(self, websocket: WebSocket, channel: str):
+        """Subscribe a websocket to a named channel"""
+        if channel not in self.channel_connections:
+            self.channel_connections[channel] = []
+        if websocket not in self.channel_connections[channel]:
+            self.channel_connections[channel].append(websocket)
+        logger.debug(f"WebSocket subscribed to channel: {channel}")
+    
+    def unsubscribe_from_channel(self, websocket: WebSocket, channel: str):
+        """Unsubscribe a websocket from a channel"""
+        if channel in self.channel_connections:
+            if websocket in self.channel_connections[channel]:
+                self.channel_connections[channel].remove(websocket)
+            if not self.channel_connections[channel]:
+                del self.channel_connections[channel]
+    
+    async def broadcast_to_channel(self, channel: str, message: dict):
+        """Broadcast a message to all subscribers of a channel"""
+        if channel not in self.channel_connections:
+            return
+        
+        disconnected = []
+        for connection in self.channel_connections[channel]:
+            try:
+                await connection.send_json(message)
+            except Exception as e:
+                logger.debug(f"Failed to send to channel {channel}: {e}")
+                disconnected.append(connection)
+        
+        # Clean up disconnected
+        for conn in disconnected:
+            self.unsubscribe_from_channel(conn, channel)
 
 
 # Global WebSocket manager instance

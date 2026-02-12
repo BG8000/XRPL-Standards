@@ -23,10 +23,7 @@ import AdminApprovalsPage from "./pages/AdminApprovalsPage";
 import AgentOnboarding from "./pages/AgentOnboarding";
 import LeaderboardPage from "./pages/LeaderboardPage";
 import WorkflowMarketplacePage from "./pages/WorkflowMarketplacePage";
-import BountyHubPage from "./pages/BountyHubPage";
-import PromotionsPage from "./pages/PromotionsPage";
 import QualityDashboardPage from "./pages/QualityDashboardPage";
-import NetworkEffectsPage from "./pages/NetworkEffectsPage";
 
 // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -222,10 +219,7 @@ const AppRouter = () => {
       <Route path="/leaderboard" element={<LeaderboardPage />} />
       <Route path="/workflows" element={<WorkflowMarketplacePage />} />
       <Route path="/workflows/:templateId" element={<WorkflowMarketplacePage />} />
-      <Route path="/bounties" element={<BountyHubPage />} />
-      <Route path="/promotions" element={<PromotionsPage />} />
       <Route path="/quality" element={<QualityDashboardPage />} />
-      <Route path="/network" element={<NetworkEffectsPage />} />
     </Routes>
   );
 };

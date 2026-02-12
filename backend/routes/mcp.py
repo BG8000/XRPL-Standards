@@ -86,8 +86,10 @@ async def list_mcp_tools():
         input_schema = svc.get("input_schema", {})
         output_schema = svc.get("output_schema", {})
         
+        original_name = svc.get("name", "unnamed")
         tool = {
-            "name": svc.get("name", "unnamed").lower().replace(" ", "_"),
+            "name": original_name.lower().replace(" ", "_"),
+            "display_name": original_name,  # Preserve original for UI
             "service_id": svc.get("service_id"),
             "description": svc.get("description", ""),
             "inputSchema": {

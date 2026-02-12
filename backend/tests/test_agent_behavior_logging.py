@@ -18,7 +18,7 @@ import time
 from datetime import datetime
 
 # Base URL from environment
-BASE_URL = "https://agent-tools.preview.emergentagent.com"
+BASE_URL = "https://aimarketplace-20.preview.emergentagent.com"
 
 # Test credentials - created via mongosh
 SESSION_TOKEN = "test_session_behavior_1770608900703"

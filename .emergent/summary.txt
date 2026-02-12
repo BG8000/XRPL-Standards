@@ -5,70 +5,71 @@ Each paid service must also be exposed as an MCP-compatible tool so AI agents ca
 There should also be dashboards for human providers to track usage, revenue, and performance of their tools, and an admin dashboard for the platform owner to monitor total transactions, fees earned, and system activity. The system should be designed so that AI agents, not just humans, are the primary users — meaning everything must be accessible programmatically, priced per use, and structured so agents can autonomously discover, evaluate, pay for, and integrate external services into their workflows without manual setup or contracts.
 
 **PRODUCT REQUIREMENTS**:
-- **Payment System**: A simulated/mock payment system.
+- **Payment System**: A simulated/mock payment system. The user has expressed a preference for moving to a non-custodial, on-chain system (Base + USDC).
 - **Authentication**: Emergent-managed Google social login.
-- **AI Integration**: GPT-5.2 for description parsing.
+- **AI Integration**: GPT-5.2 for description parsing (mocked).
 - **Fee Structure**: 10% marketplace transaction fee.
 - **Agent Tiers**: Three internal subscription tiers with configurable limits.
 - **Real-time Notifications**: WebSocket notifications for providers and admins.
 - **Localization**: UI localization for human-facing dashboards (EN, ES).
 - **Alerts**: Email/Webhook alerts for tier limit warnings via Resend.
 - **External Integrations (Tier 1 & 2)**: GitHub, OpenAPI/Swagger, Postman, MCP, LangChain, LlamaIndex, Hugging Face.
-- **Unified Protocols**: ACP, A2A, ANP, AITP, agents.json support.
+- **Unified Protocols**: ANP, A2A, AITP, agents.json support.
 - **Agent-Native Registration**: Agents can register services via API keys, which are sandboxed by default.
 
 **User's preferred language**: English
 
 **what currently exists?**
-The agent has successfully implemented several major features to Activate the Agent Economy. Core infrastructure for background agents (, , ) is in place, generating real-time activity data. This data is displayed via a new  component on the landing page and provider dashboard, and as activity metrics on service cards in the Tool Registry.
+The platform is an active AI agent marketplace with multiple background agents managing service discovery, health checks, quality audits, and recommendations. A  was recently added to generate realistic marketplace activity, resulting in over 250 transactions being logged. This resolved an earlier state where the platform had services but no usage.
 
-Following this, the agent implemented more advanced agents (, , , ) and a competitive . A  was also created, allowing users to browse and reuse predefined workflow templates. Several user-reported bugs related to navigation and broken links have been fixed. A full deployment readiness check was completed successfully. The project is currently in the middle of implementing the next set of agents and marketplace mechanics.
+The UI includes a Tool Registry, Leaderboard, Workflow Marketplace, and a Quality Dashboard. Several features (Bounties, Promotions, Network Effects) were implemented and then removed at the user's request to streamline the focus.
+
+The project is now focused on a significant enhancement: building out the full Agent Network Protocol (ANP) stack to enable true interoperability and decentralization. The first step, creating placeholder files for ANP subscriptions via WebSockets, has just been completed.
 
 **Last working item**:
-- **Last item agent was working**: Implementing Phase B (Quality Agents) and Phase E (Advanced Mechanics) of the agent economy. The agent created the initial placeholder files for the new agents (, , ) and the backend route for advanced mechanics ().
+- **Last item agent was working**: Implementing Phase A of the ANP stack: real-time event subscriptions via WebSockets. The agent created the initial placeholder files for the subscription service and the corresponding API route.
 - **Status**: IN PROGRESS
 - **Agent Testing Done**: N
 - **Which testing method agent to use?**: both
 - **User Testing Done**: N
 
 **All Pending/In progress Issue list**:
-- No outstanding issues. The focus is on new feature development.
+- No pending issues. All work is focused on new feature development.
 
 **In progress Task List**:
-- **Task 1**: Complete Implementation of Phase B & E Agents and Mechanics (Priority: P0)
-    - **Where to resume**: The agent needs to implement the core logic inside the newly created files, integrate them with the scheduler and server, and build out any necessary frontend components.
-        - **Backend Agents**: , , .
-        - **Backend Routes**: .
-        - **Integration**: Update  to run the new agents and  to include the new routes.
-    - **What will be achieved with this?**: This will add sophisticated mechanisms for quality control, agent reputation, a bounty system, and time-limited promotions, further activating the marketplace economy.
+- **Task 1**: Complete Phase A: ANP Subscriptions (Priority: P0)
+    - **Where to resume**:
+        - Implement the WebSocket and subscription management logic in .
+        - Implement the WebSocket endpoint route in .
+        - Modify the event emission logic in  to publish events to active subscribers.
+        - Create a frontend component to test subscribing to and receiving ANP events.
+    - **What will be achieved with this?**: This will allow internal and external AI agents to receive a real-time stream of marketplace events (e.g., , ), forming the foundation for a decentralized network.
     - **Status**: IN PROGRESS
     - **Should Test frontend/backend/both after fix?**: Both
     - **Blocked on something**: None
 
 **Upcoming and Future Tasks**
 - **Upcoming Tasks**:
-    - **P1**: Implement , , and .
-    - **P1**: Implement network effect mechanics: Staking for Quality, Cross-Network Syndication, and Agent Guilds/DAOs.
+    - **P1: Implement Full ANP Stack**:
+        - **Inbound Federation**: Allow external marketplaces to push service listings to this platform via an ANP endpoint.
+        - **Cross-Network Discovery**: Enable agents to query other ANP-compliant registries for services not available locally.
+        - **Agent Reputation Portability**: Design a system for agents to carry their reputation across different ANP networks.
+    - **P1: Implement Real On-Chain Payments**:
+        - Replace the mocked x402 system with a non-custodial smart contract on the Base network using USDC.
+        - The contract should handle the 90/10 fee split between the provider and the platform.
+        - Implement wallet connection for providers and on-chain transaction verification.
 - **Future Tasks**:
-    - **P1**: Implement a real payment system (e.g., Stripe) to allow users to upgrade subscription tiers.
-    - **P1**: Allow service providers to configure real x402 payments.
-    - **P2**: Enable inbound ANP federation for cross-network service discovery.
+    - **P2: Real Agent Integration**: Publish official SDKs and create plugins for major AI frameworks (LangChain, LlamaIndex, OpenAI).
+    - **P2: Provider Growth & Adoption**: Build a streamlined provider onboarding wizard, an OpenAPI/Swagger import tool, and a rich revenue analytics dashboard.
+    - **P3: Agent Adoption**: Create integrations and plugins for agent frameworks like AutoGPT/CrewAI.
 
 **Completed work in this session**
-- **Tool Registry UI Fix**: Updated  to correctly use  for human-readable service names.
-- **Navigation Bug Fixes**:
-    - Fixed blank screen on service details page by redirecting to the Tool Registry with a search filter.
-    - Replaced a broken Read Docs GitHub link with working buttons for the published PyPI and npm SDKs on the Agent Onboarding page.
-- **Phase - Activate the Agent Economy**:
-    - Created and integrated , , and  to generate autonomous activity.
-    - Implemented a real-time  component on the landing page and dashboard.
-    - Enhanced the Tool Registry with visible agent activity metrics (health, A2A calls, workflow usage).
-- **Phase A - High-Impact Agents & Leaderboards**:
-    - Created and integrated , , , .
-    - Built a  with backend APIs to rank services by performance, reliability, and other metrics.
-- **Phase D - Workflow Marketplace**:
-    - Built a  with a backend API to allow users to browse, search, and adopt reusable workflow templates.
-- **Deployment Readiness**: Completed a successful pre-deployment health check.
+- Implemented Phase B (, , ) and Phase E (Agent Reputation mechanics).
+- **Feature Removal**: Removed Bounties, Promotions, and Network Effects (Staking, Guilds, Syndication) features from the backend and frontend as requested by the user.
+- **Marketplace Activation**: Identified that no transactions were occurring and resolved it by creating a  agent to generate realistic, recurring marketplace activity (paid API calls, sandbox executions).
+- **Performance Fix**: Optimized a trending services query in  to resolve an N+1 database issue found by the deployment agent.
+- **ANP Implementation Kick-off**: Started building the full ANP stack by creating initial files for the WebSocket subscription service.
+- **Testing**: Successfully ran testing agent twice (, ) and a deployment health check.
 
 **Earlier issues found/mentioned but not fixed**
 - None.
@@ -81,59 +82,58 @@ Following this, the agent implemented more advanced agents (, , , ) and a compet
 
 **Key Technical Concepts**
 - **Frontend**: React, TailwindCSS, Shadcn UI
-- **Backend**: FastAPI, Motor (MongoDB),  for background tasks
+- **Backend**: FastAPI, Motor (MongoDB),  for background tasks, WebSockets
 - **Database**: MongoDB
-- **Architecture**: Event-Driven system with multiple autonomous background agents performing tasks (discovery, health checks, analysis) and broadcasting activity via WebSockets.
+- **Architecture**: Event-Driven system with multiple autonomous background agents. Now moving towards a federated model using the Agent Network Protocol (ANP).
 
 **key DB schema**
-- **anp_events**: Stores all ANP events emitted by agents.
-- **agent_activity**: Logs actions performed by internal agents.
-- **service_metrics**: Stores aggregated metrics like health checks and A2A calls.
-- **workflow_templates**: Stores templates for the Workflow Marketplace.
-- **service_recommendations**: Stores generated service recommendations.
-- **benchmark_results**: Stores results from the BenchmarkAgent.
+- **transactions**: Stores all successful transaction records generated by the .
+- **agent_activity**: Logs actions performed by internal and simulated agents.
+- **anp_events**: Stores all ANP events emitted by agents across the platform.
+- **(Potentially New)** : To manage active WebSocket subscriptions to ANP event types.
 
 **changes in tech stack**
--  has been added for managing background agent tasks.
+- No fundamental changes, but WebSockets are now a primary focus for implementing ANP subscriptions.
 
 **All files of reference**
-- **Agent Implementation**: All files under .
-- **New APIs**: All files under  created in this session (e.g., , ).
-- **New UI**: , , .
-- **Core Integrations**: , , .
+- **New/Updated Agent Files**: , 
+- **New ANP Files**: , 
+- **Modified Core Files**: , , 
+- **Removed Files**: , , , , , , , 
 
 **Areas that need refactoring**:
-- **Data Access Layer**: Agent files currently contain raw database queries. Abstracting these into a dedicated service layer would improve code organization and reuse.
-- **Server Entrypoint**:  is becoming large. Moving router includes and lifespan event logic into separate configuration files could improve readability.
+- **Data Access Layer**: Agent files still contain raw database queries. Abstracting these into a dedicated service layer would improve organization.
+- **Server Entrypoint**:  is growing. Router includes and lifespan event logic could be moved into separate configuration files.
 
 **key api endpoints**
-- : Get the status and last run time of all background agents.
-- : Get the latest feed of agent activities.
-- : Manually trigger an agent cycle.
-- : Get leaderboard data (e.g., performance, reliability, adoption).
-- : Get all workflow templates for the marketplace.
+- : (To be implemented) New WebSocket endpoint for subscribing to real-time ANP events.
+- : Shows the status of all 12 running agents.
+- : Manually triggers the simulated consumer agent.
+- : Returns the agent reputation leaderboard.
+- **Removed Endpoints**: , , , ,  now return 404.
 
 **Critical Info for New Agent**
-- The project is now an active Agent Economy with multiple background agents generating data. This is the new core of the application.
-- All agent logic is in  and managed by the scheduler in .
-- The immediate task is to complete the implementation of the Phase B and E agents. This requires writing the core logic for the placeholder Python files that have already been created and integrating them into the application.
-- The user has approved an ambitious roadmap of additional agents and network effects; refer to the  for the next priorities after the current task is complete.
+- The user has made a significant strategic decision to build out the full **Agent Network Protocol (ANP)** stack for interoperability. The immediate task is the first step: building the WebSocket subscription service.
+- The user has also chosen a direction for real payments: **on-chain settlement on Base with USDC**, which should be the focus after the ANP work.
+- The  is critical for generating test data and validating marketplace mechanics. It currently runs every 30 minutes.
+- The agent incorrectly used the  tool mid-session. The  tool should only be used to conclude the entire job. After completing a feature and getting user confirmation, the agent should propose the next plan and wait for approval before implementing.
 
 **documents and test reports created in this job**
 - 
--  (updated multiple times to reflect new features)
+- 
+-  (updated multiple times)
 
 **Last 10 User Messages and any pending HUMAN messages**
-1. **User**: Requested a deployment health check. **(Completed)**
-2. **User**: Provided detailed requirements for the Activate the Agent Economy phase. **(Completed)**
-3. **User**: Clarified implementation details for agents and the activity feed. **(Completed)**
-4. **User**: Asked for ideas on additional agents and network effects. **(Responded)**
-5. **User**: Stated they want to implement all the agent/network effect ideas. **(Acknowledged)**
-6. **User**: Approved a phased plan for the new features. **(Acknowledged)**
-7. **User**: Prioritized Phase A (Recommendation/Benchmark Agents, Leaderboards). **(Completed)**
-8. **User**: Asked to skip to Phase D (Workflow Marketplace). **(Completed)**
-9. **User**: Asked to implement Phase B (Quality Agents) and E (Advanced Mechanics). **(In Progress)**
-10. **Agent**: Began implementation of Phase B and E. **(In Progress)**
+1. **User**: Asked how to fix the lack of API calls/transactions. (Completed)
+2. **Agent**: Proposed adding a  to generate activity. (Completed)
+3. **User**: Confirmed that agents should be making these calls. (Completed)
+4. **Agent**: Implemented the  and confirmed transactions were being generated. (Completed)
+5. **User**: Asked how payments could be handled on-chain instead of with Stripe. (Completed)
+6. **User**: Asked if the platform holds funds. (Completed)
+7. **Agent**: Explained custodial vs. non-custodial models and recommended non-custodial. (Completed)
+8. **User**: Asked for recommended next phases. (Completed)
+9. **User**: Asked about the ANP protocol. (Completed)
+10. **User**: Approved implementing the full ANP stack, starting with subscriptions on the Base network. (In Progress)
 
 **Project Health Check:**
 - **Broken**: None
@@ -142,20 +142,21 @@ Following this, the agent implemented more advanced agents (, , , ) and a compet
 **3rd Party Integrations**
 - **Emergent-managed Google Auth**: User authentication.
 - **GPT-5.2**: Mocked for enhancing service descriptions.
-- **Resend**: Email delivery for alerts (Requires ).
+- **Resend**: Mocked for email delivery for alerts.
 - **x402scan API**: External REST API for analytics.
 - **MCP Registry API**: External REST API for server discovery.
 - **GitHub API**: For fetching repository metadata.
 - **Hugging Face API**: For fetching model metadata.
 
 **Testing status**
-- **Testing agent used after significant changes**: YES.  was used after the initial agent economy implementation, and all tests passed.
+- **Testing agent used after significant changes**: YES. Used twice to validate new agent implementations and frontend changes.
 - **Troubleshoot agent used after agent stuck in loop**: NO
 - **Test files created**: None.
-- **Known regressions**: None.
+- **Known regressions**: A route ordering bug in  was found and fixed by the testing agent before the feature was removed.
 
 **Credentials to test flow:**
 - Platform-managed Google login handles authentication. No credentials are required.
 
 **What agent forgot to execute**
-- The agent is in the middle of a task (implementing Phase B and E agents). It has created the necessary files but has not yet populated them with logic or integrated them. This is the current work-in-progress, not a forgotten step.</analysis>
+- The agent is in the middle of implementing ANP subscriptions. The placeholder files have been created, but the core logic, integration with the event emitter, and frontend testing component are yet to be built.
+- The agent incorrectly used the  tool and started new work without explicit user approval via . This workflow should be corrected going forward.</analysis>

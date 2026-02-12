@@ -161,7 +161,7 @@ export class NexusClient {
   private timeout: number;
 
   constructor(config: NexusConfig = {}) {
-    this.baseUrl = config.baseUrl || 'https://agent-tools.preview.emergentagent.com';
+    this.baseUrl = config.baseUrl || 'https://aimarketplace-20.preview.emergentagent.com';
     this.apiKey = config.apiKey;
     this.timeout = config.timeout || 30000;
   }

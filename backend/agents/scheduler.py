@@ -25,8 +25,6 @@ from .quality_audit_agent import QualityAuditAgent
 from .test_suite_agent import TestSuiteAgent
 from .usage_analytics_agent import UsageAnalyticsAgent
 from .curation_agent import CurationAgent
-from .federation_agent import FederationAgent
-from .arbitrage_agent import ArbitrageAgent
 
 logger = logging.getLogger(__name__)
 
@@ -50,9 +48,7 @@ class AgentScheduler:
         "quality_audit": 4 * 3600,    # Every 4 hours
         "test_suite": 2 * 3600,       # Every 2 hours
         "usage_analytics": 6 * 3600,  # Every 6 hours
-        "curation": 3 * 3600,         # Every 3 hours
-        "federation": 8 * 3600,       # Every 8 hours
-        "arbitrage": 4 * 3600         # Every 4 hours
+        "curation": 3 * 3600          # Every 3 hours
     }
     
     def __init__(self):
@@ -72,10 +68,8 @@ class AgentScheduler:
         self.test_suite_agent = TestSuiteAgent()
         self.usage_analytics_agent = UsageAnalyticsAgent()
         
-        # Phase C agents
+        # Curation agent
         self.curation_agent = CurationAgent()
-        self.federation_agent = FederationAgent()
-        self.arbitrage_agent = ArbitrageAgent()
         
         self._running = False
         self._tasks: Dict[str, asyncio.Task] = {}

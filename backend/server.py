@@ -270,6 +270,9 @@ app.include_router(advanced_mechanics_router, prefix="/api")
 # ANP Subscriptions router
 app.include_router(anp_subscriptions_router, prefix="/api")
 
+# ANP Federation router
+app.include_router(anp_federation_router, prefix="/api")
+
 
 # Health check endpoint
 @app.get("/api/health")

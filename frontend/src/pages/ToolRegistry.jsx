@@ -87,6 +87,7 @@ export default function ToolRegistry() {
 
   const filteredTools = tools.filter(tool => {
     const matchesSearch = !search || 
+      (tool.display_name || tool.name).toLowerCase().includes(search.toLowerCase()) ||
       tool.name.toLowerCase().includes(search.toLowerCase()) ||
       tool.description.toLowerCase().includes(search.toLowerCase());
     const matchesCategory = selectedCategory === "all" || tool.category === selectedCategory;

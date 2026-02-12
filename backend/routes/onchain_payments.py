@@ -520,6 +520,18 @@ async def get_payment_stats():
     """
     Get aggregate payment statistics.
     """
+    # Stats endpoint works even when disabled (shows historical data)
+    if not BLOCKCHAIN_ENABLED:
+        return {
+            "enabled": False,
+            "status": "disabled",
+            "message": "Blockchain features are disabled",
+            "chain": BASE_SEPOLIA_CONFIG["chain_name"],
+            "payments": {"total": 0, "confirmed": 0, "pending": 0},
+            "volume": {"total_usdc": 0, "provider_earnings_usdc": 0, "platform_fees_usdc": 0},
+            "fee_split": {"provider_percent": 90, "platform_percent": 10}
+        }
+    
     # Total payments
     total_payments = await db.onchain_payments.count_documents({})
     confirmed_payments = await db.onchain_payments.count_documents({"status": "confirmed"})

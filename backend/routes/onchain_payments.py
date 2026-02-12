@@ -211,6 +211,12 @@ async def build_payment_transaction(request: BuildPaymentRequest):
     - 90% to the service provider
     - 10% to the platform
     """
+    if not BLOCKCHAIN_ENABLED:
+        raise HTTPException(
+            status_code=503, 
+            detail="Blockchain features are disabled. Use POST /api/aitp/call/{service_id} with payment_method='credits' instead."
+        )
+    
     blockchain = get_blockchain_service()
     
     if not blockchain.is_initialized:

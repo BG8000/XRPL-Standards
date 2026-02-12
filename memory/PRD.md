@@ -1523,6 +1523,51 @@ Full recommendation engine with multiple strategies for intelligent service disc
 - **Test Report:** `/app/test_reports/iteration_36.json`
 
 
+## What's Been Implemented (Feb 12, 2026) - Account Abstraction Payments P1 ✅
+
+### Architecture Overview
+K8s-compatible, REST-only implementation for gas-abstracted on-chain payments.
+
+**Components:**
+| Component | Provider | Purpose | Status |
+|-----------|----------|---------|--------|
+| Agent Wallets | Privy Server Wallets | Server-side signing | Ready (needs keys) |
+| Bundler | Gelato Bundler | ERC-4337 UserOp submission | Ready (needs keys) |
+| Paymaster | Gelato Gas Tank | Gas sponsorship | Ready (needs keys) |
+
+**Payment Flow:**
+```
+AI Agent → NEXUS Backend → Privy (Sign) → Gelato (Bundle+Sponsor) → On-Chain
+         All REST APIs ✅       No RPC needed
+```
+
+**New Files:**
+- `/app/backend/services/privy_wallets.py` - PrivyWalletsService
+- `/app/backend/services/gelato_bundler.py` - GelatoBundlerService  
+- `/app/backend/services/aa_payments.py` - AAPaymentService (orchestration)
+- `/app/backend/routes/aa_payments.py` - API routes
+- `/app/frontend/src/pages/AAPaymentsPage.jsx` - Frontend UI
+
+**API Endpoints:**
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| /api/aa/status | GET | Service status and components |
+| /api/aa/chains | GET | Supported chains (Base Sepolia default) |
+| /api/aa/agents/wallets | GET/POST | Manage agent wallets |
+| /api/aa/payments/execute | POST | Execute gas-abstracted payment |
+| /api/aa/payments/{hash} | GET | Payment status |
+| /api/aa/integration-guide | GET | Full SDK integration guide |
+
+**Required Configuration (backend/.env):**
+```
+PRIVY_APP_ID=your_privy_app_id
+PRIVY_APP_SECRET=your_privy_app_secret
+GELATO_API_KEY=your_gelato_api_key
+```
+
+**Testing:** 11 backend tests passed, frontend verified (`/app/test_reports/iteration_37.json`)
+
+
 ## Testing Status (Feb 2026)
 - **Backend:** 12 agents running + ANP Subscription Manager + Base Blockchain Service + AI Service + Recommendation Engine
 - **Frontend:** New pages: /anp-events, /sdk, /services/wizard, /payments

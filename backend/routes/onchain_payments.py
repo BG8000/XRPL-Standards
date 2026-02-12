@@ -108,13 +108,25 @@ async def get_chain_config():
 @router.get("/status")
 async def get_service_status():
     """Get blockchain service connection status"""
+    # Return disabled status if blockchain not enabled
+    if not BLOCKCHAIN_ENABLED:
+        return {
+            "status": "disabled",
+            "enabled": False,
+            "chain_id": BASE_SEPOLIA_CONFIG["chain_id"],
+            "chain_name": BASE_SEPOLIA_CONFIG["chain_name"],
+            "message": "Blockchain features are disabled. Use internal credits for payments.",
+            "alternative": "POST /api/aitp/call/{service_id} with payment_method='credits'"
+        }
+    
     blockchain = get_blockchain_service()
     
     if not blockchain.is_initialized:
         return {
             "status": "disconnected",
+            "enabled": True,
             "chain_id": BASE_SEPOLIA_CONFIG["chain_id"],
-            "message": "Blockchain service not initialized"
+            "message": "Blockchain service enabled but not connected to RPC"
         }
     
     try:
@@ -123,6 +135,7 @@ async def get_service_status():
         
         return {
             "status": "connected",
+            "enabled": True,
             "chain_id": BASE_SEPOLIA_CONFIG["chain_id"],
             "chain_name": BASE_SEPOLIA_CONFIG["chain_name"],
             "current_block": block_number,
@@ -133,6 +146,7 @@ async def get_service_status():
     except Exception as e:
         return {
             "status": "error",
+            "enabled": True,
             "error": str(e)
         }
 

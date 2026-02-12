@@ -221,6 +221,7 @@ const AppRouter = () => {
       <Route path="/workflows" element={<WorkflowMarketplacePage />} />
       <Route path="/workflows/:templateId" element={<WorkflowMarketplacePage />} />
       <Route path="/quality" element={<QualityDashboardPage />} />
+      <Route path="/anp-events" element={<ANPSubscriptionsPage />} />
     </Routes>
   );
 };

@@ -64,11 +64,44 @@ async def lifespan(app: FastAPI):
         await db.webhook_subscriptions.create_index("owner_id")
         await db.agent_api_key_usage.create_index("key_id")
         await db.agent_api_key_usage.create_index("timestamp")
+        
+        # Agent Economy indexes
+        await db.anp_events.create_index("event_id", unique=True)
+        await db.anp_events.create_index("event_type")
+        await db.anp_events.create_index("timestamp")
+        await db.anp_feed.create_index("timestamp")
+        await db.marketplace_agents.create_index("agent_id", unique=True)
+        await db.marketplace_agents.create_index("agent_type")
+        await db.agent_actions.create_index("agent_id")
+        await db.agent_actions.create_index("timestamp")
+        await db.service_health_checks.create_index("service_id")
+        await db.service_health_checks.create_index("timestamp")
+        await db.workflow_executions.create_index("execution_id", unique=True)
+        await db.workflow_executions.create_index("workflow_id")
+        await db.workflow_executions.create_index("timestamp")
+        
         logger.info("Database indexes created successfully")
     except Exception as e:
         logger.warning(f"Index creation warning: {e}")
     
+    # Start agent scheduler in background
+    try:
+        from agents.scheduler import agent_scheduler
+        import asyncio
+        asyncio.create_task(agent_scheduler.start())
+        logger.info("Agent scheduler started")
+    except Exception as e:
+        logger.warning(f"Agent scheduler start warning: {e}")
+    
     yield
+    
+    # Stop agent scheduler
+    try:
+        from agents.scheduler import agent_scheduler
+        await agent_scheduler.stop()
+        logger.info("Agent scheduler stopped")
+    except Exception as e:
+        logger.warning(f"Agent scheduler stop warning: {e}")
     
     logger.info("Shutting down NEXUS AI Agent Marketplace...")
 

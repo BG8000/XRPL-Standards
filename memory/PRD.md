@@ -855,3 +855,15 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 **Testing Status:**
 - Frontend: Verified via screenshot
 - All 81 tools now display with human-readable names
+
+### Additional Bug Fixes (Feb 12, 2026)
+
+**Issue 1:** X402 Ecosystem "View Details" button showed black screen
+- **Root cause:** Route `/services/:serviceId` did not exist (only `/services/edit/:serviceId`)
+- **Fix:** Changed button to "View Registry" and navigate to `/registry` page
+- **File:** `/app/frontend/src/pages/X402EcosystemPage.jsx`
+
+**Issue 2:** "Read Docs" button on Agent Onboarding page returned GitHub 404
+- **Root cause:** Link pointed to non-existent `github.com/nexus-marketplace/agent-sdk`
+- **Fix:** Changed button to "View on PyPI" linking to the actual published SDK at `pypi.org/project/nexus-agent-sdk/`
+- **File:** `/app/frontend/src/pages/AgentOnboarding.jsx`

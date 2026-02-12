@@ -207,7 +207,16 @@ class BaseBlockchainService:
     
     @property
     def is_initialized(self) -> bool:
-        return self._initialized and self.w3 is not None and self.w3.is_connected()
+        return self._enabled and self._initialized and self.w3 is not None and self.w3.is_connected()
+    
+    def _disabled_response(self, method: str) -> Dict[str, Any]:
+        """Return a standard disabled response"""
+        return {
+            "error": "Blockchain features are disabled",
+            "enabled": False,
+            "method": method,
+            "message": "Set BLOCKCHAIN_ENABLED=true to enable on-chain payments"
+        }
     
     def usdc_to_wei(self, amount: float) -> int:
         """Convert USDC amount to smallest units"""

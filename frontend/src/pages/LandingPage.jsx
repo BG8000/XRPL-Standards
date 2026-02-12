@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "../components/ui/button";
+import { ActivityFeed, ActivitySummaryCards } from "../components/ActivityFeed";
 import { 
   Zap, 
   Shield, 

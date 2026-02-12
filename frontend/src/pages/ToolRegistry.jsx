@@ -290,7 +290,7 @@ export default function ToolRegistry() {
         <div className="flex items-start justify-between mb-3">
           <div className="flex-1 min-w-0">
             <h3 className="font-chivo font-bold tracking-tight truncate">
-              {tool.name}
+              {tool.display_name || tool.name}
             </h3>
             <p className="text-xs text-muted-foreground">
               by {tool.provider_name}

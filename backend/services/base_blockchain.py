@@ -11,6 +11,11 @@ Base Sepolia Configuration:
 - Chain ID: 84532 (0x14a34)
 - USDC Contract: 0x036CbD53842c5426634E7929541eC2318f3dcf7e
 - Block Explorer: https://sepolia.basescan.org
+
+Deployment Note:
+- Blockchain features are OPTIONAL and disabled by default
+- Set BLOCKCHAIN_ENABLED=true in .env to enable
+- Requires web3 package and RPC connection
 """
 
 import os
@@ -18,14 +23,34 @@ import logging
 import asyncio
 from datetime import datetime, timezone
 from typing import Optional, Dict, Any, Tuple
-from web3 import Web3
-from web3.contract import Contract
-from eth_account import Account
 import json
 
 from database import db
 
 logger = logging.getLogger(__name__)
+
+# Feature flag for blockchain functionality
+BLOCKCHAIN_ENABLED = os.environ.get("BLOCKCHAIN_ENABLED", "false").lower() == "true"
+
+# Conditional web3 imports - only load if blockchain is enabled
+Web3 = None
+Contract = None
+Account = None
+
+if BLOCKCHAIN_ENABLED:
+    try:
+        from web3 import Web3 as _Web3
+        from web3.contract import Contract as _Contract
+        from eth_account import Account as _Account
+        Web3 = _Web3
+        Contract = _Contract
+        Account = _Account
+        logger.info("Blockchain support enabled - web3 loaded successfully")
+    except ImportError as e:
+        logger.warning(f"Blockchain enabled but web3 not available: {e}")
+        BLOCKCHAIN_ENABLED = False
+else:
+    logger.info("Blockchain support disabled (set BLOCKCHAIN_ENABLED=true to enable)")
 
 # Base Sepolia Configuration
 BASE_SEPOLIA_CONFIG = {

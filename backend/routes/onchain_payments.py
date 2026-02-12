@@ -72,9 +72,21 @@ async def get_chain_config():
     Get Base Sepolia chain configuration.
     Frontend uses this to configure wallet connections.
     """
+    # Return disabled status if blockchain not enabled
+    if not BLOCKCHAIN_ENABLED:
+        return {
+            "enabled": False,
+            "status": "disabled",
+            "message": "Blockchain features are disabled in this deployment",
+            "chain_id": BASE_SEPOLIA_CONFIG["chain_id"],
+            "chain_name": BASE_SEPOLIA_CONFIG["chain_name"],
+            "help": "Set BLOCKCHAIN_ENABLED=true in backend/.env to enable"
+        }
+    
     blockchain = get_blockchain_service()
     
     return {
+        "enabled": True,
         "chain_id": BASE_SEPOLIA_CONFIG["chain_id"],
         "chain_id_hex": BASE_SEPOLIA_CONFIG["chain_id_hex"],
         "chain_name": BASE_SEPOLIA_CONFIG["chain_name"],

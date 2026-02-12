@@ -466,9 +466,9 @@ export default function X402EcosystemPage() {
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => navigate(`/services/${service.service_id}`)}
+                              onClick={() => navigate(`/registry`)}
                             >
-                              View Details
+                              View Registry
                             </Button>
                           </div>
                         </div>

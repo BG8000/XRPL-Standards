@@ -634,11 +634,11 @@ result = client.execute_tool(
               <Button
                 size="lg"
                 variant="outline"
-                onClick={() => window.open("https://github.com/nexus-marketplace/agent-sdk", "_blank")}
+                onClick={() => window.open("https://pypi.org/project/nexus-agent-sdk/", "_blank")}
                 className="rounded-full"
               >
                 <BookOpen className="w-4 h-4 mr-2" />
-                Read Docs
+                View on PyPI
               </Button>
             </div>
           </Card>

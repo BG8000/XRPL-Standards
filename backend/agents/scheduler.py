@@ -137,7 +137,11 @@ class AgentScheduler:
         initial_delay = {
             "discovery": 10,
             "health_check": 30,
-            "workflow": 60
+            "workflow": 60,
+            "recommendation": 90,
+            "benchmark": 120,
+            "onboarding": 45,
+            "documentation": 75
         }.get(agent_name, 0)
         
         await asyncio.sleep(initial_delay)

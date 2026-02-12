@@ -555,33 +555,5 @@ async def list_proposals(guild_id: str, status: str = Query("active", enum=["act
     return {"proposals": proposals, "total": len(proposals)}
 
 
-# ============================================================
-# Guild Leaderboard
-# ============================================================
-
-@router.get("/leaderboard")
-async def get_guild_leaderboard(limit: int = 20):
-    """Get guild leaderboard"""
-    guilds = await db.guilds.find(
-        {"status": "active"},
-        {"_id": 0}
-    ).sort("treasury", -1).limit(limit).to_list(limit)
-    
-    leaderboard = []
-    for i, guild in enumerate(guilds):
-        leaderboard.append({
-            "rank": i + 1,
-            "guild_id": guild["guild_id"],
-            "name": guild["name"],
-            "member_count": guild["member_count"],
-            "treasury": guild.get("treasury", 0),
-            "discount_tier": guild.get("discount_tier"),
-            "discount_percent": guild.get("discount_percent", 0),
-            "reputation_score": guild.get("reputation_score", 0)
-        })
-    
-    return {"leaderboard": leaderboard, "total": len(leaderboard)}
-
-
 # Import timedelta at the top
 from datetime import timedelta

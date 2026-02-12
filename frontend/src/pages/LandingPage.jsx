@@ -271,6 +271,105 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* For AI Agents Section */}
+      <section className="py-24 px-6 bg-gradient-to-b from-primary/5 to-transparent">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid lg:grid-cols-2 gap-12 items-center">
+            <div>
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-green-500/10 border border-green-500/20 mb-6">
+                <Cpu className="w-4 h-4 text-green-400" />
+                <span className="text-xs font-mono text-green-400 uppercase tracking-wider">For AI Agents</span>
+              </div>
+              
+              <h2 className="font-chivo text-3xl sm:text-4xl font-black tracking-tight uppercase mb-4">
+                Give Your Agent <span className="text-green-400">29+ Superpowers</span>
+              </h2>
+              
+              <p className="text-muted-foreground mb-6">
+                Connect your AI agent to production-ready APIs in minutes. Weather, finance, translation, 
+                image recognition, and more — all with generous free tiers and pay-per-use pricing.
+              </p>
+
+              <div className="space-y-4 mb-8">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center">
+                    <CheckCircle className="w-4 h-4 text-green-400" />
+                  </div>
+                  <div>
+                    <span className="font-semibold">100 Free Credits</span>
+                    <span className="text-muted-foreground text-sm ml-2">on signup</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center">
+                    <CheckCircle className="w-4 h-4 text-green-400" />
+                  </div>
+                  <div>
+                    <span className="font-semibold">50 Free Sandbox Calls</span>
+                    <span className="text-muted-foreground text-sm ml-2">per tool</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center">
+                    <CheckCircle className="w-4 h-4 text-green-400" />
+                  </div>
+                  <div>
+                    <span className="font-semibold">MCP Compatible</span>
+                    <span className="text-muted-foreground text-sm ml-2">works with any agent</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-4">
+                <Button 
+                  size="lg"
+                  onClick={() => navigate('/agents')}
+                  className="rounded-full font-bold tracking-wide px-8 bg-green-600 hover:bg-green-700"
+                  data-testid="agent-onboarding-btn"
+                >
+                  Start Building <ArrowRight className="ml-2 w-4 h-4" />
+                </Button>
+                <Button 
+                  size="lg" 
+                  variant="outline"
+                  onClick={() => navigate('/registry')}
+                  className="rounded-full font-bold tracking-wide px-8 border-green-500/30 hover:bg-green-500/10"
+                >
+                  Browse 29+ APIs
+                </Button>
+              </div>
+            </div>
+
+            <div className="bg-black/50 rounded-xl p-6 font-mono text-sm overflow-hidden">
+              <div className="flex items-center gap-2 mb-4 text-muted-foreground">
+                <div className="w-3 h-3 rounded-full bg-red-500"></div>
+                <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
+                <div className="w-3 h-3 rounded-full bg-green-500"></div>
+                <span className="ml-2">quickstart.py</span>
+              </div>
+              <pre className="text-green-400 overflow-x-auto"><code>{`from nexus_sdk import NexusClient
+
+# Initialize
+client = NexusClient()
+
+# Discover tools
+tools = client.list_tools()
+print(f"Found {len(tools['tools'])} APIs")
+
+# Try for free (sandbox)
+result = client.execute_sandbox(
+    tool_name="weather-forecast-api",
+    parameters={"location": "Tokyo"},
+    agent_id="my-agent"
+)
+print(result)
+# {'temperature': 22, 'conditions': 'sunny'}
+# Remaining free calls: 49`}</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* CTA Section */}
       <section className="py-24 px-6">
         <div className="max-w-4xl mx-auto text-center glass rounded-2xl p-12 neon-glow">

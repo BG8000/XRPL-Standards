@@ -185,9 +185,7 @@ class AgentScheduler:
             "quality_audit": 150,
             "test_suite": 180,
             "usage_analytics": 210,
-            "curation": 240,
-            "federation": 270,
-            "arbitrage": 300
+            "curation": 240
         }.get(agent_name, 0)
         
         await asyncio.sleep(initial_delay)

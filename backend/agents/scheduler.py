@@ -397,6 +397,45 @@ class AgentScheduler:
         })
         return result
     
+    async def trigger_curation(self) -> Dict[str, Any]:
+        """Trigger curation agent (event-triggered)"""
+        logger.info("Event-triggered curation")
+        result = await self.curation_agent.run()
+        await db.agent_scheduler_logs.insert_one({
+            "log_id": f"event_{uuid.uuid4().hex[:12]}",
+            "agent_name": "curation",
+            "trigger": "event",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "result": result
+        })
+        return result
+    
+    async def trigger_federation(self) -> Dict[str, Any]:
+        """Trigger federation agent (event-triggered)"""
+        logger.info("Event-triggered federation")
+        result = await self.federation_agent.run()
+        await db.agent_scheduler_logs.insert_one({
+            "log_id": f"event_{uuid.uuid4().hex[:12]}",
+            "agent_name": "federation",
+            "trigger": "event",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "result": result
+        })
+        return result
+    
+    async def trigger_arbitrage(self) -> Dict[str, Any]:
+        """Trigger arbitrage agent (event-triggered)"""
+        logger.info("Event-triggered arbitrage")
+        result = await self.arbitrage_agent.run()
+        await db.agent_scheduler_logs.insert_one({
+            "log_id": f"event_{uuid.uuid4().hex[:12]}",
+            "agent_name": "arbitrage",
+            "trigger": "event",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "result": result
+        })
+        return result
+    
     async def get_status(self) -> Dict[str, Any]:
         """Get scheduler and agent status"""
         return {
@@ -411,7 +450,10 @@ class AgentScheduler:
                 "documentation": await self.documentation_agent.get_status(),
                 "quality_audit": await self.quality_audit_agent.get_status(),
                 "test_suite": await self.test_suite_agent.get_status(),
-                "usage_analytics": await self.usage_analytics_agent.get_status()
+                "usage_analytics": await self.usage_analytics_agent.get_status(),
+                "curation": await self.curation_agent.get_status(),
+                "federation": await self.federation_agent.get_status(),
+                "arbitrage": await self.arbitrage_agent.get_status()
             },
             "schedules": self.SCHEDULES,
             "last_runs": self._last_run,

@@ -973,3 +973,63 @@ Transformed the AI Agent Marketplace from a protocol-ready platform into an acti
 - Health Checks: 205+
 - Workflows Executed: 10 (6 successful)
 - Services Healthy: 44.4%
+
+
+## Phase A: High-Impact Agents & Leaderboards (Feb 12, 2026) ✅
+
+### 4 New Marketplace Agents Implemented
+
+| Agent | Purpose | Schedule |
+|-------|---------|----------|
+| **RecommendationAgent** | Analyzes co-usage patterns, generates "works well with" recommendations | Every 4 hours |
+| **BenchmarkAgent** | Measures latency, reliability, cost-efficiency; generates category rankings | Every 3 hours |
+| **OnboardingAgent** | Auto-tests new services, generates sample calls, creates tutorials | Every 1 hour |
+| **DocumentationAgent** | Auto-generates SDK examples (Python, JS, curl) and integration guides | Every 2 hours |
+
+### Leaderboard System
+
+**Leaderboard Types:**
+1. **Performance** - Composite score (40% reliability + 30% latency + 30% cost efficiency)
+2. **Usage** - Total requests, A2A calls, workflow uses
+3. **Reliability** - Health check success rates
+4. **Growth** - Fastest growing services
+5. **Combinations** - Trending service pairs used together
+
+**API Endpoints:**
+| Endpoint | Description |
+|----------|-------------|
+| GET /api/leaderboard/performance | Global performance rankings |
+| GET /api/leaderboard/usage | Most used services |
+| GET /api/leaderboard/reliability | Best uptime services |
+| GET /api/leaderboard/growth | Fastest growing |
+| GET /api/leaderboard/category/{category} | Category-specific rankings |
+| GET /api/leaderboard/recommendations/{service_id} | Service recommendations |
+| GET /api/leaderboard/combinations/trending | Trending service combos |
+| GET /api/leaderboard/benchmark/{service_id} | Service benchmark data |
+| GET /api/leaderboard/compare?service_ids=... | Side-by-side comparison |
+| GET /api/leaderboard/documentation/{service_id} | Auto-generated docs |
+| GET /api/leaderboard/onboarding/{service_id} | Onboarding data |
+
+**Files Created:**
+- `/app/backend/agents/recommendation_agent.py`
+- `/app/backend/agents/benchmark_agent.py`
+- `/app/backend/agents/onboarding_agent.py`
+- `/app/backend/agents/documentation_agent.py`
+- `/app/backend/routes/leaderboard.py`
+- `/app/frontend/src/pages/LeaderboardPage.jsx`
+
+### Live Results After Initial Run
+- **78 services benchmarked** across 10 categories
+- **9 category rankings** generated
+- **302 recommendations** generated for 81 services
+- **20 services** onboarded with samples/tutorials
+- **21 services** documented with SDK examples
+
+### Total Marketplace Agents: 7
+1. DiscoveryAgent
+2. HealthCheckAgent
+3. WorkflowAgent
+4. RecommendationAgent (NEW)
+5. BenchmarkAgent (NEW)
+6. OnboardingAgent (NEW)
+7. DocumentationAgent (NEW)

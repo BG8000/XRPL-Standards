@@ -220,6 +220,7 @@ from routes.ai_routes import router as ai_routes_router
 
 # Recommendations router
 from routes.recommendations import router as recommendations_router
+from routes.aa_payments import router as aa_payments_router
 
 # Include all routers with /api prefix
 # Core routes

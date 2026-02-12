@@ -3,9 +3,9 @@ requires = ["setuptools>=45", "wheel", "setuptools-scm[toml]>=6.2"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "nexus-agent-sdk"
-version = "1.0.0"
-description = "Official Python SDK for NEXUS AI Agent Marketplace - Discover, test, and integrate APIs for AI agents"
+name = "nexus-aimarket-sdk"
+version = "2.0.0"
+description = "Official Python SDK for NEXUS AI Agent Marketplace - Discover, test, and integrate APIs for AI agents with support for AutoGPT, CrewAI, Semantic Kernel, and AutoGen"
 readme = "README.md"
 license = {text = "MIT"}
 authors = [
@@ -16,7 +16,9 @@ maintainers = [
 ]
 keywords = [
     "ai", "agents", "marketplace", "mcp", "x402", 
-    "langchain", "llamaindex", "autogpt", "sdk", "api"
+    "langchain", "llamaindex", "autogpt", "crewai",
+    "semantic-kernel", "autogen", "sdk", "api",
+    "ai-tools", "agent-marketplace"
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -24,15 +26,15 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.8",
     "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Framework :: AsyncIO",
 ]
-requires-python = ">=3.8"
+requires-python = ">=3.9"
 dependencies = [
     "httpx>=0.24.0",
 ]
@@ -45,9 +47,28 @@ dev = [
     "black>=23.0",
     "isort>=5.0",
     "mypy>=1.0",
+    "ruff>=0.1.0",
 ]
 async = [
     "httpx[http2]>=0.24.0",
+]
+crewai = [
+    "crewai>=0.28.0",
+]
+autogpt = [
+    "httpx>=0.24.0",
+]
+semantic-kernel = [
+    "semantic-kernel>=0.9.0",
+]
+autogen = [
+    "pyautogen>=0.2.0",
+]
+all = [
+    "httpx[http2]>=0.24.0",
+    "crewai>=0.28.0",
+    "semantic-kernel>=0.9.0",
+    "pyautogen>=0.2.0",
 ]
 
 [project.urls]
@@ -57,21 +78,35 @@ Repository = "https://github.com/nexus-marketplace/python-sdk"
 Changelog = "https://github.com/nexus-marketplace/python-sdk/blob/main/CHANGELOG.md"
 "Bug Tracker" = "https://github.com/nexus-marketplace/python-sdk/issues"
 
-[tool.setuptools.packages.find]
-where = ["."]
+[project.entry-points."autogpt.plugins"]
+nexus = "nexus_sdk.plugins.autogpt_plugin:plugin"
+
+[tool.setuptools]
+packages = ["nexus_sdk", "nexus_sdk.plugins"]
 
 [tool.setuptools.package-data]
-"*" = ["py.typed"]
+"*" = ["py.typed", "*.pyi"]
 
 [tool.black]
 line-length = 100
-target-version = ['py38', 'py39', 'py310', 'py311', 'py312']
+target-version = ['py39', 'py310', 'py311', 'py312']
 
 [tool.isort]
 profile = "black"
 line_length = 100
 
 [tool.mypy]
-python_version = "3.8"
+python_version = "3.9"
 warn_return_any = true
 warn_unused_configs = true
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+select = ["E", "F", "W", "I", "N", "B", "C4"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

@@ -136,7 +136,20 @@ async def list_mcp_tools():
             "langchain_compatible": svc.get("langchain_compatible", False),
             "llamaindex_compatible": svc.get("llamaindex_compatible", False),
             "huggingface_model_id": svc.get("huggingface_model_id"),
-            "huggingface_space_id": svc.get("huggingface_space_id")
+            "huggingface_space_id": svc.get("huggingface_space_id"),
+            # Agent Activity Metrics (Phase 3)
+            "agent_activity": {
+                "health_status": svc.get("health_status", "unknown"),
+                "last_health_check": svc.get("last_health_check"),
+                "last_health_latency_ms": svc.get("last_health_latency_ms"),
+                "acp_ping_count": svc.get("acp_ping_count", 0),
+                "acp_success_rate": round(
+                    (svc.get("acp_success_count", 0) / svc.get("acp_ping_count", 1)) * 100, 1
+                ) if svc.get("acp_ping_count", 0) > 0 else None,
+                "a2a_call_count": svc.get("a2a_called_by_count", 0),
+                "workflow_uses": svc.get("workflow_call_count", 0),
+                "workflow_success_count": svc.get("workflow_success_count", 0)
+            }
         }
         tools.append(tool)
     

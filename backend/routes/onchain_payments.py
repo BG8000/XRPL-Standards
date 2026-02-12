@@ -6,6 +6,11 @@ Endpoints for:
 - Verifying transaction status
 - Recording and tracking payments
 - Getting wallet balances
+
+Deployment Note:
+- Blockchain features are OPTIONAL and disabled by default
+- Set BLOCKCHAIN_ENABLED=true in backend/.env to enable
+- When disabled, endpoints return appropriate status responses
 """
 
 from fastapi import APIRouter, HTTPException, Query, BackgroundTasks
@@ -16,7 +21,7 @@ import uuid
 import logging
 
 from database import db
-from services.base_blockchain import get_blockchain_service, BASE_SEPOLIA_CONFIG
+from services.base_blockchain import get_blockchain_service, BASE_SEPOLIA_CONFIG, BLOCKCHAIN_ENABLED
 from services.anp_events import emit_anp_event, ANPEventType
 
 logger = logging.getLogger(__name__)

@@ -193,6 +193,30 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* Agent Activity Section */}
+      <section className="py-16 px-6 border-t border-white/5">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-8">
+            <h2 className="font-chivo text-2xl sm:text-3xl font-black tracking-tight uppercase mb-2">
+              Live Agent <span className="text-primary">Activity</span>
+            </h2>
+            <p className="text-muted-foreground text-sm max-w-xl mx-auto">
+              Real-time activity from marketplace agents testing services, executing workflows, and maintaining network health.
+            </p>
+          </div>
+          
+          {/* Summary Cards */}
+          <div className="mb-8">
+            <ActivitySummaryCards />
+          </div>
+          
+          {/* Activity Feed */}
+          <div className="max-w-3xl mx-auto">
+            <ActivityFeed limit={8} showRefresh={true} />
+          </div>
+        </div>
+      </section>
+
       {/* Features Section */}
       <section className="py-24 px-6">
         <div className="max-w-7xl mx-auto">

@@ -509,7 +509,7 @@ export default function ToolRegistry() {
           </Card>
 
           {/* Marketplace Features Navigation */}
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
             <Button 
               variant="outline" 
               onClick={() => navigate("/leaderboard")}
@@ -536,6 +536,15 @@ export default function ToolRegistry() {
             >
               <Shield className="w-4 h-4 mr-2 text-cyan-400" />
               Quality
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={() => navigate("/anp-events")}
+              className="border-white/10 hover:bg-green-500/10 hover:border-green-500/30 justify-start"
+              data-testid="nav-anp-events"
+            >
+              <Activity className="w-4 h-4 mr-2 text-green-400" />
+              Live Events
             </Button>
           </div>
 

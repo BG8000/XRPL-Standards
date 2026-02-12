@@ -271,6 +271,40 @@ export default function ToolRegistry() {
           </div>
         )}
 
+        {/* Agent Activity Metrics */}
+        {tool.agent_activity && (tool.agent_activity.acp_ping_count > 0 || tool.agent_activity.a2a_call_count > 0 || tool.agent_activity.workflow_uses > 0) && (
+          <div className="grid grid-cols-3 gap-2 p-2 bg-black/30 rounded-lg mb-3">
+            <div className="text-center">
+              <div className="text-xs text-muted-foreground flex items-center justify-center gap-1">
+                <Heart className="w-3 h-3 text-green-400" />
+                Health
+              </div>
+              <div className={`font-mono text-sm ${
+                tool.agent_activity.health_status === 'healthy' ? 'text-green-400' :
+                tool.agent_activity.health_status === 'degraded' ? 'text-yellow-400' :
+                'text-muted-foreground'
+              }`}>
+                {tool.agent_activity.health_status === 'healthy' ? '✓' : 
+                 tool.agent_activity.health_status === 'degraded' ? '!' : '-'}
+              </div>
+            </div>
+            <div className="text-center">
+              <div className="text-xs text-muted-foreground flex items-center justify-center gap-1">
+                <Activity className="w-3 h-3 text-blue-400" />
+                A2A
+              </div>
+              <div className="font-mono text-sm text-white">{tool.agent_activity.a2a_call_count || 0}</div>
+            </div>
+            <div className="text-center">
+              <div className="text-xs text-muted-foreground flex items-center justify-center gap-1">
+                <GitBranch className="w-3 h-3 text-purple-400" />
+                Flows
+              </div>
+              <div className="font-mono text-sm text-white">{tool.agent_activity.workflow_uses || 0}</div>
+            </div>
+          </div>
+        )}
+
         {/* Protocol Badges */}
         <div className="pt-3 border-t border-white/5">
           <ProtocolBadges service={tool} compact />

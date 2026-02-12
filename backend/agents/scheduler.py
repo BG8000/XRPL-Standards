@@ -21,6 +21,9 @@ from .recommendation_agent import RecommendationAgent
 from .benchmark_agent import BenchmarkAgent
 from .onboarding_agent import OnboardingAgent
 from .documentation_agent import DocumentationAgent
+from .quality_audit_agent import QualityAuditAgent
+from .test_suite_agent import TestSuiteAgent
+from .usage_analytics_agent import UsageAnalyticsAgent
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +43,10 @@ class AgentScheduler:
         "recommendation": 4 * 3600,   # Every 4 hours
         "benchmark": 3 * 3600,        # Every 3 hours
         "onboarding": 1 * 3600,       # Every 1 hour
-        "documentation": 2 * 3600     # Every 2 hours
+        "documentation": 2 * 3600,    # Every 2 hours
+        "quality_audit": 4 * 3600,    # Every 4 hours
+        "test_suite": 2 * 3600,       # Every 2 hours
+        "usage_analytics": 6 * 3600   # Every 6 hours
     }
     
     def __init__(self):
@@ -54,6 +60,11 @@ class AgentScheduler:
         self.benchmark_agent = BenchmarkAgent()
         self.onboarding_agent = OnboardingAgent()
         self.documentation_agent = DocumentationAgent()
+        
+        # Phase B agents
+        self.quality_audit_agent = QualityAuditAgent()
+        self.test_suite_agent = TestSuiteAgent()
+        self.usage_analytics_agent = UsageAnalyticsAgent()
         
         self._running = False
         self._tasks: Dict[str, asyncio.Task] = {}
@@ -72,7 +83,12 @@ class AgentScheduler:
         await self.onboarding_agent.initialize()
         await self.documentation_agent.initialize()
         
-        logger.info("All marketplace agents initialized (7 agents)")
+        # Phase B agents
+        await self.quality_audit_agent.initialize()
+        await self.test_suite_agent.initialize()
+        await self.usage_analytics_agent.initialize()
+        
+        logger.info("All marketplace agents initialized (10 agents)")
     
     async def start(self):
         """Start the scheduler with all background tasks"""

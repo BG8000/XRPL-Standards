@@ -209,6 +209,9 @@ from routes.advanced_mechanics import router as advanced_mechanics_router
 # ANP Subscriptions router
 from routes.anp_subscriptions import router as anp_subscriptions_router
 
+# ANP Federation router
+from routes.anp_federation import router as anp_federation_router
+
 # Include all routers with /api prefix
 # Core routes
 app.include_router(auth_router, prefix="/api")

@@ -22,11 +22,8 @@ import {
   Heart,
   GitBranch,
   Activity,
-  Target,
-  Percent,
   Shield,
-  Trophy,
-  Globe
+  Trophy
 } from "lucide-react";
 import { toast } from "sonner";
 import { IntegrationBadges } from "../components/IntegrationBadges";
@@ -512,7 +509,7 @@ export default function ToolRegistry() {
           </Card>
 
           {/* Marketplace Features Navigation */}
-          <div className="grid grid-cols-2 md:grid-cols-6 gap-3 mb-8">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-8">
             <Button 
               variant="outline" 
               onClick={() => navigate("/leaderboard")}
@@ -533,39 +530,12 @@ export default function ToolRegistry() {
             </Button>
             <Button 
               variant="outline" 
-              onClick={() => navigate("/bounties")}
-              className="border-white/10 hover:bg-orange-500/10 hover:border-orange-500/30 justify-start"
-              data-testid="nav-bounties"
-            >
-              <Target className="w-4 h-4 mr-2 text-orange-400" />
-              Bounties
-            </Button>
-            <Button 
-              variant="outline" 
-              onClick={() => navigate("/promotions")}
-              className="border-white/10 hover:bg-purple-500/10 hover:border-purple-500/30 justify-start"
-              data-testid="nav-promotions"
-            >
-              <Percent className="w-4 h-4 mr-2 text-purple-400" />
-              Promotions
-            </Button>
-            <Button 
-              variant="outline" 
               onClick={() => navigate("/quality")}
               className="border-white/10 hover:bg-cyan-500/10 hover:border-cyan-500/30 justify-start"
               data-testid="nav-quality"
             >
               <Shield className="w-4 h-4 mr-2 text-cyan-400" />
               Quality
-            </Button>
-            <Button 
-              variant="outline" 
-              onClick={() => navigate("/network")}
-              className="border-white/10 hover:bg-emerald-500/10 hover:border-emerald-500/30 justify-start"
-              data-testid="nav-network"
-            >
-              <Globe className="w-4 h-4 mr-2 text-emerald-400" />
-              Network
             </Button>
           </div>
 

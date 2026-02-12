@@ -142,6 +142,9 @@ from routes.protocols.agents_json import router as agents_json_router
 from routes.anp_readiness import router as anp_readiness_router
 from routes.admin_approvals import router as admin_approvals_router
 
+# Agent Economy router
+from routes.agent_economy import router as agent_economy_router
+
 # Include all routers with /api prefix
 # Core routes
 app.include_router(auth_router, prefix="/api")

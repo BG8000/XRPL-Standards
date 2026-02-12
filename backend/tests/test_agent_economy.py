@@ -205,27 +205,28 @@ class TestWorkflowTemplates:
         templates = data.get("templates", [])
         
         for template in templates:
-            assert "id" in template
+            assert "workflow_id" in template
             assert "name" in template
             assert "description" in template
             assert "steps" in template
+            assert "expected_flow" in template
     
     def test_workflow_templates_ids(self):
-        """Workflow templates have expected IDs"""
+        """Workflow templates have expected workflow_ids"""
         response = requests.get(f"{BASE_URL}/api/agent-economy/workflows/templates")
         assert response.status_code == 200
         
         data = response.json()
         templates = data.get("templates", [])
-        template_ids = [t["id"] for t in templates]
+        template_ids = [t["workflow_id"] for t in templates]
         
         # Check for expected workflow template IDs
         expected_ids = [
-            "health_check_all",
-            "discover_and_verify",
-            "sandbox_promotion",
-            "a2a_chain_test",
-            "full_service_audit"
+            "weather_translate",
+            "sentiment_summary",
+            "data_enrichment",
+            "search_analyze",
+            "image_describe"
         ]
         
         for expected_id in expected_ids:

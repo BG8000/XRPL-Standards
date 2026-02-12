@@ -93,7 +93,23 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.warning(f"Agent scheduler start warning: {e}")
     
+    # Start ANP subscription manager
+    try:
+        from services.anp_subscriptions import anp_subscription_manager
+        await anp_subscription_manager.start()
+        logger.info("ANP subscription manager started")
+    except Exception as e:
+        logger.warning(f"ANP subscription manager start warning: {e}")
+    
     yield
+    
+    # Stop ANP subscription manager
+    try:
+        from services.anp_subscriptions import anp_subscription_manager
+        await anp_subscription_manager.stop()
+        logger.info("ANP subscription manager stopped")
+    except Exception as e:
+        logger.warning(f"ANP subscription manager stop warning: {e}")
     
     # Stop agent scheduler
     try:

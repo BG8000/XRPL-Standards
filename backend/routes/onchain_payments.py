@@ -160,6 +160,12 @@ async def get_wallet_balance(address: str):
     """
     Get USDC and ETH balance for a wallet address.
     """
+    if not BLOCKCHAIN_ENABLED:
+        raise HTTPException(
+            status_code=503, 
+            detail="Blockchain features are disabled. Use internal credits system."
+        )
+    
     blockchain = get_blockchain_service()
     
     if not blockchain.is_initialized:

@@ -238,6 +238,64 @@ class AgentScheduler:
         
         return result
     
+    async def trigger_recommendation(self) -> Dict[str, Any]:
+        """Trigger recommendation agent (event-triggered)"""
+        logger.info("Event-triggered recommendation")
+        result = await self.recommendation_agent.run()
+        await db.agent_scheduler_logs.insert_one({
+            "log_id": f"event_{uuid.uuid4().hex[:12]}",
+            "agent_name": "recommendation",
+            "trigger": "event",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "result": result
+        })
+        return result
+    
+    async def trigger_benchmark(self, category: Optional[str] = None) -> Dict[str, Any]:
+        """Trigger benchmark agent (event-triggered)"""
+        logger.info(f"Event-triggered benchmark: {category or 'all categories'}")
+        result = await self.benchmark_agent.run()
+        await db.agent_scheduler_logs.insert_one({
+            "log_id": f"event_{uuid.uuid4().hex[:12]}",
+            "agent_name": "benchmark",
+            "trigger": "event",
+            "trigger_data": {"category": category},
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "result": result
+        })
+        return result
+    
+    async def trigger_onboarding(self, service_id: Optional[str] = None) -> Dict[str, Any]:
+        """Trigger onboarding agent (event-triggered)"""
+        logger.info(f"Event-triggered onboarding: {service_id or 'all new services'}")
+        if service_id:
+            result = await self.onboarding_agent.onboard_single_service(service_id)
+        else:
+            result = await self.onboarding_agent.run()
+        await db.agent_scheduler_logs.insert_one({
+            "log_id": f"event_{uuid.uuid4().hex[:12]}",
+            "agent_name": "onboarding",
+            "trigger": "event",
+            "trigger_data": {"service_id": service_id},
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "result": result
+        })
+        return result
+    
+    async def trigger_documentation(self, service_id: Optional[str] = None) -> Dict[str, Any]:
+        """Trigger documentation agent (event-triggered)"""
+        logger.info(f"Event-triggered documentation: {service_id or 'all services'}")
+        result = await self.documentation_agent.run()
+        await db.agent_scheduler_logs.insert_one({
+            "log_id": f"event_{uuid.uuid4().hex[:12]}",
+            "agent_name": "documentation",
+            "trigger": "event",
+            "trigger_data": {"service_id": service_id},
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "result": result
+        })
+        return result
+    
     async def get_status(self) -> Dict[str, Any]:
         """Get scheduler and agent status"""
         return {
@@ -245,7 +303,11 @@ class AgentScheduler:
             "agents": {
                 "discovery": await self.discovery_agent.get_status(),
                 "health_check": await self.health_check_agent.get_status(),
-                "workflow": await self.workflow_agent.get_status()
+                "workflow": await self.workflow_agent.get_status(),
+                "recommendation": await self.recommendation_agent.get_status(),
+                "benchmark": await self.benchmark_agent.get_status(),
+                "onboarding": await self.onboarding_agent.get_status(),
+                "documentation": await self.documentation_agent.get_status()
             },
             "schedules": self.SCHEDULES,
             "last_runs": self._last_run,

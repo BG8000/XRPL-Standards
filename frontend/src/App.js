@@ -234,6 +234,7 @@ const AppRouter = () => {
         }
       />
       <Route path="/sdk" element={<SDKDocumentationPage />} />
+      <Route path="/payments" element={<OnChainPaymentsPage />} />
     </Routes>
   );
 };

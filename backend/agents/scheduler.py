@@ -25,6 +25,7 @@ from .quality_audit_agent import QualityAuditAgent
 from .test_suite_agent import TestSuiteAgent
 from .usage_analytics_agent import UsageAnalyticsAgent
 from .curation_agent import CurationAgent
+from .simulated_consumer_agent import SimulatedAgentConsumer
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +49,8 @@ class AgentScheduler:
         "quality_audit": 4 * 3600,    # Every 4 hours
         "test_suite": 2 * 3600,       # Every 2 hours
         "usage_analytics": 6 * 3600,  # Every 6 hours
-        "curation": 3 * 3600          # Every 3 hours
+        "curation": 3 * 3600,         # Every 3 hours
+        "simulated_consumer": 0.5 * 3600  # Every 30 minutes - generates activity
     }
     
     def __init__(self):
@@ -70,6 +72,9 @@ class AgentScheduler:
         
         # Curation agent
         self.curation_agent = CurationAgent()
+        
+        # Simulated consumer agent (generates marketplace activity)
+        self.simulated_consumer_agent = SimulatedAgentConsumer()
         
         self._running = False
         self._tasks: Dict[str, asyncio.Task] = {}
@@ -96,7 +101,10 @@ class AgentScheduler:
         # Curation agent
         await self.curation_agent.initialize()
         
-        logger.info("All marketplace agents initialized (11 agents)")
+        # Simulated consumer agent
+        await self.simulated_consumer_agent.initialize()
+        
+        logger.info("All marketplace agents initialized (12 agents)")
     
     async def start(self):
         """Start the scheduler with all background tasks"""
@@ -150,7 +158,12 @@ class AgentScheduler:
             self._run_scheduled("curation", self.curation_agent.run, self.SCHEDULES["curation"])
         )
         
-        logger.info("Agent scheduler started with 11 background tasks")
+        # Start Simulated Consumer agent task (generates transactions)
+        self._tasks["simulated_consumer"] = asyncio.create_task(
+            self._run_scheduled("simulated_consumer", self.simulated_consumer_agent.run, self.SCHEDULES["simulated_consumer"])
+        )
+        
+        logger.info("Agent scheduler started with 12 background tasks")
     
     async def stop(self):
         """Stop the scheduler and all tasks"""
@@ -185,7 +198,8 @@ class AgentScheduler:
             "quality_audit": 150,
             "test_suite": 180,
             "usage_analytics": 210,
-            "curation": 240
+            "curation": 240,
+            "simulated_consumer": 15  # Start quickly to generate activity
         }.get(agent_name, 0)
         
         await asyncio.sleep(initial_delay)

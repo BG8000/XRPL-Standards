@@ -25,6 +25,7 @@ import LeaderboardPage from "./pages/LeaderboardPage";
 import WorkflowMarketplacePage from "./pages/WorkflowMarketplacePage";
 import QualityDashboardPage from "./pages/QualityDashboardPage";
 import ANPSubscriptionsPage from "./pages/ANPSubscriptionsPage";
+import ProviderOnboardingWizard from "./pages/ProviderOnboardingWizard";
 
 // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;

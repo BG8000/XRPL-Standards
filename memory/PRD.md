@@ -493,12 +493,14 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] Semantic Kernel Plugin v2.0 (Feb 12, 2026)
 - [x] AutoGen Plugin v2.0 (Feb 12, 2026)
 - [x] SDK Publishing Configuration (Feb 12, 2026)
+- [x] Account Abstraction Payments P1 (Feb 12, 2026) - Privy + Gelato
 
 ### P1 - Next Phase
-- [ ] Create integration guide/test wallet flow for agent on-chain payments
+- [ ] Configure Privy and Gelato API keys for production AA payments
+- [ ] Create test wallet flow with real testnet USDC
+- [ ] Multi-bundler redundancy (Alchemy Rundler, Particle Bundler as fallbacks)
+- [ ] Cross-chain settlement via Socket API
 - [ ] Real payment integration (Stripe/crypto) for tier upgrades
-- [ ] x402 payment configuration in service registration form
-- [ ] Provider ANP readiness dashboard with actionable steps
 
 ### P2 - Future
 - [ ] Provider payout management

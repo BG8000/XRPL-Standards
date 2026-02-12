@@ -234,15 +234,15 @@ export class NexusClient {
       }
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
+        const errorData = await response.json().catch(() => ({})) as Record<string, unknown>;
         throw new NexusError(
-          errorData.detail || `Request failed: ${response.status}`,
+          (errorData.detail as string) || `Request failed: ${response.status}`,
           response.status,
           errorData
         );
       }
 
-      return await response.json();
+      return await response.json() as T;
     } catch (error) {
       if (error instanceof NexusError) {
         throw error;

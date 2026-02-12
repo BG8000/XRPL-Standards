@@ -116,7 +116,7 @@ export default function PromotionsPage() {
     }
   };
 
-  const usePromotion = async (promoId) => {
+  const applyPromotion = async (promoId) => {
     if (!user) {
       toast.error("Please sign in to use a promotion");
       return;
@@ -422,7 +422,7 @@ export default function PromotionsPage() {
                       {active && (
                         <Button 
                           className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500"
-                          onClick={() => usePromotion(promo.promo_id)}
+                          onClick={() => applyPromotion(promo.promo_id)}
                           data-testid={`use-promo-${promo.promo_id}`}
                         >
                           <Zap className="w-4 h-4 mr-1" />

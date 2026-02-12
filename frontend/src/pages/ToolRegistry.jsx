@@ -21,7 +21,11 @@ import {
   Bot,
   Heart,
   GitBranch,
-  Activity
+  Activity,
+  Target,
+  Percent,
+  Shield,
+  Trophy
 } from "lucide-react";
 import { toast } from "sonner";
 import { IntegrationBadges } from "../components/IntegrationBadges";
@@ -505,6 +509,55 @@ export default function ToolRegistry() {
               </div>
             </CardContent>
           </Card>
+
+          {/* Marketplace Features Navigation */}
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-8">
+            <Button 
+              variant="outline" 
+              onClick={() => navigate("/leaderboard")}
+              className="border-white/10 hover:bg-amber-500/10 hover:border-amber-500/30 justify-start"
+              data-testid="nav-leaderboard"
+            >
+              <Trophy className="w-4 h-4 mr-2 text-amber-400" />
+              Leaderboard
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={() => navigate("/workflows")}
+              className="border-white/10 hover:bg-blue-500/10 hover:border-blue-500/30 justify-start"
+              data-testid="nav-workflows"
+            >
+              <GitBranch className="w-4 h-4 mr-2 text-blue-400" />
+              Workflows
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={() => navigate("/bounties")}
+              className="border-white/10 hover:bg-orange-500/10 hover:border-orange-500/30 justify-start"
+              data-testid="nav-bounties"
+            >
+              <Target className="w-4 h-4 mr-2 text-orange-400" />
+              Bounties
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={() => navigate("/promotions")}
+              className="border-white/10 hover:bg-purple-500/10 hover:border-purple-500/30 justify-start"
+              data-testid="nav-promotions"
+            >
+              <Percent className="w-4 h-4 mr-2 text-purple-400" />
+              Promotions
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={() => navigate("/quality")}
+              className="border-white/10 hover:bg-cyan-500/10 hover:border-cyan-500/30 justify-start"
+              data-testid="nav-quality"
+            >
+              <Shield className="w-4 h-4 mr-2 text-cyan-400" />
+              Quality
+            </Button>
+          </div>
 
           {/* Tabs for Different Views */}
           <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-8">

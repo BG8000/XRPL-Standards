@@ -204,7 +204,7 @@ class RecommendationEngine:
         
         Uses category, tags, and description similarity.
         """
-        cache_key = f"similar:{service_id}"
+        cache_key = f"similar:{service_id}:{limit}"
         cached = self._get_cached(cache_key)
         if cached:
             return {**cached, "cached": True}

@@ -211,6 +211,31 @@ class TestANPFederationOutbound:
 class TestANPFederationReputation:
     """ANP Federation Reputation endpoints tests"""
     
+    def test_reputation_export_success(self):
+        """Test POST /api/anp/federation/reputation/export for existing agent"""
+        response = requests.post(
+            f"{BASE_URL}/api/anp/federation/reputation/export?agent_id=test_agent_123"
+        )
+        assert response.status_code == 200
+        
+        data = response.json()
+        # Verify required fields
+        assert "export" in data
+        assert "verification_endpoint" in data
+        assert "valid_for" in data
+        
+        # Verify export structure
+        export = data["export"]
+        assert export["agent_id"] == "test_agent_123"
+        assert export["source_network_id"] == "nexus-primary"
+        assert "reputation_score" in export
+        assert "tier" in export
+        assert "components" in export
+        assert "stats" in export
+        assert "exported_at" in export
+        
+        print(f"SUCCESS: Reputation export returned - Score: {export['reputation_score']}, Tier: {export['tier']}")
+    
     def test_reputation_export_not_found(self):
         """Test POST /api/anp/federation/reputation/export for non-existent agent"""
         response = requests.post(
@@ -224,6 +249,36 @@ class TestANPFederationReputation:
         assert "not found" in data["detail"].lower()
         
         print("SUCCESS: Reputation export returns 404 for non-existent agent")
+    
+    def test_reputation_verify_success(self):
+        """Test GET /api/anp/federation/reputation/verify/{agent_id} for existing agent"""
+        response = requests.get(
+            f"{BASE_URL}/api/anp/federation/reputation/verify/test_agent_123"
+        )
+        assert response.status_code == 200
+        
+        data = response.json()
+        # Verify required fields
+        assert "agent_id" in data
+        assert "network_id" in data
+        assert "local_reputation" in data
+        assert "federated_reputations" in data
+        assert "verified" in data
+        assert "verified_at" in data
+        
+        # Verify agent_id matches
+        assert data["agent_id"] == "test_agent_123"
+        assert data["network_id"] == "nexus-primary"
+        assert data["verified"] == True
+        
+        # Verify local_reputation structure
+        local_rep = data["local_reputation"]
+        assert "score" in local_rep
+        assert "tier" in local_rep
+        assert "components" in local_rep
+        assert "stats" in local_rep
+        
+        print(f"SUCCESS: Reputation verify returned - Score: {local_rep['score']}, Tier: {local_rep['tier']}")
     
     def test_reputation_verify_not_found(self):
         """Test GET /api/anp/federation/reputation/verify/{agent_id} for non-existent agent"""

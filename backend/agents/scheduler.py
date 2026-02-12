@@ -408,6 +408,19 @@ class AgentScheduler:
         })
         return result
     
+    async def trigger_simulated_consumer(self) -> Dict[str, Any]:
+        """Trigger simulated consumer agent (generates transactions)"""
+        logger.info("Event-triggered simulated consumer")
+        result = await self.simulated_consumer_agent.run()
+        await db.agent_scheduler_logs.insert_one({
+            "log_id": f"event_{uuid.uuid4().hex[:12]}",
+            "agent_name": "simulated_consumer",
+            "trigger": "event",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "result": result
+        })
+        return result
+    
     async def get_status(self) -> Dict[str, Any]:
         """Get scheduler and agent status"""
         return {
@@ -423,7 +436,8 @@ class AgentScheduler:
                 "quality_audit": await self.quality_audit_agent.get_status(),
                 "test_suite": await self.test_suite_agent.get_status(),
                 "usage_analytics": await self.usage_analytics_agent.get_status(),
-                "curation": await self.curation_agent.get_status()
+                "curation": await self.curation_agent.get_status(),
+                "simulated_consumer": await self.simulated_consumer_agent.get_status()
             },
             "schedules": self.SCHEDULES,
             "last_runs": self._last_run,

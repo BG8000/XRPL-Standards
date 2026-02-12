@@ -413,6 +413,11 @@ export default function Dashboard() {
             </CardContent>
           </Card>
         )}
+
+        {/* Agent Activity Feed */}
+        <div className="mt-6">
+          <ActivityFeed limit={10} showRefresh={true} />
+        </div>
       </main>
     </div>
   );

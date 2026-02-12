@@ -126,7 +126,18 @@ class AgentScheduler:
             self._run_scheduled("documentation", self.documentation_agent.run, self.SCHEDULES["documentation"])
         )
         
-        logger.info("Agent scheduler started with 7 background tasks")
+        # Start Phase B agent tasks
+        self._tasks["quality_audit"] = asyncio.create_task(
+            self._run_scheduled("quality_audit", self.quality_audit_agent.run, self.SCHEDULES["quality_audit"])
+        )
+        self._tasks["test_suite"] = asyncio.create_task(
+            self._run_scheduled("test_suite", self.test_suite_agent.run, self.SCHEDULES["test_suite"])
+        )
+        self._tasks["usage_analytics"] = asyncio.create_task(
+            self._run_scheduled("usage_analytics", self.usage_analytics_agent.run, self.SCHEDULES["usage_analytics"])
+        )
+        
+        logger.info("Agent scheduler started with 10 background tasks")
     
     async def stop(self):
         """Stop the scheduler and all tasks"""
@@ -157,7 +168,10 @@ class AgentScheduler:
             "recommendation": 90,
             "benchmark": 120,
             "onboarding": 45,
-            "documentation": 75
+            "documentation": 75,
+            "quality_audit": 150,
+            "test_suite": 180,
+            "usage_analytics": 210
         }.get(agent_name, 0)
         
         await asyncio.sleep(initial_delay)
@@ -312,6 +326,47 @@ class AgentScheduler:
         })
         return result
     
+    async def trigger_quality_audit(self, service_id: Optional[str] = None) -> Dict[str, Any]:
+        """Trigger quality audit agent (event-triggered)"""
+        logger.info(f"Event-triggered quality audit: {service_id or 'all services'}")
+        result = await self.quality_audit_agent.run()
+        await db.agent_scheduler_logs.insert_one({
+            "log_id": f"event_{uuid.uuid4().hex[:12]}",
+            "agent_name": "quality_audit",
+            "trigger": "event",
+            "trigger_data": {"service_id": service_id},
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "result": result
+        })
+        return result
+    
+    async def trigger_test_suite(self, service_id: Optional[str] = None) -> Dict[str, Any]:
+        """Trigger test suite agent (event-triggered)"""
+        logger.info(f"Event-triggered test suite: {service_id or 'all services'}")
+        result = await self.test_suite_agent.run()
+        await db.agent_scheduler_logs.insert_one({
+            "log_id": f"event_{uuid.uuid4().hex[:12]}",
+            "agent_name": "test_suite",
+            "trigger": "event",
+            "trigger_data": {"service_id": service_id},
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "result": result
+        })
+        return result
+    
+    async def trigger_usage_analytics(self) -> Dict[str, Any]:
+        """Trigger usage analytics agent (event-triggered)"""
+        logger.info("Event-triggered usage analytics")
+        result = await self.usage_analytics_agent.run()
+        await db.agent_scheduler_logs.insert_one({
+            "log_id": f"event_{uuid.uuid4().hex[:12]}",
+            "agent_name": "usage_analytics",
+            "trigger": "event",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "result": result
+        })
+        return result
+    
     async def get_status(self) -> Dict[str, Any]:
         """Get scheduler and agent status"""
         return {
@@ -323,7 +378,10 @@ class AgentScheduler:
                 "recommendation": await self.recommendation_agent.get_status(),
                 "benchmark": await self.benchmark_agent.get_status(),
                 "onboarding": await self.onboarding_agent.get_status(),
-                "documentation": await self.documentation_agent.get_status()
+                "documentation": await self.documentation_agent.get_status(),
+                "quality_audit": await self.quality_audit_agent.get_status(),
+                "test_suite": await self.test_suite_agent.get_status(),
+                "usage_analytics": await self.usage_analytics_agent.get_status()
             },
             "schedules": self.SCHEDULES,
             "last_runs": self._last_run,

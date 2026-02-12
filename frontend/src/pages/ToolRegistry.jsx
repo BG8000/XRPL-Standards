@@ -25,7 +25,8 @@ import {
   Target,
   Percent,
   Shield,
-  Trophy
+  Trophy,
+  Globe
 } from "lucide-react";
 import { toast } from "sonner";
 import { IntegrationBadges } from "../components/IntegrationBadges";
@@ -511,7 +512,7 @@ export default function ToolRegistry() {
           </Card>
 
           {/* Marketplace Features Navigation */}
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-8">
+          <div className="grid grid-cols-2 md:grid-cols-6 gap-3 mb-8">
             <Button 
               variant="outline" 
               onClick={() => navigate("/leaderboard")}
@@ -556,6 +557,15 @@ export default function ToolRegistry() {
             >
               <Shield className="w-4 h-4 mr-2 text-cyan-400" />
               Quality
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={() => navigate("/network")}
+              className="border-white/10 hover:bg-emerald-500/10 hover:border-emerald-500/30 justify-start"
+              data-testid="nav-network"
+            >
+              <Globe className="w-4 h-4 mr-2 text-emerald-400" />
+              Network
             </Button>
           </div>
 

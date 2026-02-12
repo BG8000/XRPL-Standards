@@ -66,7 +66,7 @@ export default function ToolRegistry() {
   const fetchTrending = async () => {
     try {
       const [trendingRes, hotSandboxRes, risingRes] = await Promise.all([
-        fetch(`${API}/trending/services?limit=20`),
+        fetch(`${API}/trending/?limit=20`),
         fetch(`${API}/trending/hot-sandbox?limit=10`),
         fetch(`${API}/trending/rising?limit=10`)
       ]);

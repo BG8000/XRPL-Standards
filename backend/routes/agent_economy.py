@@ -145,6 +145,124 @@ async def trigger_workflow_agent(request: Request):
     }
 
 
+@router.post("/trigger/recommendation")
+async def trigger_recommendation_agent(request: Request):
+    """Trigger recommendation agent (admin only)"""
+    user = await require_auth(request)
+    
+    result = await agent_scheduler.trigger_recommendation()
+    
+    return {
+        "triggered": True,
+        "agent": "recommendation",
+        "result": result
+    }
+
+
+@router.post("/trigger/benchmark")
+async def trigger_benchmark_agent(request: Request):
+    """Trigger benchmark agent (admin only)"""
+    user = await require_auth(request)
+    
+    body = await request.json() if await request.body() else {}
+    category = body.get("category")
+    
+    result = await agent_scheduler.trigger_benchmark(category)
+    
+    return {
+        "triggered": True,
+        "agent": "benchmark",
+        "category": category,
+        "result": result
+    }
+
+
+@router.post("/trigger/onboarding")
+async def trigger_onboarding_agent(request: Request):
+    """Trigger onboarding agent (admin only)"""
+    user = await require_auth(request)
+    
+    body = await request.json() if await request.body() else {}
+    service_id = body.get("service_id")
+    
+    result = await agent_scheduler.trigger_onboarding(service_id)
+    
+    return {
+        "triggered": True,
+        "agent": "onboarding",
+        "service_id": service_id,
+        "result": result
+    }
+
+
+@router.post("/trigger/documentation")
+async def trigger_documentation_agent(request: Request):
+    """Trigger documentation agent (admin only)"""
+    user = await require_auth(request)
+    
+    body = await request.json() if await request.body() else {}
+    service_id = body.get("service_id")
+    
+    result = await agent_scheduler.trigger_documentation(service_id)
+    
+    return {
+        "triggered": True,
+        "agent": "documentation",
+        "service_id": service_id,
+        "result": result
+    }
+
+
+@router.post("/trigger/quality-audit")
+async def trigger_quality_audit_agent(request: Request):
+    """Trigger quality audit agent (admin only)"""
+    user = await require_auth(request)
+    
+    body = await request.json() if await request.body() else {}
+    service_id = body.get("service_id")
+    
+    result = await agent_scheduler.trigger_quality_audit(service_id)
+    
+    return {
+        "triggered": True,
+        "agent": "quality_audit",
+        "service_id": service_id,
+        "result": result
+    }
+
+
+@router.post("/trigger/test-suite")
+async def trigger_test_suite_agent(request: Request):
+    """Trigger test suite agent (admin only)"""
+    user = await require_auth(request)
+    
+    body = await request.json() if await request.body() else {}
+    service_id = body.get("service_id")
+    
+    result = await agent_scheduler.trigger_test_suite(service_id)
+    
+    return {
+        "triggered": True,
+        "agent": "test_suite",
+        "service_id": service_id,
+        "result": result
+    }
+
+
+@router.post("/trigger/usage-analytics")
+async def trigger_usage_analytics_agent(request: Request):
+    """Trigger usage analytics agent (admin only)"""
+    user = await require_auth(request)
+    
+    result = await agent_scheduler.trigger_usage_analytics()
+    
+    return {
+        "triggered": True,
+        "agent": "usage_analytics",
+        "result": result
+    }
+
+
 # ============================================================
 # Workflow Templates
 # ============================================================

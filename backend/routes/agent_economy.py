@@ -277,6 +277,20 @@ async def trigger_curation_agent(request: Request):
     }
 
 
+@router.post("/trigger/simulated-consumer")
+async def trigger_simulated_consumer_agent(request: Request):
+    """Trigger simulated consumer agent to generate transactions (admin only)"""
+    user = await require_auth(request)
+    
+    result = await agent_scheduler.trigger_simulated_consumer()
+    
+    return {
+        "triggered": True,
+        "agent": "simulated_consumer",
+        "result": result
+    }
+
+
 # ============================================================
 # Workflow Templates
 # ============================================================

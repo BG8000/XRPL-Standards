@@ -218,6 +218,9 @@ from routes.onchain_payments import router as onchain_payments_router
 # AI Services router
 from routes.ai_routes import router as ai_routes_router
 
+# Recommendations router
+from routes.recommendations import router as recommendations_router
+
 # Include all routers with /api prefix
 # Core routes
 app.include_router(auth_router, prefix="/api")

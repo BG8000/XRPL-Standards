@@ -833,3 +833,25 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - Backend: 100% (35 tests passed)
 - Frontend: 100% (All pages load and display correctly)
 - Test Report: /app/test_reports/iteration_29.json
+
+
+## What's Been Implemented (Feb 12, 2026) - Tool Registry UI Fix ✅
+
+### Tool Registry Display Name Fix
+**Issue:** Service names displayed in machine-readable format (e.g., `weather_forecast_api`) instead of human-friendly names (e.g., "Weather Forecast API")
+
+**Solution:**
+- Backend `/api/mcp/tools` endpoint already returns `display_name` field (added in previous session)
+- Frontend `/app/frontend/src/pages/ToolRegistry.jsx` updated to use `display_name || name` fallback pattern
+- Updated all three tool card rendering functions:
+  - `renderToolCard()` - Main tool cards in All Tools tab
+  - `renderHotSandboxCard()` - Hot sandbox cards in Try Free tab  
+  - `renderRisingCard()` - Rising cards in Rising tab
+- Search filter also checks against `display_name` for better search experience
+
+**Files Changed:**
+- `/app/frontend/src/pages/ToolRegistry.jsx` - Updated display logic
+
+**Testing Status:**
+- Frontend: Verified via screenshot
+- All 81 tools now display with human-readable names

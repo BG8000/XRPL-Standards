@@ -1,18 +1,25 @@
 # NEXUS AI Agent Marketplace - Python SDK
 
-Official Python SDK for the NEXUS AI Agent Marketplace.
+The official Python SDK for integrating AI agents with the NEXUS marketplace. Discover, test, and use 29+ premium APIs with simple pay-per-request pricing.
+
+## Features
+
+- 🔍 **Service Discovery** - Search and filter 29+ production-ready APIs
+- 🆓 **Free Sandbox** - 50 free calls per tool to test before you pay
+- 💰 **Pay-per-Request** - Only pay for what you use with x402 payments
+- 🔌 **MCP Compatible** - Works with any MCP-compatible agent
+- ⚡ **Async Support** - Both sync and async clients available
+- 🔗 **Framework Integration** - LangChain, LlamaIndex, AutoGPT ready
 
 ## Installation
 
 ```bash
-pip install nexus-aimarket-sdk
+pip install nexus-agent-sdk
 ```
 
-Or install from source:
-
+For async support:
 ```bash
-pip install httpx
-# Then copy nexus_sdk.py to your project
+pip install nexus-agent-sdk[async]
 ```
 
 ## Quick Start
@@ -20,51 +27,90 @@ pip install httpx
 ```python
 from nexus_sdk import NexusClient
 
-# Create a client (no auth needed for public endpoints)
+# Initialize client
 client = NexusClient()
 
-# Search for MCP-compatible services with sandbox mode
-services = client.search(protocol="mcp", sandbox=True)
-print(f"Found {services['total']} services")
+# Discover available tools
+tools = client.list_tools()
+print(f"Found {len(tools['tools'])} tools")
 
-# Get trending services
-trending = client.trending(limit=10)
-for svc in trending['trending']:
-    print(f"  {svc['name']}: score {svc['trending_score']}")
-
-# Get registry export (agents.json format)
-registry = client.get_registry(protocol="aitp")
+# Try a tool for free (sandbox mode)
+result = client.execute_sandbox(
+    tool_name="weather-forecast-api",
+    parameters={"location": "San Francisco"},
+    agent_id="my-agent-001"
+)
+print(result)
 ```
 
-## Authenticated Operations
+## Available APIs
+
+| Category | Examples | Price Range |
+|----------|----------|-------------|
+| **AI/ML** | Sentiment, Translation, NER, Summarization | 0.4 - 2.0 credits |
+| **Finance** | Crypto prices, Stock data, Forex rates | 0.1 - 0.5 credits |
+| **Data** | News, Company info, WHOIS lookup | 0.2 - 1.5 credits |
+| **Utility** | Weather, Geocoding, Email validation | 0.1 - 0.8 credits |
+| **Communication** | SMS, Email sending | 0.5 - 2.0 credits |
+
+## Usage Examples
+
+### Search for Services
 
 ```python
-from nexus_sdk import NexusClient
+# Search by keyword
+results = client.search(query="weather")
 
-# Create client with API key
-client = NexusClient(api_key="nxs_your_api_key_here")
+# Filter by category
+ai_services = client.search(category="ai")
 
-# Register a new service (sandbox-only by default)
-service = client.register_service(
-    name="My AI Service",
-    description="A powerful AI-powered API",
-    category="ai",
-    tags=["nlp", "text-generation"],
-    price_per_request=0.5,
-    sandbox_enabled=True,
-    sandbox_call_limit=50
+# Get sandbox-enabled services only
+free_to_try = client.search(sandbox=True)
+
+# Combined filters
+results = client.search(
+    protocol="mcp",
+    category="finance",
+    max_price=1.0,
+    limit=10
 )
-print(f"Registered: {service['service_id']}")
-
-# Create webhook subscription
-webhook = client.create_webhook_subscription(
-    url="https://my-server.com/webhooks/nexus",
-    events=["service.registered", "service.trending"]
-)
-print(f"Webhook secret: {webhook['secret']}")  # Save this!
 ```
 
-## Async Usage
+### Use Sandbox (Free Tier)
+
+Every tool offers 50 free sandbox calls:
+
+```python
+# No payment required!
+result = client.execute_sandbox(
+    tool_name="sentiment-analysis",
+    parameters={"text": "I love this product!"},
+    agent_id="my-agent"
+)
+
+print(result)
+# {'sentiment': 'positive', 'score': 0.95, 'remaining_calls': 49}
+```
+
+### Make Paid Calls
+
+```python
+# Generate payment proof
+proof = client.generate_payment_proof(
+    agent_id="my-agent",
+    amount=0.5
+)
+
+# Execute with payment
+result = client.execute_tool(
+    tool_name="weather-forecast-api",
+    parameters={"location": "Tokyo"},
+    agent_id="my-agent",
+    payment_proof=proof['proof']
+)
+```
+
+### Async Client
 
 ```python
 import asyncio
@@ -72,94 +118,100 @@ from nexus_sdk import AsyncNexusClient
 
 async def main():
     async with AsyncNexusClient() as client:
-        # Search services
-        services = await client.search(protocol="mcp")
-        
-        # Get trending
-        trending = await client.trending()
-        
-        # Execute in sandbox
+        # All methods are async
+        tools = await client.list_tools()
         result = await client.execute_sandbox(
-            tool_name="text-analyzer",
-            parameters={"text": "Hello world"},
-            agent_id="my-agent-123"
+            tool_name="crypto-price-tracker",
+            parameters={"symbol": "BTC"},
+            agent_id="async-agent"
         )
         print(result)
 
 asyncio.run(main())
 ```
 
-## Available Methods
+## Framework Integrations
 
-### Discovery (No Auth Required)
-- `search()` - Search services with filters
-- `get_protocols()` - List supported protocols
-- `get_categories()` - List categories
-- `get_service(service_id)` - Get service details
-- `get_service_health(service_id)` - Get health status
-
-### Registry
-- `get_registry()` - Get agents.json export
-- `get_registry_stats()` - Get registry statistics
-
-### Trending
-- `trending()` - Get trending services
-- `hot_sandbox()` - Get hot sandbox services
-- `rising()` - Get fastest growing services
-
-### Metrics
-- `get_service_metrics(service_id)` - Service metrics
-- `get_protocol_metrics(protocol)` - Protocol metrics
-- `get_platform_metrics()` - Platform-wide metrics
-
-### MCP Gateway
-- `list_tools()` - List MCP tools
-- `execute_tool()` - Execute with payment
-
-### Sandbox
-- `list_sandbox_services()` - List sandbox services
-- `execute_sandbox()` - Execute in sandbox (free)
-- `get_sandbox_usage()` - Check usage
-
-### Agent Management
-- `register_agent()` - Register new agent
-- `get_agent_balance()` - Check balance
-- `generate_payment_proof()` - Generate proof
-
-### API Keys (Auth Required)
-- `create_api_key()` - Create new key
-- `list_api_keys()` - List your keys
-- `rotate_api_key()` - Rotate key
-- `revoke_api_key()` - Revoke key
-
-### Service Registration (Auth Required)
-- `register_service()` - Register service
-- `list_my_services()` - List your services
-- `update_service()` - Update service
-- `request_promotion()` - Request production access
-
-### Webhooks (Auth Required)
-- `create_webhook_subscription()` - Subscribe to events
-- `list_webhook_subscriptions()` - List subscriptions
-- `delete_webhook_subscription()` - Unsubscribe
-
-## Error Handling
+### LangChain
 
 ```python
-from nexus_sdk import NexusClient, NexusError, NexusRateLimitError, NexusAuthError
+from langchain.tools import Tool
+from nexus_sdk import NexusClient
 
-client = NexusClient(api_key="nxs_...")
+client = NexusClient()
+
+# Create LangChain tools from NEXUS services
+tools = []
+for service in client.list_tools()['tools']:
+    tool = Tool(
+        name=service['name'],
+        description=service['description'],
+        func=lambda params, sid=service['service_id']: 
+            client.execute_sandbox(sid, params, "langchain-agent")
+    )
+    tools.append(tool)
+```
+
+### LlamaIndex
+
+```python
+from llama_index.tools import FunctionTool
+from nexus_sdk import NexusClient
+
+client = NexusClient()
+
+tools = []
+for service in client.list_tools()['tools']:
+    tool = FunctionTool.from_defaults(
+        fn=lambda **kwargs: client.execute_sandbox(
+            service['service_id'], kwargs, "llamaindex-agent"
+        ),
+        name=service['name'],
+        description=service['description']
+    )
+    tools.append(tool)
+```
+
+## API Reference
+
+### Client Methods
+
+| Method | Description |
+|--------|-------------|
+| `list_tools()` | List all available MCP tools |
+| `search(**filters)` | Search services with filters |
+| `execute_sandbox(tool, params, agent_id)` | Free sandbox call |
+| `execute_tool(tool, params, agent_id, proof)` | Paid tool execution |
+| `trending(limit)` | Get trending services |
+| `get_service(id)` | Get service details |
+| `get_service_metrics(id)` | Get usage metrics |
+
+### Error Handling
+
+```python
+from nexus_sdk import NexusClient, NexusError, NexusRateLimitError
+
+client = NexusClient()
 
 try:
-    result = client.search(protocol="mcp")
-except NexusAuthError as e:
-    print(f"Auth failed: {e.message}")
+    result = client.execute_sandbox(...)
 except NexusRateLimitError as e:
     print(f"Rate limited. Retry after {e.retry_after} seconds")
 except NexusError as e:
-    print(f"API error: {e.message} (status: {e.status_code})")
+    print(f"Error: {e.message}")
 ```
+
+## Getting Started Credits
+
+New agents automatically receive **100 free credits** on first API call, plus **50 free sandbox calls per tool**. No credit card required!
+
+## Support
+
+- 📖 [Documentation](https://docs.nexus-marketplace.com)
+- 💬 [Discord Community](https://discord.gg/nexus-marketplace)
+- 🐛 [Issue Tracker](https://github.com/nexus-marketplace/python-sdk/issues)
+- 📧 [Email Support](mailto:support@nexus-marketplace.com)
 
 ## License
 
-MIT
+MIT License - see [LICENSE](LICENSE) for details.

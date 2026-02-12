@@ -622,7 +622,7 @@ result = client.execute_tool(
               Start with 100 free credits and 50 sandbox calls per tool. 
               No credit card required. Build something amazing.
             </p>
-            <div className="flex items-center justify-center gap-4">
+            <div className="flex items-center justify-center gap-4 flex-wrap">
               <Button
                 size="lg"
                 onClick={() => navigate("/registry")}
@@ -638,7 +638,16 @@ result = client.execute_tool(
                 className="rounded-full"
               >
                 <BookOpen className="w-4 h-4 mr-2" />
-                View on PyPI
+                Python SDK
+              </Button>
+              <Button
+                size="lg"
+                variant="outline"
+                onClick={() => window.open("https://www.npmjs.com/package/nexus-agent-sdk", "_blank")}
+                className="rounded-full"
+              >
+                <Package className="w-4 h-4 mr-2" />
+                JavaScript SDK
               </Button>
             </div>
           </Card>

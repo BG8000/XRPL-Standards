@@ -1393,10 +1393,73 @@ Real blockchain payments with USDC on Base Sepolia testnet.
 - `PLATFORM_WALLET_ADDRESS` - Platform wallet address (read-only mode)
 
 
+## Multi-Provider AI Service (Implemented Feb 2026)
+
+Real AI integration using Emergent LLM Key (universal key) with 3 providers.
+
+### Providers
+| Provider | Model | Description |
+|----------|-------|-------------|
+| OpenAI | gpt-5.2 | Latest and most capable |
+| Anthropic | claude-sonnet-4-5-20250929 | Excellent reasoning |
+| Gemini | gemini-3-flash-preview | Fast and efficient |
+
+### AI Endpoints
+- `GET /api/ai/providers` - List all available providers
+- `GET /api/ai/status` - Service status and usage stats
+- `GET /api/ai/models` - List all models with capabilities
+- `POST /api/ai/enhance-description` - Enhance service descriptions
+- `POST /api/ai/generate-schema` - Generate JSON schema from description
+- `POST /api/ai/classify-intent` - Classify agent intent and recommend services
+- `POST /api/ai/generate-docs` - Generate service documentation
+- `POST /api/ai/batch-enhance` - Batch enhance multiple services
+
+### Features
+- Automatic fallback order: OpenAI → Anthropic → Gemini
+- Usage logging to `ai_usage_logs` collection
+- JSON parsing from markdown code blocks
+- Provider switching via `provider` parameter
+
+### Environment Variables
+- `EMERGENT_LLM_KEY` - Universal key for all providers
+
+
+## Enhanced Framework Plugins v2.0 (Implemented Feb 2026)
+
+### AutoGPT Plugin v2 (`/app/sdk/python/plugins/autogpt_plugin.py`)
+- **TTL Caching**: 3600s default, configurable via `NEXUS_CACHE_TTL`
+- **Rate Limiting**: 10 req/s with 50 burst capacity
+- **Retry Logic**: Exponential backoff, max 3 retries
+- **Usage Tracking**: Cost analytics, calls per service
+- **Background Sync**: Auto-refresh every 30 minutes
+- **Health Monitoring**: Track service health status
+
+### CrewAI Tools v2 (`/app/sdk/python/plugins/crewai_tools.py`)
+- **Async Execution**: Native async support for better performance
+- **Result Caching**: 300s default TTL
+- **Execution Metrics**: Track latency, success rate, costs
+- **Health-Aware**: Filter by service health status
+- **Protocol Filtering**: Filter by MCP, ACP, A2A, ANP, AITP
+
+### Usage Example
+```python
+# AutoGPT
+from nexus_sdk.plugins import autogpt_plugin
+autogpt_plugin.initialize()
+result = autogpt_plugin.execute_command("nexus_weather_api", {"city": "London"})
+
+# CrewAI
+from nexus_sdk.plugins import NexusToolkitV2
+toolkit = NexusToolkitV2(api_key="your_key")
+tools = toolkit.get_tools(category="ai", healthy_only=True)
+```
+
+
 ## Testing Status (Feb 2026)
-- **Backend:** 12 agents running + ANP Subscription Manager + Base Blockchain Service
+- **Backend:** 12 agents running + ANP Subscription Manager + Base Blockchain Service + AI Service
 - **Frontend:** New pages: /anp-events, /sdk, /services/wizard, /payments
 - **On-Chain**: Connected to Base Sepolia (Block ~37.5M)
+- **AI Providers**: All 3 providers REAL (not mocked)
 
 ### Live Metrics
 - Total Agents: 12
@@ -1407,4 +1470,6 @@ Real blockchain payments with USDC on Base Sepolia testnet.
 - Federated Services: 6
 - Peer Networks: 0 (ready for peering)
 - On-Chain Payments: 0 confirmed (testnet ready)
+- AI Requests: 2+ (GPT-5.2, Gemini tested)
+
 

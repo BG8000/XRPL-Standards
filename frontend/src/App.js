@@ -214,6 +214,7 @@ const AppRouter = () => {
       />
       <Route path="/agents" element={<AgentOnboarding />} />
       <Route path="/developers" element={<AgentOnboarding />} />
+      <Route path="/leaderboard" element={<LeaderboardPage />} />
     </Routes>
   );
 };

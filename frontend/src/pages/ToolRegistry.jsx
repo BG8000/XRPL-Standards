@@ -18,7 +18,10 @@ import {
   Flame,
   Sparkles,
   ArrowUpRight,
-  Bot
+  Bot,
+  Heart,
+  GitBranch,
+  Activity
 } from "lucide-react";
 import { toast } from "sonner";
 import { IntegrationBadges } from "../components/IntegrationBadges";

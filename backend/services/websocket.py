@@ -29,6 +29,7 @@ class WebSocketManager:
     def __init__(self):
         self.provider_connections: Dict[str, List[WebSocket]] = {}
         self.admin_connections: List[WebSocket] = []
+        self.channel_connections: Dict[str, List[WebSocket]] = {}  # For named channels
     
     async def connect_provider(self, websocket: WebSocket, provider_id: str):
         """Connect a provider to receive notifications"""

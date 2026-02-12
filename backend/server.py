@@ -190,6 +190,11 @@ from routes.network_effects import router as network_effects_router
 # Advanced Mechanics router
 from routes.advanced_mechanics import router as advanced_mechanics_router
 
+# Network Effect Mechanics routers
+from routes.staking import router as staking_router
+from routes.guilds import router as guilds_router
+from routes.syndication import router as syndication_router
+
 # Include all routers with /api prefix
 # Core routes
 app.include_router(auth_router, prefix="/api")
@@ -244,6 +249,11 @@ app.include_router(network_effects_router, prefix="/api")
 
 # Advanced Mechanics router
 app.include_router(advanced_mechanics_router, prefix="/api")
+
+# Network Effect Mechanics routers
+app.include_router(staking_router, prefix="/api")
+app.include_router(guilds_router, prefix="/api")
+app.include_router(syndication_router, prefix="/api")
 
 
 # Health check endpoint

@@ -277,34 +277,6 @@ async def trigger_curation_agent(request: Request):
     }
 
 
-@router.post("/trigger/federation")
-async def trigger_federation_agent(request: Request):
-    """Trigger federation agent (admin only)"""
-    user = await require_auth(request)
-    
-    result = await agent_scheduler.trigger_federation()
-    
-    return {
-        "triggered": True,
-        "agent": "federation",
-        "result": result
-    }
-
-
-@router.post("/trigger/arbitrage")
-async def trigger_arbitrage_agent(request: Request):
-    """Trigger arbitrage agent (admin only)"""
-    user = await require_auth(request)
-    
-    result = await agent_scheduler.trigger_arbitrage()
-    
-    return {
-        "triggered": True,
-        "agent": "arbitrage",
-        "result": result
-    }
-
-
 # ============================================================
 # Workflow Templates
 # ============================================================

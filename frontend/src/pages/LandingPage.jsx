@@ -89,6 +89,14 @@ export default function LandingPage() {
               Tool Registry
             </Button>
             <Button 
+              variant="ghost" 
+              className="text-muted-foreground hover:text-foreground"
+              onClick={() => navigate('/leaderboard')}
+              data-testid="nav-leaderboard-btn"
+            >
+              Leaderboard
+            </Button>
+            <Button 
               onClick={handleLogin}
               className="rounded-full font-bold tracking-wide hover:shadow-[0_0_20px_rgba(124,58,237,0.5)] hover:scale-105 active:scale-95 transition-transform"
               data-testid="nav-login-btn"

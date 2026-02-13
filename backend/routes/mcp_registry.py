@@ -317,6 +317,67 @@ async def get_popular_imports():
     }
 
 
+# Auto-endpoint mapping for known MCP services
+MCP_ENDPOINT_MAPPING = {
+    "openai": "https://api.openai.com/v1",
+    "github": "https://api.github.com",
+    "langchain": "https://api.smith.langchain.com",
+    "anthropic": "https://api.anthropic.com/v1",
+    "google-maps": "https://maps.googleapis.com/maps/api",
+    "spotify": "https://api.spotify.com/v1",
+    "whatsapp": "https://graph.facebook.com/v17.0",
+    "youtube-transcript": "https://www.googleapis.com/youtube/v3",
+    "youtube": "https://www.googleapis.com/youtube/v3",
+    "aws": "https://amazonaws.com",
+    "aws-kb-retrieval": "https://bedrock.amazonaws.com",
+    "azure": "https://management.azure.com",
+    "slack": "https://slack.com/api",
+    "discord": "https://discord.com/api/v10",
+    "twitter": "https://api.twitter.com/2",
+    "notion": "https://api.notion.com/v1",
+    "airtable": "https://api.airtable.com/v0",
+    "google-drive": "https://www.googleapis.com/drive/v3",
+    "postgres": "postgresql://localhost:5432",
+    "sqlite": "sqlite://localhost",
+    "neo4j": "bolt://localhost:7687",
+    "redis": "redis://localhost:6379",
+    "elasticsearch": "https://localhost:9200",
+    "cloudflare": "https://api.cloudflare.com/client/v4",
+    "grafana": "https://grafana.com/api",
+    "datadog": "https://api.datadoghq.com/api/v1",
+    "snowflake": "https://account.snowflakecomputing.com",
+    "bigquery": "https://bigquery.googleapis.com/bigquery/v2",
+    "stripe": "https://api.stripe.com/v1",
+    "twilio": "https://api.twilio.com",
+    "sendgrid": "https://api.sendgrid.com/v3",
+    "brave-search": "https://api.search.brave.com/res/v1",
+    "exa": "https://api.exa.ai",
+    "linear": "https://api.linear.app/graphql",
+    "todoist": "https://api.todoist.com/rest/v2",
+    "email": "smtp://localhost:587",
+    "sentry": "https://sentry.io/api/0",
+    "vercel": "https://api.vercel.com",
+    "heroku": "https://api.heroku.com",
+    "gcp": "https://cloud.google.com/apis",
+}
+
+
+def get_auto_endpoint(server_name: str) -> str:
+    """Get auto-populated endpoint URL for known MCP services"""
+    name_lower = server_name.lower().strip()
+    
+    # Direct match
+    if name_lower in MCP_ENDPOINT_MAPPING:
+        return MCP_ENDPOINT_MAPPING[name_lower]
+    
+    # Partial match
+    for key, url in MCP_ENDPOINT_MAPPING.items():
+        if key in name_lower or name_lower in key:
+            return url
+    
+    return ""  # No auto-endpoint available
+
+
 @router.post("/import/{server_name}")
 async def import_mcp_server(server_name: str, request: Request):
     """Import an MCP server as a new marketplace service"""
@@ -346,6 +407,9 @@ async def import_mcp_server(server_name: str, request: Request):
     service_id = f"svc_{uuid.uuid4().hex[:12]}"
     now = datetime.now(timezone.utc).isoformat()
     
+    # Auto-populate endpoint URL for known services
+    auto_endpoint = get_auto_endpoint(server_name)
+    
     service_doc = {
         "service_id": service_id,
         "provider_id": user.user_id,
@@ -358,7 +422,9 @@ async def import_mcp_server(server_name: str, request: Request):
         "source_url": server.get("sourceUrl", server.get("source_url")),
         "status": "inactive",  # Requires configuration
         "price_per_request": 0.5,  # Default price
-        "endpoint_url": "",  # Provider needs to configure
+        "endpoint": auto_endpoint,  # Auto-populated for known services
+        "endpoint_url": auto_endpoint,  # Duplicate for compatibility
+        "auto_endpoint_set": bool(auto_endpoint),  # Flag indicating auto-set
         "created_at": now,
         "total_requests": 0,
         "total_revenue": 0

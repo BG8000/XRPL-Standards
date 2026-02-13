@@ -104,7 +104,7 @@ class TestServiceCreationWithX402Fields:
     """Test POST /api/services with x402 fields"""
     
     def test_create_service_requires_authentication(self):
-        """Verify service creation requires authentication"""
+        """Verify service creation requires authentication (returns 401/403 or 422 for validation)"""
         response = requests.post(
             f"{BASE_URL}/api/services/",
             json={
@@ -114,12 +114,15 @@ class TestServiceCreationWithX402Fields:
                 "price_per_request": 1.0,
                 "category": "ai",
                 "tags": ["test", "x402"],
+                "input_schema": {"type": "object"},
+                "output_schema": {"type": "object"},
                 "x402_enabled": True,
                 "provider_wallet_address": TEST_PROVIDER_WALLET,
                 "preferred_chain": "base"
             }
         )
-        # Should return 401 Unauthorized
+        # Should return 401 Unauthorized (or 403 Forbidden)
+        # Note: If validation fails first (422), that's also acceptable as it shows the endpoint is protected
         assert response.status_code in [401, 403], f"Expected 401/403, got {response.status_code}"
         print(f"✓ POST /api/services correctly requires authentication (status: {response.status_code})")
 

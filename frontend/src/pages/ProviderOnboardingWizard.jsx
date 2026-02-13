@@ -574,6 +574,137 @@ export default function ProviderOnboardingWizard() {
           </div>
         </CardContent>
       </Card>
+
+      {/* x402 Non-Custodial Payment Configuration */}
+      <Card className="glass border-green-500/20">
+        <CardHeader>
+          <CardTitle className="text-lg flex items-center gap-2">
+            <Wallet className="w-5 h-5 text-green-400" />
+            x402 On-Chain Payments
+            <Badge className="ml-2 bg-green-500/20 text-green-400 text-xs">Non-Custodial</Badge>
+          </CardTitle>
+          <CardDescription>
+            Enable direct USDC payments from AI agents. You receive funds directly - we never hold your money.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="font-medium">Enable x402 Payments</div>
+              <div className="text-xs text-muted-foreground">
+                Required for production services. Sandbox-only services can skip this.
+              </div>
+            </div>
+            <Switch
+              checked={formData.x402_enabled}
+              onCheckedChange={(checked) => setFormData({ ...formData, x402_enabled: checked })}
+            />
+          </div>
+
+          {formData.x402_enabled && (
+            <>
+              <div>
+                <Label htmlFor="wallet">Your Wallet Address</Label>
+                <Input
+                  id="wallet"
+                  placeholder="0x..."
+                  value={formData.provider_wallet_address}
+                  onChange={(e) => {
+                    const addr = e.target.value;
+                    setFormData({ ...formData, provider_wallet_address: addr });
+                    setWalletValid(addr.startsWith('0x') && addr.length === 42);
+                  }}
+                  className={`mt-2 bg-black/30 border-white/10 font-mono ${
+                    formData.provider_wallet_address && !walletValid ? 'border-red-500' : ''
+                  }`}
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  This is where you'll receive payments. Must be a valid Ethereum address.
+                </p>
+                {formData.provider_wallet_address && !walletValid && (
+                  <p className="text-xs text-red-400 mt-1 flex items-center gap-1">
+                    <AlertCircle className="w-3 h-3" />
+                    Invalid wallet address format
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <Label>Preferred Chain</Label>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2">
+                  {[
+                    { id: "base", name: "Base", testnet: false },
+                    { id: "base-sepolia", name: "Base Sepolia", testnet: true },
+                    { id: "ethereum", name: "Ethereum", testnet: false },
+                    { id: "polygon", name: "Polygon", testnet: false }
+                  ].map((chain) => (
+                    <Button
+                      key={chain.id}
+                      variant={formData.preferred_chain === chain.id ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setFormData({ ...formData, preferred_chain: chain.id })}
+                      className="border-white/10 flex-col h-auto py-2"
+                    >
+                      <span>{chain.name}</span>
+                      {chain.testnet && (
+                        <span className="text-[10px] text-yellow-400">Testnet</span>
+                      )}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Fee Split Display */}
+              <div className="p-4 bg-black/30 rounded-lg border border-white/10">
+                <div className="text-sm font-medium mb-3 flex items-center gap-2">
+                  <Link2 className="w-4 h-4 text-green-400" />
+                  Payment Flow (Per Request)
+                </div>
+                <div className="grid grid-cols-3 gap-4 text-center">
+                  <div className="p-3 bg-blue-500/10 rounded-lg">
+                    <div className="text-lg font-bold text-blue-400">
+                      ${(formData.price_per_request * 0.9).toFixed(2)}
+                    </div>
+                    <div className="text-xs text-muted-foreground">You Receive (90%)</div>
+                  </div>
+                  <div className="p-3 bg-yellow-500/10 rounded-lg">
+                    <div className="text-lg font-bold text-yellow-400">
+                      ${(formData.price_per_request * 0.1).toFixed(2)}
+                    </div>
+                    <div className="text-xs text-muted-foreground">Platform Fee (10%)</div>
+                  </div>
+                  <div className="p-3 bg-green-500/10 rounded-lg">
+                    <div className="text-lg font-bold text-green-400">
+                      ${formData.price_per_request.toFixed(2)}
+                    </div>
+                    <div className="text-xs text-muted-foreground">Agent Pays (Total)</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-3 bg-green-500/10 border border-green-500/30 rounded-lg">
+                <div className="flex items-start gap-2">
+                  <Shield className="w-4 h-4 text-green-400 mt-0.5" />
+                  <div className="text-xs text-green-300">
+                    <strong>Non-Custodial:</strong> Agents pay you directly on-chain. We verify the payment but never touch your funds. You maintain full control of your wallet.
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {!formData.x402_enabled && formData.sandbox_enabled && (
+            <div className="p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
+              <div className="flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-yellow-400 mt-0.5" />
+                <div className="text-xs text-yellow-300">
+                  <strong>Sandbox Only:</strong> Your service will be available for free trials only. Enable x402 payments to accept paid requests from agents.
+                </div>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 

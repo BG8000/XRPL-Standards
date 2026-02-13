@@ -273,7 +273,8 @@ async def aitp_execute(service_id: str, request: Request):
     result = {
         "status": "success",
         "data": f"AITP response from {service['name']}",
-        "parameters_received": parameters
+        "parameters_received": parameters,
+        "payment_verified": True
     }
     
     return {
@@ -281,9 +282,84 @@ async def aitp_execute(service_id: str, request: Request):
         "transaction_id": transaction_id,
         "operation": operation,
         "result": result,
-        "amount_charged": service.get("price_per_request", 0),
+        "payment": {
+            "tx_hash": tx_hash,
+            "chain": chain,
+            "amount": str(price),
+            "verified": True
+        },
         "timestamp": now
     }
+
+
+async def _return_payment_required(service: dict, service_id: str, agent_id: str):
+    """
+    Return HTTP 402 Payment Required response with x402 payment instructions.
+    """
+    verifier = get_payment_verifier()
+    price = Decimal(str(service.get("price_per_request", 0)))
+    provider_address = service.get("provider_wallet_address", "")
+    chain = service.get("preferred_chain", "base")
+    
+    if not provider_address:
+        # Service not properly configured
+        return JSONResponse(
+            status_code=402,
+            content={
+                "status": 402,
+                "error": "Payment Required",
+                "message": "Service payment not configured by provider",
+                "service_id": service_id
+            }
+        )
+    
+    fee_split = verifier.calculate_fee_split(price)
+    chain_config = verifier.get_chain_config(chain)
+    
+    return JSONResponse(
+        status_code=402,
+        content={
+            "status": 402,
+            "message": "Payment Required",
+            "service_id": service_id,
+            "service_name": service.get("name"),
+            "x402": {
+                "protocol": "x402",
+                "version": "1.0",
+                "token": "USDC",
+                "chain": chain,
+                "chain_id": chain_config["chain_id"],
+                "usdc_contract": chain_config["usdc_address"],
+                "payments": [
+                    {
+                        "recipient": "provider",
+                        "address": provider_address,
+                        "amount": str(fee_split["provider_amount"]),
+                        "description": "Service payment to provider"
+                    },
+                    {
+                        "recipient": "platform",
+                        "address": PLATFORM_FEE_ADDRESS or "0x0000000000000000000000000000000000000000",
+                        "amount": str(fee_split["platform_fee"]),
+                        "description": "Platform fee (10%)"
+                    }
+                ],
+                "total_required": str(price)
+            },
+            "instructions": [
+                "1. Send USDC payment to BOTH addresses",
+                f"2. Provider: {fee_split['provider_amount']} USDC to {provider_address}",
+                f"3. Platform: {fee_split['platform_fee']} USDC to {PLATFORM_FEE_ADDRESS}",
+                "4. Submit payment_proof: {tx_hash, chain} with your request"
+            ],
+            "retry_with": {
+                "payment_proof": {
+                    "tx_hash": "0x...",
+                    "chain": chain
+                }
+            }
+        }
+    )
 
 
 @router.get("/transactions/{agent_id}")

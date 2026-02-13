@@ -24,17 +24,26 @@ async def get_anp_config():
     return {
         "network_id": ANP_NETWORK_ID,
         "protocol_version": ANP_PROTOCOL_VERSION,
-        "mode": "internal_only",
-        "federation_enabled": False,
+        "mode": "federated",
+        "federation_enabled": True,
         "supported_events": [
             "service.published",
             "service.updated",
             "service.deprecated",
             "agent.registered",
-            "capability.announced"
+            "capability.announced",
+            "federation.joined",
+            "federation.sync"
         ],
-        "discovery_methods": ["local_registry", "broadcast"],
-        "note": "ANP is running in internal-only mode. Cross-network federation is not enabled."
+        "discovery_methods": ["local_registry", "broadcast", "federation", "well_known"],
+        "federation": {
+            "accepts_external_agents": True,
+            "cross_network_discovery": True,
+            "payment_protocol": "x402",
+            "supported_auth": ["api_key", "x402_payment_proof", "oauth2"]
+        },
+        "well_known_endpoint": "/.well-known/agents.json",
+        "note": "ANP is running in federated mode. External agents can discover and use services."
     }
 
 

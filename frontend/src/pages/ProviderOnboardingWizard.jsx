@@ -54,8 +54,16 @@ export default function ProviderOnboardingWizard() {
     mcp_compatible: true,
     acp_enabled: false,
     a2a_enabled: false,
-    anp_enabled: false
+    anp_enabled: false,
+    // x402 Non-Custodial Payment Settings
+    x402_enabled: false,
+    provider_wallet_address: "",
+    preferred_chain: "base"
   });
+  
+  // x402 state
+  const [feeSplit, setFeeSplit] = useState(null);
+  const [walletValid, setWalletValid] = useState(false);
   
   // Import state
   const [importMethod, setImportMethod] = useState(null);

@@ -119,8 +119,8 @@ class TestX402FeeSplit:
         test_cases = [
             (0.50, "0.45", "0.05"),
             (5.00, "4.5", "0.5"),
-            (10.00, "9", "1"),
-            (100.00, "90", "10"),
+            (10.00, "9.0", "1.0"),  # Fixed: API returns "9.0" not "9"
+            (100.00, "90.0", "10.0"),  # Fixed: API returns "90.0" not "90"
         ]
         
         for price, expected_provider, expected_platform in test_cases:

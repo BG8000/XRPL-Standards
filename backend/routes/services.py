@@ -243,6 +243,98 @@ async def delete_service(service_id: str, request: Request):
     return {"message": "Service deleted"}
 
 
+@router.patch("/{service_id}/x402")
+async def configure_x402_payment(service_id: str, request: Request):
+    """
+    Configure x402 payment settings for a service.
+    
+    Body:
+    {
+        "x402_enabled": true,
+        "provider_wallet_address": "0x...",
+        "preferred_chain": "base"
+    }
+    """
+    from models.x402 import create_x402_config, validate_x402_config
+    from decimal import Decimal
+    import os
+    
+    user = await require_auth(request)
+    body = await request.json()
+    
+    service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    if not service:
+        raise HTTPException(status_code=404, detail="Service not found")
+    if service.get("provider_id") != user.user_id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    
+    x402_enabled = body.get("x402_enabled", False)
+    provider_wallet = body.get("provider_wallet_address", "")
+    preferred_chain = body.get("preferred_chain", "base")
+    
+    # Validate wallet address if x402 is being enabled
+    if x402_enabled:
+        if not provider_wallet:
+            raise HTTPException(
+                status_code=400,
+                detail="provider_wallet_address required when enabling x402"
+            )
+        if not provider_wallet.startswith("0x") or len(provider_wallet) != 42:
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid wallet address format"
+            )
+    
+    update_doc = {
+        "x402_enabled": x402_enabled,
+        "provider_wallet_address": provider_wallet.lower() if provider_wallet else None,
+        "preferred_chain": preferred_chain
+    }
+    
+    # Generate x402 payment config
+    if x402_enabled and provider_wallet:
+        platform_fee_address = os.environ.get("PLATFORM_FEE_ADDRESS", "")
+        price = Decimal(str(service.get("price_per_request", 0)))
+        
+        x402_config = create_x402_config(
+            price=price,
+            provider_address=provider_wallet,
+            platform_fee_address=platform_fee_address,
+            chain=preferred_chain,
+            token="USDC"
+        )
+        
+        # Validate the config
+        is_valid, errors = validate_x402_config(x402_config)
+        if not is_valid:
+            raise HTTPException(
+                status_code=400,
+                detail={"message": "Invalid x402 configuration", "errors": errors}
+            )
+        
+        update_doc["x402_payment"] = x402_config
+        update_doc["x402_status"] = "production_ready"
+    else:
+        update_doc["x402_payment"] = None
+        update_doc["x402_status"] = "sandbox_only" if service.get("sandbox_enabled") else "not_configured"
+    
+    await db.services.update_one(
+        {"service_id": service_id},
+        {"$set": update_doc}
+    )
+    
+    updated_service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
+    
+    return {
+        "success": True,
+        "service_id": service_id,
+        "x402_enabled": update_doc["x402_enabled"],
+        "x402_status": update_doc["x402_status"],
+        "x402_payment": update_doc.get("x402_payment"),
+        "message": "x402 payment configuration updated"
+    }
+
+
 @router.patch("/{service_id}/status")
 async def toggle_service_status(service_id: str, request: Request):
     """Toggle service active/inactive status"""

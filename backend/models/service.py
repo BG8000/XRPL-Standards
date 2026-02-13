@@ -138,8 +138,13 @@ class Service(BaseModel):
     agui_requires_approval: bool = False
     agui_preview_url: Optional[str] = None
     agui_interaction_count: int = 0
-    # x402
+    # x402 Non-Custodial Payments
     x402_enabled: bool = False
+    x402_payment: Optional[Dict[str, Any]] = None  # Full x402 payment config
+    x402_status: str = "not_configured"  # not_configured, sandbox_only, production_ready
+    provider_wallet_address: Optional[str] = None  # Provider's wallet for payments
+    preferred_chain: str = "base"  # Preferred payment chain
+    # Legacy x402 fields (kept for backwards compatibility)
     x402_resource_id: Optional[str] = None
     x402_payment_address: Optional[str] = None
     x402_network: str = "base-mainnet"

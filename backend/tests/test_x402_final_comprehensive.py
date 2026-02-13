@@ -436,30 +436,39 @@ class TestX402Verify:
     """Test x402 verify endpoint - Phase 1"""
     
     def test_verify_requires_fields(self):
-        """POST /api/x402/verify - Requires tx_hash, chain, service_id"""
-        # Missing fields should return 422
+        """POST /api/x402/verify - Requires proof and service_id"""
+        # Missing fields should return 400
         response = requests.post(
             f"{BASE_URL}/api/x402/verify",
             json={}
         )
-        assert response.status_code == 422
+        assert response.status_code == 400
+        assert "proof and service_id required" in response.json().get("detail", "")
         
     def test_verify_returns_result(self):
         """POST /api/x402/verify - Returns verification result"""
+        # Using the legacy verify endpoint format (proof + service_id)
+        proof = {
+            "proof_id": "test_proof_123",
+            "agent_id": "test_agent",
+            "amount": 0.5,
+            "timestamp": "2026-02-13T00:00:00Z",
+            "signature": "test_signature"
+        }
+        
         response = requests.post(
             f"{BASE_URL}/api/x402/verify",
             json={
-                "tx_hash": "0x1234567890123456789012345678901234567890123456789012345678901234",
-                "chain": "base-sepolia",
+                "proof": str(proof).replace("'", '"'),
                 "service_id": TEST_SERVICE_ID
             }
         )
         
-        # Should return 200 with verification result (even if verification fails)
+        # Should return 200 with verification result
         assert response.status_code == 200
         
         data = response.json()
-        assert "status" in data or "verified" in data
+        assert "valid" in data
 
 
 class TestServiceX402Fields:

@@ -310,7 +310,10 @@ async def health_check():
 
 
 # /.well-known/agents.json - Standard Discovery Endpoint
+# Note: Also available at /api/well-known/agents.json for environments
+# where /.well-known/ routes to frontend
 @app.get("/.well-known/agents.json")
+@app.get("/api/well-known/agents.json")
 async def well_known_agents_json():
     """
     Standard discovery endpoint for AI agents.

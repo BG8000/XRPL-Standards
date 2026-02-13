@@ -76,7 +76,14 @@ async def list_aitp_services():
 
 @router.post("/execute/{service_id}")
 async def aitp_execute(service_id: str, request: Request):
-    """Execute an AITP transaction"""
+    """
+    Execute an AITP transaction.
+    
+    For sandbox mode: Free calls up to limit
+    For production: Requires x402 payment proof
+    
+    If payment required, returns HTTP 402 with payment instructions.
+    """
     body = await request.json()
     
     service = await db.services.find_one(
@@ -91,7 +98,7 @@ async def aitp_execute(service_id: str, request: Request):
     operation = body.get("operation", "execute")
     parameters = body.get("parameters", {})
     sandbox_mode = body.get("sandbox_mode", False)
-    payment_proof = body.get("payment_proof")
+    payment_proof = body.get("payment_proof")  # {tx_hash, chain}
     
     if not agent_id:
         raise HTTPException(status_code=400, detail="agent_id required")
@@ -110,13 +117,8 @@ async def aitp_execute(service_id: str, request: Request):
         calls_used = sandbox_usage.get("calls_used", 0) if sandbox_usage else 0
         
         if calls_used >= call_limit:
-            return {
-                "success": False,
-                "error": "Sandbox limit exhausted",
-                "calls_used": calls_used,
-                "call_limit": call_limit,
-                "upgrade_message": "Switch to paid mode for unlimited access"
-            }
+            # Return 402 Payment Required
+            return await _return_payment_required(service, service_id, agent_id)
         
         # Update sandbox usage
         if sandbox_usage:
@@ -159,13 +161,83 @@ async def aitp_execute(service_id: str, request: Request):
             "timestamp": now
         }
     
-    # Paid mode - check payment proof
-    if not sandbox_mode and not payment_proof:
-        return {
-            "success": False,
-            "error": "payment_proof required for paid transactions",
-            "tip": "Use sandbox_mode=true for free trial calls"
-        }
+    # Production mode - REQUIRE x402 payment proof
+    if not payment_proof:
+        # Return HTTP 402 Payment Required
+        return await _return_payment_required(service, service_id, agent_id)
+    
+    # Verify payment proof
+    tx_hash = payment_proof.get("tx_hash")
+    chain = payment_proof.get("chain", "base")
+    
+    if not tx_hash:
+        raise HTTPException(
+            status_code=400, 
+            detail="payment_proof.tx_hash required for paid transactions"
+        )
+    
+    # Check if payment was already verified and used
+    existing_verification = await db.verified_payments.find_one({
+        "tx_hash": tx_hash,
+        "service_id": service_id,
+        "access_used": True
+    })
+    
+    if existing_verification:
+        raise HTTPException(
+            status_code=400,
+            detail="Payment proof already used for this service"
+        )
+    
+    # Verify the payment
+    verifier = get_payment_verifier()
+    price = Decimal(str(service.get("price_per_request", 0)))
+    provider_address = service.get("provider_wallet_address", "")
+    
+    if not provider_address:
+        raise HTTPException(
+            status_code=500,
+            detail="Service payment not configured by provider"
+        )
+    
+    fee_split = verifier.calculate_fee_split(price)
+    
+    verification = await verifier.verify_payment(
+        tx_hash=tx_hash,
+        chain=chain,
+        expected_provider_address=provider_address,
+        expected_provider_amount=fee_split["provider_amount"],
+        expected_platform_address=PLATFORM_FEE_ADDRESS,
+        expected_platform_amount=fee_split["platform_fee"]
+    )
+    
+    if not verification.get("verified"):
+        raise HTTPException(
+            status_code=402,
+            detail={
+                "error": "Payment verification failed",
+                "reason": verification.get("error"),
+                "tx_hash": tx_hash,
+                "expected": {
+                    "provider_amount": str(fee_split["provider_amount"]),
+                    "platform_fee": str(fee_split["platform_fee"]),
+                    "total": str(price)
+                }
+            }
+        )
+    
+    # Mark payment as used
+    await db.verified_payments.update_one(
+        {"tx_hash": tx_hash, "service_id": service_id},
+        {
+            "$set": {
+                "access_used": True,
+                "access_used_at": datetime.now(timezone.utc),
+                "transaction_id": transaction_id
+            }
+        },
+        upsert=True
+    )
     
     # Log transaction
     txn_doc = {
@@ -175,7 +247,12 @@ async def aitp_execute(service_id: str, request: Request):
         "agent_id": agent_id,
         "operation": operation,
         "parameters": parameters,
-        "amount": service.get("price_per_request", 0),
+        "amount": float(price),
+        "payment_proof": {
+            "tx_hash": tx_hash,
+            "chain": chain,
+            "verified": True
+        },
         "status": "completed",
         "timestamp": now
     }
@@ -187,7 +264,7 @@ async def aitp_execute(service_id: str, request: Request):
         {
             "$inc": {
                 "aitp_call_count": 1,
-                "aitp_revenue": service.get("price_per_request", 0)
+                "aitp_revenue": float(price)
             },
             "$set": {"aitp_last_call": now}
         }

@@ -118,8 +118,13 @@ async def get_service_payment_config(service_id: str):
     x402_config = service.get("x402_payment")
     
     if not x402_config:
-        # Generate config from service pricing
-        price = Decimal(str(service.get("pricing", {}).get("price_per_call", "0")))
+        # Generate config from service pricing - try multiple price field locations
+        price = Decimal(str(
+            service.get("price_per_request") or 
+            service.get("pricing", {}).get("price_per_call") or 
+            service.get("pricing", {}).get("price_per_request") or 
+            "0"
+        ))
         provider_address = service.get("provider_wallet_address", "")
         
         if not provider_address:

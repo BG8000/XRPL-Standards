@@ -62,6 +62,11 @@ class ServiceCreate(BaseModel):
     huggingface_model_id: Optional[str] = None
     huggingface_space_id: Optional[str] = None
     huggingface_metadata: Optional[Dict[str, Any]] = None
+    # x402 Non-Custodial Payments
+    x402_enabled: bool = False
+    x402_payment: Optional[Dict[str, Any]] = None  # Full x402 payment config
+    provider_wallet_address: Optional[str] = None  # Provider's wallet
+    preferred_chain: str = "base"  # Preferred payment chain
 
 
 class Service(BaseModel):

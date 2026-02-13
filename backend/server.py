@@ -215,6 +215,7 @@ from routes.anp_federation import router as anp_federation_router
 # x402 Payment Verification router (non-custodial)
 from routes.x402_payments import router as x402_payments_router
 from routes.x402_docs import router as x402_docs_router
+from routes.x402_admin import router as x402_admin_router
 
 # AI Services router
 from routes.ai_routes import router as ai_routes_router

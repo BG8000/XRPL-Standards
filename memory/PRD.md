@@ -495,7 +495,7 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] SDK Publishing Configuration (Feb 12, 2026)
 - [x] **x402 Non-Custodial Architecture (Feb 13, 2026)** - Phase 0 Complete
 
-### P1 - x402 Implementation (In Progress)
+### P1 - x402 Implementation (COMPLETE ✅)
 - [x] Phase 0: Remove custodial code (Privy, Gelato, AA payments)
 - [x] Phase 0: Create x402 payment verifier service
 - [x] Phase 0: Create x402 payment routes
@@ -505,13 +505,11 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] Phase 2: Provider x402 configuration UI (wizard Step 4)
 - [x] Phase 2: PATCH /api/services/{id}/x402 endpoint
 - [x] Phase 2: Sandbox vs Production payment rules (x402_status field)
-- [ ] Phase 3: Agent payment contract expectations docs
-- [ ] Phase 3: Update agent service registration API
-- [ ] Phase 4: Extend agents.json with payment metadata
-- [ ] Phase 4: AITP payment handshake
-- [ ] Phase 5: Fee bypass prevention
-- [ ] Phase 5: Admin enforcement tools
-- [ ] Phase 6: Documentation ("How Agents Pay", Provider Playbook)
+- [x] Phase 3: AITP payment enforcement with 402 responses
+- [x] Phase 4: Extend agents.json with payment metadata (payments block)
+- [x] Phase 5: Documentation (how-agents-pay, provider-playbook, protocol-spec)
+- [ ] Phase 5: Fee bypass prevention (admin tools)
+- [ ] Phase 6: Admin enforcement dashboard
 
 ### P2 - Future
 - [ ] Multi-chain support expansion

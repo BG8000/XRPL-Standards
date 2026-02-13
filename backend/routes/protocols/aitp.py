@@ -1,13 +1,23 @@
 """
 AITP (Agent Interchange and Transaction Protocol) routes
+
+Updated for x402 Non-Custodial Payment Model:
+- Sandbox calls: Free, limited
+- Production calls: Require x402 payment proof
+- HTTP 402 returned when payment required
 """
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import JSONResponse
 from datetime import datetime, timezone
+from decimal import Decimal
 import uuid
 import logging
+import os
 
 from database import db
 from routes.auth import require_auth
+from services.x402_payment_verifier import get_payment_verifier, PLATFORM_FEE_ADDRESS
+from models.x402 import create_x402_config, validate_x402_config
 
 logger = logging.getLogger(__name__)
 

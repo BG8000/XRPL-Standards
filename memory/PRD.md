@@ -494,6 +494,7 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] AutoGen Plugin v2.0 (Feb 12, 2026)
 - [x] SDK Publishing Configuration (Feb 12, 2026)
 - [x] **x402 Non-Custodial Architecture (Feb 13, 2026)** - Phase 0 Complete
+- [x] **Deployment Blocker Fix (Dec 2025)** - Removed web3 dependency from requirements.txt
 
 ### P1 - x402 Implementation (COMPLETE ✅)
 - [x] Phase 0: Remove custodial code (Privy, Gelato, AA payments)
@@ -508,6 +509,7 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] Phase 3: AITP payment enforcement with 402 responses
 - [x] Phase 4: Extend agents.json with payment metadata (payments block)
 - [x] Phase 5: Documentation (how-agents-pay, provider-playbook, protocol-spec)
+- [x] Phase 5: Deployment-ready (web3 dependency removed)
 - [ ] Phase 5: Fee bypass prevention (admin tools)
 - [ ] Phase 6: Admin enforcement dashboard
 

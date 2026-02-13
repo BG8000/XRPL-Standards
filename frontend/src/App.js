@@ -29,6 +29,7 @@ import ProviderOnboardingWizard from "./pages/ProviderOnboardingWizard";
 import SDKDocumentationPage from "./pages/SDKDocumentationPage";
 import X402PaymentsPage from "./pages/X402PaymentsPage";
 import X402AdminPage from "./pages/X402AdminPage";
+import AgentSDKPage from "./pages/AgentSDKPage";
 
 // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;

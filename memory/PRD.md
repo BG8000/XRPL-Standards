@@ -510,8 +510,8 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] Phase 4: Extend agents.json with payment metadata (payments block)
 - [x] Phase 5: Documentation (how-agents-pay, provider-playbook, protocol-spec)
 - [x] Phase 5: Deployment-ready (web3 dependency removed)
-- [ ] Phase 5: Fee bypass prevention (admin tools)
-- [ ] Phase 6: Admin enforcement dashboard
+- [x] Phase 5: Fee bypass prevention (admin tools) - Dec 2025
+- [x] Phase 6: Admin enforcement dashboard - Dec 2025
 
 ### P2 - Future
 - [ ] Multi-chain support expansion
@@ -521,7 +521,32 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [ ] Provider payout management
 - [ ] Service versioning
 
+## What's Been Implemented (Dec 2025) - x402 Admin Tools ✅
+
+### x402 Admin Enforcement Dashboard
+**Backend Routes** (`/app/backend/routes/x402_admin.py`):
+- `GET /api/admin/x402/overview` - System config and service/payment stats
+- `GET /api/admin/x402/services` - List services with payment configs, filters, compliance scores
+- `GET /api/admin/x402/verified-payments/live` - Live transaction proofs (auto-refresh)
+- `GET /api/admin/x402/compliance-report` - Compliance metrics and service lists
+- `POST /api/admin/x402/service/{id}/suspend` - Suspend non-compliant service
+- `POST /api/admin/x402/service/{id}/reinstate` - Reinstate suspended service
+- `GET /api/admin/x402/service/{id}/payments` - Service payment history
+- `GET /api/admin/x402/admin-logs` - Admin action audit logs
+
+**Frontend** (`/app/frontend/src/pages/X402AdminPage.jsx`):
+- Route: `/admin/x402` (protected)
+- 4 tabs: Overview, Services, Payments, Compliance
+- System banner showing x402 v1.0 non-custodial model
+- Service management with suspend/reinstate dialogs
+- Live payment proofs display with auto-refresh (30s)
+- Compliance scoring (score %, status, issues)
+
+**Testing**: 38 tests passed (100% backend, 100% frontend)
+- Test Report: `/app/test_reports/iteration_41.json`
+
 ## What's Been Implemented (Feb 11, 2026) - VERIFIED ✅
+
 
 ### Agent Service Registration API (NEW - Feb 11, 2026)
 **Purpose:** Enable agents to programmatically register sandbox services

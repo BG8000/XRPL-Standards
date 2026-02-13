@@ -291,9 +291,6 @@ app.include_router(ai_routes_router, prefix="/api")
 # Recommendations router
 app.include_router(recommendations_router, prefix="/api")
 
-# Account Abstraction Payments router (Privy + Gelato)
-app.include_router(aa_payments_router, prefix="/api")
-
 
 # Health check endpoint
 @app.get("/api/health")

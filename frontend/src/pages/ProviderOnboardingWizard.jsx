@@ -26,7 +26,9 @@ import {
   RefreshCw,
   ExternalLink,
   Lightbulb,
-  AlertCircle
+  AlertCircle,
+  Wallet,
+  Link2
 } from "lucide-react";
 import { toast } from "sonner";
 

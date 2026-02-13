@@ -432,13 +432,22 @@ async def import_mcp_server(server_name: str, request: Request):
     
     await db.services.insert_one(service_doc)
     
-    return {
+    response = {
         "status": "imported",
         "success": True,
         "service_id": service_id,
         "name": service_doc["name"],
-        "message": f"MCP server '{server_name}' imported. Configure endpoint and pricing to activate."
+        "endpoint": auto_endpoint,
+        "auto_endpoint_set": bool(auto_endpoint),
+        "message": f"MCP server '{server_name}' imported."
     }
+    
+    if auto_endpoint:
+        response["message"] += f" Endpoint auto-configured to: {auto_endpoint}"
+    else:
+        response["message"] += " Please configure the endpoint URL to activate."
+    
+    return response
 
 
 @router.post("/refresh-cache")

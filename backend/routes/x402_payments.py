@@ -262,7 +262,13 @@ async def get_payment_requirements(service_id: str):
             "message": "This is a sandbox service. No real payment required."
         }
     
-    price = Decimal(str(service.get("pricing", {}).get("price_per_call", "0")))
+    # Try multiple price field locations for compatibility
+    price = Decimal(str(
+        service.get("price_per_request") or 
+        service.get("pricing", {}).get("price_per_call") or 
+        service.get("pricing", {}).get("price_per_request") or 
+        "0"
+    ))
     provider_address = service.get("provider_wallet_address", "")
     chain = service.get("preferred_chain", "base")
     

@@ -493,21 +493,32 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] Semantic Kernel Plugin v2.0 (Feb 12, 2026)
 - [x] AutoGen Plugin v2.0 (Feb 12, 2026)
 - [x] SDK Publishing Configuration (Feb 12, 2026)
-- [x] Account Abstraction Payments P1 (Feb 12, 2026) - Privy + Gelato
+- [x] **x402 Non-Custodial Architecture (Feb 13, 2026)** - Phase 0 Complete
 
-### P1 - Next Phase
-- [ ] Configure Privy and Gelato API keys for production AA payments
-- [ ] Create test wallet flow with real testnet USDC
-- [ ] Multi-bundler redundancy (Alchemy Rundler, Particle Bundler as fallbacks)
-- [ ] Cross-chain settlement via Socket API
-- [ ] Real payment integration (Stripe/crypto) for tier upgrades
+### P1 - x402 Implementation (In Progress)
+- [x] Phase 0: Remove custodial code (Privy, Gelato, AA payments)
+- [x] Phase 0: Create x402 payment verifier service
+- [x] Phase 0: Create x402 payment routes
+- [ ] Phase 1: x402 payment metadata schema in service config
+- [ ] Phase 1: Enforce x402 Payment Required flow (HTTP 402)
+- [ ] Phase 1: Payment proof verification module
+- [ ] Phase 2: Provider x402 configuration UI
+- [ ] Phase 2: Sandbox vs Production payment rules
+- [ ] Phase 3: Agent payment contract expectations
+- [ ] Phase 3: Update agent service registration API
+- [ ] Phase 4: Extend agents.json with payment metadata
+- [ ] Phase 4: AITP payment handshake
+- [ ] Phase 5: Fee bypass prevention
+- [ ] Phase 5: Admin enforcement tools
+- [ ] Phase 6: Documentation ("How Agents Pay", Provider Playbook)
 
 ### P2 - Future
+- [ ] Multi-chain support expansion
+- [ ] Optional streaming payments
+- [ ] On-chain ANP anchoring (proof-of-activity)
+- [ ] Agent reputation scoring via paid tx history
 - [ ] Provider payout management
-- [ ] Agent reputation system (derive scores from logged behavior signals)
 - [ ] Service versioning
-- [ ] Usage-based pricing tiers
-- [ ] Inbound ANP federation for cross-network discovery
 
 ## What's Been Implemented (Feb 11, 2026) - VERIFIED ✅
 

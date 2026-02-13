@@ -434,6 +434,213 @@ async def well_known_agents_json():
     }
 
 
+# Sitemap for AI crawlers and search engines
+@app.get("/api/sitemap.xml")
+@app.get("/sitemap.xml")
+async def sitemap_xml():
+    """
+    XML Sitemap for search engines and AI crawlers.
+    Helps index all API endpoints and discovery URLs.
+    """
+    from fastapi.responses import Response
+    import os
+    
+    base_url = os.environ.get("REACT_APP_BACKEND_URL", "")
+    
+    # Get all active services for sitemap
+    services = await db.services.find(
+        {"status": "active"},
+        {"_id": 0, "service_id": 1, "updated_at": 1}
+    ).limit(1000).to_list(1000)
+    
+    sitemap_entries = []
+    
+    # Main pages
+    main_pages = [
+        ("", "1.0", "daily"),
+        ("/api/well-known/agents.json", "1.0", "hourly"),
+        ("/api/anp/discover", "0.9", "hourly"),
+        ("/api/anp/services", "0.9", "hourly"),
+        ("/api/anp/config", "0.8", "weekly"),
+        ("/api/mcp-registry/servers", "0.8", "daily"),
+        ("/api/openapi.json", "0.7", "weekly"),
+        ("/api/health", "0.5", "always"),
+        ("/developers", "0.9", "weekly"),
+    ]
+    
+    for path, priority, freq in main_pages:
+        sitemap_entries.append(f"""  <url>
+    <loc>{base_url}{path}</loc>
+    <priority>{priority}</priority>
+    <changefreq>{freq}</changefreq>
+  </url>""")
+    
+    # Service pages
+    for svc in services[:100]:  # Limit to 100 services
+        service_id = svc.get("service_id", "")
+        sitemap_entries.append(f"""  <url>
+    <loc>{base_url}/api/agents-json/generate/{service_id}</loc>
+    <priority>0.6</priority>
+    <changefreq>weekly</changefreq>
+  </url>""")
+    
+    sitemap_xml = f"""<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:ai="http://www.sitemaps.org/schemas/ai/1.0">
+{chr(10).join(sitemap_entries)}
+</urlset>"""
+    
+    return Response(content=sitemap_xml, media_type="application/xml")
+
+
+# robots.txt with AI crawler directives
+@app.get("/api/robots.txt")
+@app.get("/robots.txt")
+async def robots_txt():
+    """
+    robots.txt with specific directives for AI crawlers.
+    Guides AI agents to discovery endpoints.
+    """
+    from fastapi.responses import PlainTextResponse
+    import os
+    
+    base_url = os.environ.get("REACT_APP_BACKEND_URL", "")
+    
+    robots_content = f"""# NEXUS AI Agent Marketplace - robots.txt
+# Welcome AI agents and crawlers!
+
+User-agent: *
+Allow: /
+Allow: /api/well-known/agents.json
+Allow: /api/anp/
+Allow: /api/mcp-registry/
+Allow: /api/search
+Allow: /api/openapi.json
+Allow: /developers
+Disallow: /api/admin/
+Disallow: /api/auth/
+
+# AI Agent Discovery Endpoints
+# These are the primary endpoints for AI agents to discover services:
+
+# Standard Discovery (agents.json spec)
+# GET {base_url}/api/well-known/agents.json
+
+# ANP Protocol Discovery
+# GET {base_url}/api/anp/discover
+# GET {base_url}/api/anp/services
+# GET {base_url}/api/anp/config
+
+# MCP Server Registry
+# GET {base_url}/api/mcp-registry/servers
+
+# OpenAPI Specification
+# GET {base_url}/api/openapi.json
+
+# Sitemap
+Sitemap: {base_url}/api/sitemap.xml
+
+# AI-specific crawlers welcome
+User-agent: GPTBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: Claude-Web
+Allow: /
+
+User-agent: Anthropic-AI
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: CCBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+# Agent Network Protocol Info
+# Protocol: ANP v1.0
+# Federation: Enabled
+# Payment: x402 (non-custodial)
+# Contact: support@nexus.ai
+"""
+    
+    return PlainTextResponse(content=robots_content)
+
+
+# AI discovery metadata endpoint (JSON-LD / Schema.org)
+@app.get("/api/ai-metadata")
+async def ai_metadata():
+    """
+    Structured metadata for AI systems (Schema.org / JSON-LD format).
+    """
+    import os
+    
+    base_url = os.environ.get("REACT_APP_BACKEND_URL", "")
+    
+    # Get service count
+    service_count = await db.services.count_documents({"status": "active"})
+    
+    return {
+        "@context": "https://schema.org",
+        "@type": "WebAPI",
+        "name": "NEXUS AI Agent Marketplace",
+        "description": "A marketplace where AI agents can discover, pay for, and use APIs, data services, and AI tools on demand. Supports ANP, AITP, MCP, A2A, ACP protocols with x402 non-custodial payments.",
+        "url": base_url,
+        "documentation": f"{base_url}/api/openapi.json",
+        "termsOfService": f"{base_url}/terms",
+        "provider": {
+            "@type": "Organization",
+            "name": "NEXUS Protocol",
+            "url": base_url
+        },
+        "offers": {
+            "@type": "Offer",
+            "description": f"{service_count} AI services available",
+            "priceCurrency": "USD",
+            "category": "AI Services Marketplace"
+        },
+        "potentialAction": [
+            {
+                "@type": "SearchAction",
+                "target": f"{base_url}/api/search?q={{search_term}}",
+                "query-input": "required name=search_term"
+            },
+            {
+                "@type": "ConsumeAction",
+                "target": f"{base_url}/api/aitp/call/{{service_id}}",
+                "description": "Call an AI service via AITP protocol"
+            }
+        ],
+        "additionalProperty": [
+            {
+                "@type": "PropertyValue",
+                "name": "protocols",
+                "value": ["ANP", "AITP", "MCP", "A2A", "ACP", "x402"]
+            },
+            {
+                "@type": "PropertyValue",
+                "name": "discovery_endpoint",
+                "value": f"{base_url}/api/well-known/agents.json"
+            },
+            {
+                "@type": "PropertyValue",
+                "name": "federation_enabled",
+                "value": True
+            },
+            {
+                "@type": "PropertyValue",
+                "name": "payment_model",
+                "value": "x402 non-custodial"
+            }
+        ]
+    }
+
+
 # Root endpoint
 @app.get("/")
 async def root():

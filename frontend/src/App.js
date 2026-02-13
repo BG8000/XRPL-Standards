@@ -238,6 +238,14 @@ const AppRouter = () => {
       <Route path="/sdk" element={<SDKDocumentationPage />} />
       <Route path="/payments" element={<X402PaymentsPage />} />
       <Route 
+        path="/agent-sdk" 
+        element={
+          <ProtectedRoute>
+            <AgentSDKPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route 
         path="/admin/x402" 
         element={
           <ProtectedRoute>

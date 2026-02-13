@@ -499,12 +499,12 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] Phase 0: Remove custodial code (Privy, Gelato, AA payments)
 - [x] Phase 0: Create x402 payment verifier service
 - [x] Phase 0: Create x402 payment routes
-- [ ] Phase 1: x402 payment metadata schema in service config
-- [ ] Phase 1: Enforce x402 Payment Required flow (HTTP 402)
-- [ ] Phase 1: Payment proof verification module
+- [x] Phase 1: x402 payment metadata schema in service config (models/x402.py)
+- [x] Phase 1: Enforce x402 Payment Required flow (HTTP 402)
+- [x] Phase 1: Payment proof verification module
 - [ ] Phase 2: Provider x402 configuration UI
-- [ ] Phase 2: Sandbox vs Production payment rules
-- [ ] Phase 3: Agent payment contract expectations
+- [ ] Phase 2: Sandbox vs Production payment rules UI
+- [ ] Phase 3: Agent payment contract expectations docs
 - [ ] Phase 3: Update agent service registration API
 - [ ] Phase 4: Extend agents.json with payment metadata
 - [ ] Phase 4: AITP payment handshake

@@ -308,6 +308,128 @@ async def health_check():
     }
 
 
+# /.well-known/agents.json - Standard Discovery Endpoint
+@app.get("/.well-known/agents.json")
+async def well_known_agents_json():
+    """
+    Standard discovery endpoint for AI agents.
+    
+    This follows the agents.json specification that AI frameworks
+    (LangChain, AutoGPT, CrewAI, etc.) automatically check.
+    """
+    import os
+    
+    # Get base URL from environment or construct it
+    base_url = os.environ.get("REACT_APP_BACKEND_URL", "")
+    
+    # Get active services count
+    active_services = await db.services.count_documents({"status": "active"})
+    
+    # Get top services for showcase
+    top_services = await db.services.find(
+        {"status": "active"},
+        {"_id": 0, "service_id": 1, "name": 1, "description": 1, "category": 1, 
+         "price_per_request": 1, "mcp_compatible": 1, "x402_enabled": 1}
+    ).sort("total_requests", -1).limit(20).to_list(20)
+    
+    return {
+        "schema_version": "1.0",
+        "marketplace": {
+            "name": "NEXUS - AI Agent Marketplace",
+            "description": "A marketplace where AI agents can discover, pay for, and use APIs, data services, and AI tools on demand",
+            "version": "2.0.0",
+            "operator": "NEXUS Protocol",
+            "contact": "support@nexus.ai"
+        },
+        "network": {
+            "id": "nexus-primary",
+            "protocol": "ANP",
+            "protocol_version": "1.0",
+            "federation_enabled": True,
+            "accepts_external_agents": True
+        },
+        "discovery": {
+            "anp_endpoint": f"{base_url}/api/anp/discover",
+            "services_catalog": f"{base_url}/api/anp/services",
+            "service_search": f"{base_url}/api/search",
+            "mcp_registry": f"{base_url}/api/mcp-registry/servers",
+            "openapi_spec": f"{base_url}/api/openapi.json"
+        },
+        "protocols_supported": {
+            "anp": {
+                "enabled": True,
+                "endpoint": f"{base_url}/api/anp",
+                "description": "Agent Network Protocol for discovery and federation"
+            },
+            "aitp": {
+                "enabled": True,
+                "endpoint": f"{base_url}/api/aitp",
+                "description": "AI Tool Protocol for service invocation"
+            },
+            "mcp": {
+                "enabled": True,
+                "endpoint": f"{base_url}/api/mcp",
+                "description": "Model Context Protocol for tool execution"
+            },
+            "a2a": {
+                "enabled": True,
+                "endpoint": f"{base_url}/api/a2a",
+                "description": "Agent-to-Agent protocol for direct communication"
+            },
+            "acp": {
+                "enabled": True,
+                "endpoint": f"{base_url}/api/acp",
+                "description": "Agent Communication Protocol for messaging"
+            },
+            "x402": {
+                "enabled": True,
+                "endpoint": f"{base_url}/api/x402",
+                "description": "Non-custodial payment verification (HTTP 402)"
+            }
+        },
+        "authentication": {
+            "methods": ["api_key", "x402_payment_proof"],
+            "api_key_header": "X-API-Key",
+            "registration_endpoint": f"{base_url}/api/agents/register",
+            "sandbox_available": True,
+            "sandbox_info": "New agents get free sandbox access to test services"
+        },
+        "payments": {
+            "protocol": "x402",
+            "model": "non-custodial",
+            "description": "Agents pay directly on-chain, marketplace verifies proofs",
+            "supported_tokens": ["USDC"],
+            "supported_chains": ["base", "ethereum", "polygon"],
+            "platform_fee": "10%",
+            "verification_endpoint": f"{base_url}/api/x402/verify"
+        },
+        "services": {
+            "total_available": active_services,
+            "featured": [
+                {
+                    "id": s["service_id"],
+                    "name": s["name"],
+                    "description": s.get("description", "")[:100],
+                    "category": s.get("category", "general"),
+                    "price_per_call": s.get("price_per_request", 0),
+                    "mcp_compatible": s.get("mcp_compatible", False),
+                    "x402_enabled": s.get("x402_enabled", False)
+                }
+                for s in top_services[:10]
+            ]
+        },
+        "agent_quickstart": {
+            "step_1": "Query /api/anp/discover to find available services",
+            "step_2": "Register your agent at /api/agents/register (optional)",
+            "step_3": "Get an API key or use x402 payment proofs",
+            "step_4": "Call services via /api/aitp/call/{service_id} or /api/mcp/execute",
+            "documentation": f"{base_url}/sdk",
+            "example_code": f"{base_url}/api/docs/x402/agents"
+        },
+        "generated_at": datetime.now(timezone.utc).isoformat()
+    }
+
+
 # Root endpoint
 @app.get("/")
 async def root():

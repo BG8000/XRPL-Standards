@@ -285,6 +285,7 @@ app.include_router(anp_federation_router, prefix="/api")
 
 # x402 Payment Verification router (non-custodial)
 app.include_router(x402_payments_router, prefix="/api")
+app.include_router(x402_docs_router, prefix="/api")
 
 # AI Services router
 app.include_router(ai_routes_router, prefix="/api")

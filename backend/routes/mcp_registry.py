@@ -262,13 +262,13 @@ async def fetch_mcp_servers_from_registry():
             if response.status_code == 200:
                 data = response.json()
                 # Handle different response formats
-                if isinstance(data, list):
+                if isinstance(data, list) and len(data) > 0:
                     return data
-                elif isinstance(data, dict) and "servers" in data:
+                elif isinstance(data, dict) and "servers" in data and len(data["servers"]) > 0:
                     return data["servers"]
-                elif isinstance(data, dict) and "items" in data:
+                elif isinstance(data, dict) and "items" in data and len(data["items"]) > 0:
                     return data["items"]
-                return data
+                # If we got empty data, fall through to mock
     except Exception as e:
         logger.warning(f"Failed to fetch from MCP registry: {e}")
     

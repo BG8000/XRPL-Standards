@@ -737,6 +737,26 @@ export default function ProviderOnboardingWizard() {
                 }
               </div>
             </div>
+            <div>
+              <div className="text-xs text-muted-foreground">x402 Payments</div>
+              <div>
+                {formData.x402_enabled 
+                  ? <Badge className="bg-green-500/20 text-green-400">Enabled</Badge>
+                  : <Badge variant="outline" className="bg-yellow-500/20 text-yellow-400">Sandbox Only</Badge>
+                }
+              </div>
+            </div>
+            {formData.x402_enabled && (
+              <div className="col-span-2">
+                <div className="text-xs text-muted-foreground">Payment Wallet</div>
+                <code className="text-sm font-mono text-green-400">
+                  {formData.provider_wallet_address || "Not set"}
+                </code>
+                <span className="text-xs text-muted-foreground ml-2">
+                  on {formData.preferred_chain}
+                </span>
+              </div>
+            )}
           </div>
 
           <div>

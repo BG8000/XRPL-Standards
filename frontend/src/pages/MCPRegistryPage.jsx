@@ -74,7 +74,7 @@ export default function MCPRegistryPage() {
     setLoading(true);
     try {
       const [serversRes, categoriesRes, popularRes] = await Promise.all([
-        fetch(`${API}/mcp-registry/servers?limit=100`, { credentials: "include" }),
+        fetch(`${API}/mcp-registry/servers`, { credentials: "include" }),
         fetch(`${API}/mcp-registry/categories`, { credentials: "include" }),
         fetch(`${API}/mcp-registry/popular-imports?limit=6`, { credentials: "include" })
       ]);

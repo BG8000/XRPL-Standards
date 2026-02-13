@@ -27,7 +27,7 @@ import QualityDashboardPage from "./pages/QualityDashboardPage";
 import ANPSubscriptionsPage from "./pages/ANPSubscriptionsPage";
 import ProviderOnboardingWizard from "./pages/ProviderOnboardingWizard";
 import SDKDocumentationPage from "./pages/SDKDocumentationPage";
-import OnChainPaymentsPage from "./pages/OnChainPaymentsPage";
+import X402PaymentsPage from "./pages/X402PaymentsPage";
 
 // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;

@@ -342,7 +342,7 @@ async def check_verification_status(tx_hash: str):
     }
 
 
-@router.post("/calculate-split")
+@router.get("/calculate-split")
 async def calculate_fee_split(price: float = Query(..., gt=0, description="Price in USDC")):
     """
     Calculate the provider/platform fee split for a given price.

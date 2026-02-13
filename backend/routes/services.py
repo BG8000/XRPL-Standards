@@ -105,8 +105,33 @@ async def create_service(service: ServiceCreate, request: Request):
         "huggingface_model_id": service.huggingface_model_id,
         "huggingface_space_id": service.huggingface_space_id,
         "huggingface_metadata": service.huggingface_metadata,
+        # x402 Non-Custodial Payments
+        "x402_enabled": service.x402_enabled,
+        "x402_payment": None,  # Will be populated below if enabled
+        "x402_status": "not_configured",
+        "provider_wallet_address": service.provider_wallet_address,
+        "preferred_chain": service.preferred_chain,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
+    
+    # Generate x402 payment config if enabled
+    if service.x402_enabled and service.provider_wallet_address:
+        from models.x402 import create_x402_config
+        from decimal import Decimal
+        import os
+        
+        platform_fee_address = os.environ.get("PLATFORM_FEE_ADDRESS", "")
+        
+        service_doc["x402_payment"] = create_x402_config(
+            price=Decimal(str(service.price_per_request)),
+            provider_address=service.provider_wallet_address,
+            platform_fee_address=platform_fee_address,
+            chain=service.preferred_chain,
+            token="USDC"
+        )
+        service_doc["x402_status"] = "production_ready"
+    elif service.sandbox_enabled:
+        service_doc["x402_status"] = "sandbox_only"
     
     # Generate ANP global ID if ANP is enabled
     if service.anp_enabled:

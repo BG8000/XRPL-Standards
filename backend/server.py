@@ -212,8 +212,8 @@ from routes.anp_subscriptions import router as anp_subscriptions_router
 # ANP Federation router
 from routes.anp_federation import router as anp_federation_router
 
-# On-Chain Payments router
-from routes.onchain_payments import router as onchain_payments_router
+# x402 Payment Verification router (non-custodial)
+from routes.x402_payments import router as x402_payments_router
 
 # AI Services router
 from routes.ai_routes import router as ai_routes_router

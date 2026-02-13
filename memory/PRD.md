@@ -502,8 +502,9 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] Phase 1: x402 payment metadata schema in service config (models/x402.py)
 - [x] Phase 1: Enforce x402 Payment Required flow (HTTP 402)
 - [x] Phase 1: Payment proof verification module
-- [ ] Phase 2: Provider x402 configuration UI
-- [ ] Phase 2: Sandbox vs Production payment rules UI
+- [x] Phase 2: Provider x402 configuration UI (wizard Step 4)
+- [x] Phase 2: PATCH /api/services/{id}/x402 endpoint
+- [x] Phase 2: Sandbox vs Production payment rules (x402_status field)
 - [ ] Phase 3: Agent payment contract expectations docs
 - [ ] Phase 3: Update agent service registration API
 - [ ] Phase 4: Extend agents.json with payment metadata

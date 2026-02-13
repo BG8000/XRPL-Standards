@@ -515,6 +515,12 @@ Build a marketplace where businesses can offer APIs, data services, and AI-power
 - [x] Phase 7: Federation Mode enabled - Dec 2025
 - [x] Phase 7: /.well-known/agents.json endpoint - Dec 2025
 - [x] Phase 7: Agent SDK Documentation page - Dec 2025
+- [x] Phase 8: Self-Registration Features - Dec 2025
+  - sitemap.xml for search engines
+  - robots.txt with AI crawler directives
+  - AI metadata (Schema.org/JSON-LD)
+  - Public Developer Portal (/developers)
+  - OpenGraph & meta tags for SEO
 
 ### P2 - Future
 - [ ] Multi-chain support expansion

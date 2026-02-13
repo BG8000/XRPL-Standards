@@ -49,7 +49,15 @@ async def get_agents_json_schema():
 
 @router.get("/generate/{service_id}")
 async def generate_agents_json(service_id: str):
-    """Auto-generate agents.json for a service"""
+    """
+    Auto-generate agents.json for a service.
+    
+    Includes full x402 payment metadata for agent discovery.
+    """
+    import os
+    from decimal import Decimal
+    from services.x402_payment_verifier import get_payment_verifier, PLATFORM_FEE_ADDRESS, SUPPORTED_CHAINS
+    
     service = await db.services.find_one(
         {"service_id": service_id},
         {"_id": 0}
@@ -57,6 +65,39 @@ async def generate_agents_json(service_id: str):
     
     if not service:
         raise HTTPException(status_code=404, detail="Service not found")
+    
+    # Calculate x402 payment info
+    verifier = get_payment_verifier()
+    price = Decimal(str(service.get("price_per_request", 0)))
+    fee_split = verifier.calculate_fee_split(price)
+    provider_wallet = service.get("provider_wallet_address", "")
+    preferred_chain = service.get("preferred_chain", "base")
+    x402_enabled = service.get("x402_enabled", False)
+    
+    # Build x402 payments block
+    x402_payments = None
+    if x402_enabled and provider_wallet:
+        chain_config = SUPPORTED_CHAINS.get(preferred_chain, SUPPORTED_CHAINS["base"])
+        x402_payments = {
+            "protocol": "x402",
+            "version": "1.0",
+            "token": "USDC",
+            "chain": preferred_chain,
+            "chain_id": chain_config["chain_id"],
+            "usdc_contract": chain_config["usdc_address"],
+            "price": str(price),
+            "provider": {
+                "address": provider_wallet,
+                "amount": str(fee_split["provider_amount"])
+            },
+            "platform_fee": {
+                "address": PLATFORM_FEE_ADDRESS,
+                "amount": str(fee_split["platform_fee"]),
+                "percent": "10"
+            },
+            "verification_endpoint": f"/api/x402/verify",
+            "supported_chains": list(SUPPORTED_CHAINS.keys())
+        }
     
     agents_json = {
         "name": service["name"],
@@ -68,18 +109,23 @@ async def generate_agents_json(service_id: str):
         "endpoints": {
             "mcp_execute": "/api/mcp/execute",
             "sandbox_execute": "/api/sandbox/execute" if service.get("sandbox_enabled") else None,
-            "aitp_execute": f"/api/aitp/execute/{service_id}" if service.get("aitp_enabled") else None
+            "aitp_execute": f"/api/aitp/execute/{service_id}" if service.get("aitp_enabled") else None,
+            "x402_requirements": f"/api/x402/requirements/{service_id}" if x402_enabled else None
         },
         "input_schema": service.get("input_schema", {}),
         "output_schema": service.get("output_schema", {}),
         "authentication": {
-            "type": "x402_payment",
-            "payment_proof_required": True
+            "type": "x402_payment" if x402_enabled else "sandbox_free",
+            "payment_proof_required": x402_enabled,
+            "sandbox_available": service.get("sandbox_enabled", False)
         },
+        # x402 Non-Custodial Payment Info (NEW)
+        "payments": x402_payments,
         "pricing": {
             "model": "per_request",
-            "price": service.get("price_per_request", 0),
-            "currency": "credits",
+            "price": float(price),
+            "price_usdc": str(price),
+            "currency": "USDC",
             "sandbox_available": service.get("sandbox_enabled", False),
             "sandbox_limit": service.get("sandbox_call_limit", 10) if service.get("sandbox_enabled") else None
         },
@@ -89,13 +135,14 @@ async def generate_agents_json(service_id: str):
         }),
         "protocols": {
             "mcp": service.get("mcp_compatible", False),
-            "x402": True,
+            "x402": x402_enabled,
             "acp": service.get("acp_enabled", False),
             "a2a": service.get("a2a_enabled", False),
             "anp": service.get("anp_enabled", False),
             "aitp": service.get("aitp_enabled", False),
             "agui": service.get("agui_enabled", False)
         },
+        "x402_status": service.get("x402_status", "not_configured"),
         "metadata": {
             "created_at": service.get("created_at"),
             "category": service.get("category"),

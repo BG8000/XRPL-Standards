@@ -184,7 +184,12 @@ async def verify_payment(request: PaymentVerificationRequest):
     x402_config = service.get("x402_payment")
     
     if not x402_config:
-        price = Decimal(str(service.get("pricing", {}).get("price_per_call", "0")))
+        price = Decimal(str(
+            service.get("price_per_request") or 
+            service.get("pricing", {}).get("price_per_call") or 
+            service.get("pricing", {}).get("price_per_request") or 
+            "0"
+        ))
         provider_address = service.get("provider_wallet_address", "")
         
         if not provider_address:

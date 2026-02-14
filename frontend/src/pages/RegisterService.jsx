@@ -121,7 +121,11 @@ export default function RegisterService() {
     llamaindex_snippet: "",
     huggingface_model_id: "",
     huggingface_space_id: "",
-    huggingface_metadata: null
+    huggingface_metadata: null,
+    // x402 Non-Custodial Payments
+    x402_enabled: false,
+    provider_wallet_address: "",
+    preferred_chain: "base"
   });
 
   useEffect(() => {

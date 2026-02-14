@@ -7,7 +7,7 @@ from datetime import datetime
 import pymongo
 
 class WebhookIntegrationTester:
-    def __init__(self, base_url="https://agent-exchange-8.preview.emergentagent.com"):
+    def __init__(self, base_url="https://agent-market-4.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.session_token = None

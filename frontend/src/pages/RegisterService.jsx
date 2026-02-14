@@ -33,7 +33,9 @@ import {
   Radio,
   UserCheck,
   Network,
-  Shield
+  Shield,
+  Wallet,
+  AlertCircle
 } from "lucide-react";
 import { toast } from "sonner";
 import { IntegrationsSection } from "../components/IntegrationsSection";

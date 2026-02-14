@@ -126,10 +126,22 @@ async def get_anp_readiness_dashboard(request: Request):
     """Get ANP readiness dashboard for provider's services"""
     user = await require_auth(request)
     
-    services = await db.services.find(
-        {"provider_id": user.user_id},
-        {"_id": 0}
-    ).to_list(1000)
+    # Check if user is admin - admins see all services
+    user_data = await db.users.find_one({"user_id": user.user_id}, {"_id": 0, "role": 1})
+    is_admin = user_data and user_data.get("role") == "admin"
+    
+    if is_admin:
+        # Admins see all services across the network
+        services = await db.services.find(
+            {},
+            {"_id": 0}
+        ).to_list(1000)
+    else:
+        # Regular providers only see their own services
+        services = await db.services.find(
+            {"provider_id": user.user_id},
+            {"_id": 0}
+        ).to_list(1000)
     
     service_readiness = []
     status_counts = {"network_ready": 0, "partial": 0, "not_ready": 0}

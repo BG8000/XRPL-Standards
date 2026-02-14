@@ -413,7 +413,11 @@ export default function RegisterService() {
         llamaindex_snippet: formData.llamaindex_snippet || null,
         huggingface_model_id: formData.huggingface_model_id || null,
         huggingface_space_id: formData.huggingface_space_id || null,
-        huggingface_metadata: formData.huggingface_metadata || null
+        huggingface_metadata: formData.huggingface_metadata || null,
+        // x402 Non-Custodial Payments
+        x402_enabled: formData.x402_enabled || false,
+        provider_wallet_address: formData.provider_wallet_address || null,
+        preferred_chain: formData.preferred_chain || "base"
       };
 
       const url = isEditing ? `${API}/services/${serviceId}` : `${API}/services/`;

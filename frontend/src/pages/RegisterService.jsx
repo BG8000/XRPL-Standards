@@ -197,7 +197,11 @@ export default function RegisterService() {
           llamaindex_snippet: data.llamaindex_snippet || "",
           huggingface_model_id: data.huggingface_model_id || "",
           huggingface_space_id: data.huggingface_space_id || "",
-          huggingface_metadata: data.huggingface_metadata || null
+          huggingface_metadata: data.huggingface_metadata || null,
+          // x402 Non-Custodial Payments
+          x402_enabled: data.x402_enabled || false,
+          provider_wallet_address: data.provider_wallet_address || "",
+          preferred_chain: data.preferred_chain || "base"
         });
       }
     } catch (error) {

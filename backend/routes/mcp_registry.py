@@ -671,6 +671,10 @@ MCP_ENDPOINT_MAPPING = {
     "filesystem": "http://localhost:3000",
     "git": "http://localhost:3000",
     "time": "http://localhost:3000",
+    "timezone": "http://localhost:3000",
+    "translate": "https://api.myprojext.com/translate",
+    "currency": "https://api.exchangerate-api.com/v4",
+    "weather": "https://api.openweathermap.org/data/2.5",
     
     # Monitoring
     "grafana": "https://grafana.com/api",

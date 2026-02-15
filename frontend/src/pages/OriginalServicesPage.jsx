@@ -521,7 +521,7 @@ export default function OriginalServicesPage() {
                     <div className="p-4 rounded-lg bg-black/40 border border-white/10">
                       <h4 className="font-semibold mb-2">Endpoint</h4>
                       <code className="text-sm text-purple-400 break-all">
-                        POST {API_URL}/api/original-services{selectedService.endpoint}
+                        POST {API_URL}{selectedService.isIPFS ? `/api/ipfs${selectedService.endpoint}` : `/api/original-services${selectedService.endpoint}`}
                       </code>
                     </div>
                     

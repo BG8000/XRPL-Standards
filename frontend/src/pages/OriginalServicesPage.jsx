@@ -319,6 +319,19 @@ export default function OriginalServicesPage() {
                 <div className="text-sm text-muted-foreground">Payment Protocol</div>
               </div>
             </div>
+
+            {/* AI Disclosure Banner */}
+            <div className="mt-8 max-w-2xl mx-auto">
+              <div className="p-4 rounded-xl bg-purple-500/10 border border-purple-500/20 backdrop-blur-sm">
+                <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                  <Sparkles className="w-4 h-4 text-purple-400" />
+                  <span>
+                    <strong className="text-purple-300">Powered by AI:</strong> Services use OpenAI GPT-5.2, Anthropic Claude & Google Gemini. 
+                    <a href="/terms#ai-disclosure" className="ml-1 text-purple-400 hover:text-purple-300 underline">Learn more</a>
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>

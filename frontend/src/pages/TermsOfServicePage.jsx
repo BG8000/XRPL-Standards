@@ -153,6 +153,32 @@ export default function TermsOfServicePage() {
                   <span><strong className="text-white">Sandbox Mode:</strong> Free testing available without payment for evaluation purposes</span>
                 </li>
               </ul>
+
+              {/* Regulatory Compliance Disclaimer */}
+              <div className="mt-6 p-4 rounded-lg bg-blue-500/10 border border-blue-500/30">
+                <h4 className="font-semibold text-blue-400 mb-2">Regulatory Compliance Notice</h4>
+                <div className="space-y-2 text-sm text-muted-foreground">
+                  <p>
+                    NEXUS operates as a <strong className="text-white">non-custodial payment verification service</strong>. 
+                    We do not:
+                  </p>
+                  <ul className="space-y-1 ml-4">
+                    <li>• Hold, store, or have access to user funds or cryptocurrency</li>
+                    <li>• Control or manage private keys or wallet credentials</li>
+                    <li>• Execute, process, or transmit payments on behalf of users</li>
+                    <li>• Provide custodial wallet services or escrow</li>
+                  </ul>
+                  <p className="mt-3">
+                    All transactions occur <strong className="text-white">directly on public blockchain networks</strong> (Base, Ethereum) 
+                    between counterparties. NEXUS functions solely as a <strong className="text-white">read-only verification layer</strong> that 
+                    confirms transaction completion by querying public blockchain data.
+                  </p>
+                  <p className="mt-3 text-xs">
+                    Users are responsible for compliance with applicable laws in their jurisdiction regarding 
+                    cryptocurrency transactions. This platform does not provide financial, legal, or tax advice.
+                  </p>
+                </div>
+              </div>
             </CardContent>
           </Card>
 

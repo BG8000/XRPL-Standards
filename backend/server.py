@@ -227,6 +227,9 @@ from routes.recommendations import router as recommendations_router
 # Original Services router (AI-powered services you own)
 from routes.original_services import router as original_services_router
 
+# Additional Services router (12 new developer tools)
+from routes.additional_services import router as additional_services_router
+
 # IPFS Service router (Real IPFS via Pinata)
 from routes.ipfs_service import router as ipfs_router
 

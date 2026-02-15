@@ -405,7 +405,7 @@ export default function OriginalServicesPage() {
                       className="text-purple-400 hover:text-purple-300"
                       onClick={(e) => {
                         e.stopPropagation();
-                        copyEndpoint(service.endpoint);
+                        copyEndpoint(service);
                       }}
                     >
                       <Copy className="w-4 h-4" />

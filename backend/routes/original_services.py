@@ -2097,9 +2097,79 @@ async def list_original_services():
                 },
                 "output_includes": ["translated_text", "alternative_translations", "cultural_notes"],
                 "sandbox_header": "X-Payment-Proof: sandbox_test"
+            },
+            {
+                "id": "image_analysis",
+                "name": "Image Analysis API",
+                "description": "Comprehensive image understanding - objects, text, colors, and Q&A",
+                "endpoint": "/api/original-services/image-analysis",
+                "method": "POST",
+                "price": "0.35 USDC",
+                "price_breakdown": {"provider": "0.315 USDC", "platform": "0.035 USDC"},
+                "input_schema": {
+                    "image_url": "string (URL of image)",
+                    "image_description": "string (text description for analysis)",
+                    "analysis_type": "comprehensive | objects | text_ocr | colors",
+                    "questions": "array of specific questions"
+                },
+                "output_includes": ["description", "objects_detected", "text_found", "colors", "answers"],
+                "sandbox_header": "X-Payment-Proof: sandbox_test"
+            },
+            {
+                "id": "data_validation",
+                "name": "Data Validation API",
+                "description": "Intelligent data quality checks, schema validation, and business rules",
+                "endpoint": "/api/original-services/data-validation",
+                "method": "POST",
+                "price": "0.18 USDC",
+                "price_breakdown": {"provider": "0.162 USDC", "platform": "0.018 USDC"},
+                "input_schema": {
+                    "data": "object (required) - data to validate",
+                    "schema_rules": "object - validation rules",
+                    "validation_type": "comprehensive | format | business_rules | completeness",
+                    "strict_mode": "boolean"
+                },
+                "output_includes": ["is_valid", "validation_score", "errors", "warnings", "suggestions"],
+                "sandbox_header": "X-Payment-Proof: sandbox_test"
+            },
+            {
+                "id": "ai_teammate",
+                "name": "AI Teammate Agent",
+                "description": "Context-aware AI partner for data processing, content, debugging, and workflows",
+                "endpoint": "/api/original-services/teammate",
+                "method": "POST",
+                "price": "0.60 USDC",
+                "price_breakdown": {"provider": "0.54 USDC", "platform": "0.06 USDC"},
+                "input_schema": {
+                    "task": "string (required) - what you need help with",
+                    "task_type": "auto | data_processing | content_generation | debugging | workflow | analysis",
+                    "context": "object - additional context",
+                    "session_id": "string - for conversation continuity"
+                },
+                "output_includes": ["result", "actions_taken", "artifacts", "follow_up_suggestions"],
+                "sandbox_header": "X-Payment-Proof: sandbox_test",
+                "features": ["session-based memory", "multi-task", "artifact generation"]
+            },
+            {
+                "id": "mcp_bridge",
+                "name": "MCP Bridge Agent",
+                "description": "Intelligent bridge to MCP servers - formats requests and parses responses",
+                "endpoint": "/api/original-services/mcp-bridge",
+                "method": "POST",
+                "price": "0.25 USDC",
+                "price_breakdown": {"provider": "0.225 USDC", "platform": "0.025 USDC"},
+                "input_schema": {
+                    "mcp_server": "string (required) - e.g., 'ipfs', 'github', 'filesystem'",
+                    "operation": "string (required) - e.g., 'upload', 'download', 'pin'",
+                    "parameters": "object - operation parameters",
+                    "auto_format": "boolean - format for MCP protocol"
+                },
+                "output_includes": ["formatted_request", "parsed_result", "execution_guide"],
+                "sandbox_header": "X-Payment-Proof: sandbox_test",
+                "supported_servers": ["ipfs", "github", "filesystem", "custom"]
             }
         ],
-        "total_services": 9,
+        "total_services": 13,
         "payment_info": {
             "protocol": "x402",
             "token": "USDC",
@@ -2108,8 +2178,12 @@ async def list_original_services():
         },
         "pricing_summary": {
             "lowest": "$0.10 (Sentiment Analysis)",
-            "highest": "$0.50 (AI Research)",
-            "average": "$0.24"
+            "highest": "$0.60 (AI Teammate)",
+            "average": "$0.27"
+        },
+        "agent_services": {
+            "ai_teammate": "Context-aware multi-task agent with session memory",
+            "mcp_bridge": "Protocol bridge for IPFS, GitHub, and custom MCP servers"
         }
     }
 
@@ -2119,7 +2193,8 @@ async def original_services_health():
     """Health check for original services."""
     return {
         "status": "healthy",
-        "services_available": 9,
+        "services_available": 13,
         "llm_configured": bool(EMERGENT_LLM_KEY),
+        "agent_services": ["ai_teammate", "mcp_bridge"],
         "timestamp": datetime.now(timezone.utc).isoformat()
     }

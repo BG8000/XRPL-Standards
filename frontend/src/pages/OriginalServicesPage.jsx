@@ -371,6 +371,15 @@ export default function OriginalServicesPage() {
                   </div>
                 )}
                 
+                {service.isIPFS && (
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-teal-500/20 text-teal-300 border-teal-500/30">
+                      <HardDrive className="w-3 h-3 mr-1" />
+                      IPFS
+                    </Badge>
+                  </div>
+                )}
+                
                 <CardHeader className="pb-3">
                   <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${service.color} flex items-center justify-center mb-3`}>
                     <Icon className="w-6 h-6 text-white" />

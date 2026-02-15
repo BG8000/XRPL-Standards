@@ -1,0 +1,753 @@
+import { useState, useEffect } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
+import { Button } from "../components/ui/button";
+import { Badge } from "../components/ui/badge";
+import { Input } from "../components/ui/input";
+import { Textarea } from "../components/ui/textarea";
+import { Label } from "../components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
+import { 
+  Brain, 
+  Code2, 
+  FileText, 
+  Sparkles, 
+  PenTool, 
+  Database, 
+  Heart, 
+  FileSearch, 
+  Languages,
+  Image,
+  CheckCircle,
+  Bot,
+  Network,
+  Loader2,
+  Copy,
+  ExternalLink,
+  Zap,
+  DollarSign,
+  ArrowRight,
+  Terminal,
+  Play,
+  Shield,
+  Users
+} from "lucide-react";
+import { toast } from "sonner";
+
+const API_URL = process.env.REACT_APP_BACKEND_URL;
+
+// Service definitions with icons and colors
+const SERVICES = [
+  {
+    id: "ai_research",
+    name: "AI Research Assistant",
+    description: "Deep research on any topic with structured findings and recommendations",
+    icon: Brain,
+    color: "from-blue-500 to-cyan-500",
+    price: "0.50",
+    endpoint: "/research",
+    category: "research",
+    testInput: { topic: "Benefits of AI agents in business", depth: "quick" }
+  },
+  {
+    id: "code_review",
+    name: "Code Review API",
+    description: "Security, performance, and style analysis for your code",
+    icon: Code2,
+    color: "from-green-500 to-emerald-500",
+    price: "0.25",
+    endpoint: "/code-review",
+    category: "development",
+    testInput: { code: "def hello():\n  print('Hello World')", language: "python" }
+  },
+  {
+    id: "document_extract",
+    name: "Document Extractor",
+    description: "Extract structured data (dates, names, amounts) from text documents",
+    icon: FileText,
+    color: "from-orange-500 to-amber-500",
+    price: "0.30",
+    endpoint: "/document-extract",
+    category: "data",
+    testInput: { text: "John Smith signed on Jan 15, 2024 for $50,000", extract_fields: ["names", "dates", "amounts"] }
+  },
+  {
+    id: "multi_model",
+    name: "Multi-Model AI Router",
+    description: "Intelligently routes prompts to the best AI model",
+    icon: Sparkles,
+    color: "from-purple-500 to-pink-500",
+    price: "0.15",
+    endpoint: "/multi-model",
+    category: "ai",
+    testInput: { prompt: "Write a haiku about coding", optimize_for: "quality", task_type: "creative" }
+  },
+  {
+    id: "content_generator",
+    name: "AI Content Generator",
+    description: "Create blog posts, social media, emails, and marketing copy",
+    icon: PenTool,
+    color: "from-pink-500 to-rose-500",
+    price: "0.40",
+    endpoint: "/content-generator",
+    category: "content",
+    testInput: { content_type: "social_media", topic: "AI innovation", tone: "professional", length: "short" }
+  },
+  {
+    id: "text_to_sql",
+    name: "Text-to-SQL Converter",
+    description: "Convert natural language questions to optimized SQL queries",
+    icon: Database,
+    color: "from-indigo-500 to-blue-500",
+    price: "0.20",
+    endpoint: "/text-to-sql",
+    category: "development",
+    testInput: { question: "Get all active users", table_schema: "CREATE TABLE users (id INT, name VARCHAR, active BOOLEAN)", database_type: "postgresql" }
+  },
+  {
+    id: "sentiment_analysis",
+    name: "Sentiment Analysis API",
+    description: "Analyze emotional tone, detect emotions, and aspect-based opinions",
+    icon: Heart,
+    color: "from-red-500 to-pink-500",
+    price: "0.10",
+    endpoint: "/sentiment-analysis",
+    category: "analysis",
+    testInput: { text: "I absolutely love this product! Amazing quality!", analysis_type: "comprehensive" }
+  },
+  {
+    id: "summarizer",
+    name: "AI Data Summarizer",
+    description: "Summarize long documents while preserving key information",
+    icon: FileSearch,
+    color: "from-teal-500 to-cyan-500",
+    price: "0.15",
+    endpoint: "/summarize",
+    category: "content",
+    testInput: { content: "Artificial intelligence is transforming industries worldwide. Machine learning enables computers to learn from data patterns.", summary_type: "concise" }
+  },
+  {
+    id: "translation",
+    name: "AI Translation Service",
+    description: "High-quality translations with cultural awareness (50+ languages)",
+    icon: Languages,
+    color: "from-violet-500 to-purple-500",
+    price: "0.12",
+    endpoint: "/translate",
+    category: "content",
+    testInput: { text: "Hello, how are you today?", target_language: "spanish", formality: "neutral" }
+  },
+  {
+    id: "image_analysis",
+    name: "Image Analysis API",
+    description: "Comprehensive image understanding - objects, text, colors, and Q&A",
+    icon: Image,
+    color: "from-amber-500 to-orange-500",
+    price: "0.35",
+    endpoint: "/image-analysis",
+    category: "analysis",
+    testInput: { image_description: "A sunset over mountains with orange and purple sky", analysis_type: "comprehensive" }
+  },
+  {
+    id: "data_validation",
+    name: "Data Validation API",
+    description: "Intelligent data quality checks, schema validation, and business rules",
+    icon: CheckCircle,
+    color: "from-emerald-500 to-green-500",
+    price: "0.18",
+    endpoint: "/data-validation",
+    category: "data",
+    testInput: { data: { email: "test@example.com", age: 25, name: "John" }, validation_type: "comprehensive" }
+  },
+  {
+    id: "ai_teammate",
+    name: "AI Teammate Agent",
+    description: "Context-aware AI partner for data processing, content, debugging, and workflows",
+    icon: Bot,
+    color: "from-cyan-500 to-blue-500",
+    price: "0.60",
+    endpoint: "/teammate",
+    category: "agent",
+    isAgent: true,
+    testInput: { task: "Help me write a Python function to calculate fibonacci numbers", task_type: "debugging" }
+  },
+  {
+    id: "mcp_bridge",
+    name: "MCP Bridge Agent",
+    description: "Intelligent bridge to MCP servers - formats requests and parses responses",
+    icon: Network,
+    color: "from-slate-500 to-zinc-500",
+    price: "0.25",
+    endpoint: "/mcp-bridge",
+    category: "agent",
+    isAgent: true,
+    testInput: { mcp_server: "ipfs", operation: "upload", parameters: { file: "test.txt", pin: true } }
+  }
+];
+
+const CATEGORIES = [
+  { id: "all", name: "All Services", count: 13 },
+  { id: "agent", name: "AI Agents", count: 2 },
+  { id: "ai", name: "AI/ML", count: 1 },
+  { id: "content", name: "Content", count: 3 },
+  { id: "development", name: "Development", count: 2 },
+  { id: "analysis", name: "Analysis", count: 2 },
+  { id: "data", name: "Data", count: 2 },
+  { id: "research", name: "Research", count: 1 }
+];
+
+export default function OriginalServicesPage() {
+  const [services, setServices] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [selectedService, setSelectedService] = useState(null);
+  const [testInput, setTestInput] = useState("");
+  const [testResult, setTestResult] = useState(null);
+  const [testing, setTesting] = useState(false);
+
+  useEffect(() => {
+    fetchServices();
+  }, []);
+
+  const fetchServices = async () => {
+    try {
+      const response = await fetch(`${API_URL}/api/original-services/`);
+      const data = await response.json();
+      setServices(data.services || []);
+    } catch (error) {
+      console.error("Failed to fetch services:", error);
+      toast.error("Failed to load services");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const testService = async (service) => {
+    setTesting(true);
+    setTestResult(null);
+    
+    try {
+      const response = await fetch(`${API_URL}/api/original-services${service.endpoint}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Payment-Proof": "sandbox_test"
+        },
+        body: testInput || JSON.stringify(service.testInput)
+      });
+      
+      const data = await response.json();
+      setTestResult(data);
+      toast.success("Service tested successfully!");
+    } catch (error) {
+      console.error("Test failed:", error);
+      toast.error("Test failed");
+      setTestResult({ error: error.message });
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  const filteredServices = selectedCategory === "all" 
+    ? SERVICES 
+    : SERVICES.filter(s => s.category === selectedCategory);
+
+  const copyEndpoint = (endpoint) => {
+    navigator.clipboard.writeText(`${API_URL}/api/original-services${endpoint}`);
+    toast.success("Endpoint copied!");
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-background via-background to-purple-950/10">
+      {/* Hero Section */}
+      <div className="relative overflow-hidden">
+        <div className="absolute inset-0 bg-grid-white/5 [mask-image:radial-gradient(ellipse_at_center,transparent_20%,black)]" />
+        <div className="relative max-w-7xl mx-auto px-4 py-16 sm:py-24">
+          <div className="text-center">
+            <Badge className="mb-4 bg-purple-500/20 text-purple-300 border-purple-500/30">
+              <Zap className="w-3 h-3 mr-1" />
+              Powered by Emergent LLM Key
+            </Badge>
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight">
+              <span className="bg-gradient-to-r from-purple-400 via-pink-400 to-cyan-400 bg-clip-text text-transparent">
+                Original AI Services
+              </span>
+            </h1>
+            <p className="mt-4 text-lg sm:text-xl text-muted-foreground max-w-3xl mx-auto">
+              13 production-ready AI services that deliver real value. 
+              Pay with USDC, receive instant AI-powered results.
+            </p>
+            
+            {/* Stats */}
+            <div className="mt-8 flex flex-wrap justify-center gap-8">
+              <div className="text-center">
+                <div className="text-3xl font-bold text-purple-400">13</div>
+                <div className="text-sm text-muted-foreground">Services</div>
+              </div>
+              <div className="text-center">
+                <div className="text-3xl font-bold text-green-400">$0.10</div>
+                <div className="text-sm text-muted-foreground">Starting Price</div>
+              </div>
+              <div className="text-center">
+                <div className="text-3xl font-bold text-cyan-400">2</div>
+                <div className="text-sm text-muted-foreground">AI Agents</div>
+              </div>
+              <div className="text-center">
+                <div className="text-3xl font-bold text-pink-400">x402</div>
+                <div className="text-sm text-muted-foreground">Payment Protocol</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 pb-16">
+        {/* Category Filter */}
+        <div className="mb-8">
+          <div className="flex flex-wrap gap-2 justify-center">
+            {CATEGORIES.map((cat) => (
+              <Button
+                key={cat.id}
+                variant={selectedCategory === cat.id ? "default" : "outline"}
+                size="sm"
+                onClick={() => setSelectedCategory(cat.id)}
+                className={selectedCategory === cat.id ? "bg-purple-600 hover:bg-purple-700" : ""}
+                data-testid={`filter-${cat.id}`}
+              >
+                {cat.name}
+                <Badge variant="secondary" className="ml-2 text-xs">
+                  {cat.count}
+                </Badge>
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        {/* Services Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredServices.map((service) => {
+            const Icon = service.icon;
+            return (
+              <Card 
+                key={service.id}
+                className={`group relative overflow-hidden border-white/10 bg-black/40 backdrop-blur-sm hover:border-purple-500/50 transition-all duration-300 cursor-pointer ${
+                  selectedService?.id === service.id ? "ring-2 ring-purple-500" : ""
+                }`}
+                onClick={() => {
+                  setSelectedService(service);
+                  setTestInput(JSON.stringify(service.testInput, null, 2));
+                  setTestResult(null);
+                }}
+                data-testid={`service-card-${service.id}`}
+              >
+                {/* Gradient background */}
+                <div className={`absolute inset-0 bg-gradient-to-br ${service.color} opacity-5 group-hover:opacity-10 transition-opacity`} />
+                
+                {service.isAgent && (
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-cyan-500/20 text-cyan-300 border-cyan-500/30">
+                      <Bot className="w-3 h-3 mr-1" />
+                      Agent
+                    </Badge>
+                  </div>
+                )}
+                
+                <CardHeader className="pb-3">
+                  <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${service.color} flex items-center justify-center mb-3`}>
+                    <Icon className="w-6 h-6 text-white" />
+                  </div>
+                  <CardTitle className="text-lg font-semibold">{service.name}</CardTitle>
+                  <CardDescription className="text-sm line-clamp-2">
+                    {service.description}
+                  </CardDescription>
+                </CardHeader>
+                
+                <CardContent>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <DollarSign className="w-4 h-4 text-green-400" />
+                      <span className="font-mono font-bold text-green-400">{service.price} USDC</span>
+                    </div>
+                    <Button 
+                      size="sm" 
+                      variant="ghost" 
+                      className="text-purple-400 hover:text-purple-300"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        copyEndpoint(service.endpoint);
+                      }}
+                    >
+                      <Copy className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  
+                  <div className="mt-3 flex items-center text-xs text-muted-foreground">
+                    <Terminal className="w-3 h-3 mr-1" />
+                    <code className="truncate">/api/original-services{service.endpoint}</code>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+
+        {/* Test Panel */}
+        {selectedService && (
+          <Card className="mt-8 border-purple-500/30 bg-black/60 backdrop-blur-sm" data-testid="test-panel">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${selectedService.color} flex items-center justify-center`}>
+                    <selectedService.icon className="w-5 h-5 text-white" />
+                  </div>
+                  <div>
+                    <CardTitle>Test: {selectedService.name}</CardTitle>
+                    <CardDescription>
+                      Sandbox mode - Free testing with X-Payment-Proof: sandbox_test
+                    </CardDescription>
+                  </div>
+                </div>
+                <Badge variant="outline" className="text-green-400 border-green-400/30">
+                  Sandbox Mode
+                </Badge>
+              </div>
+            </CardHeader>
+            
+            <CardContent>
+              <Tabs defaultValue="test" className="w-full">
+                <TabsList className="grid w-full grid-cols-3 bg-black/40">
+                  <TabsTrigger value="test">Test Service</TabsTrigger>
+                  <TabsTrigger value="docs">Documentation</TabsTrigger>
+                  <TabsTrigger value="curl">cURL Example</TabsTrigger>
+                </TabsList>
+                
+                <TabsContent value="test" className="space-y-4 mt-4">
+                  <div>
+                    <Label>Request Body (JSON)</Label>
+                    <Textarea
+                      value={testInput}
+                      onChange={(e) => setTestInput(e.target.value)}
+                      className="font-mono text-sm h-40 bg-black/40 border-white/10"
+                      placeholder="Enter JSON request body..."
+                      data-testid="test-input"
+                    />
+                  </div>
+                  
+                  <Button 
+                    onClick={() => testService(selectedService)}
+                    disabled={testing}
+                    className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
+                    data-testid="run-test-btn"
+                  >
+                    {testing ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Testing...
+                      </>
+                    ) : (
+                      <>
+                        <Play className="w-4 h-4 mr-2" />
+                        Run Test (Free - Sandbox Mode)
+                      </>
+                    )}
+                  </Button>
+                  
+                  {testResult && (
+                    <div className="mt-4">
+                      <Label>Response</Label>
+                      <pre className="p-4 rounded-lg bg-black/60 border border-white/10 overflow-auto max-h-96 text-xs text-green-400 font-mono">
+                        {JSON.stringify(testResult, null, 2)}
+                      </pre>
+                    </div>
+                  )}
+                </TabsContent>
+                
+                <TabsContent value="docs" className="mt-4">
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="p-4 rounded-lg bg-black/40 border border-white/10">
+                        <h4 className="font-semibold mb-2 flex items-center gap-2">
+                          <DollarSign className="w-4 h-4 text-green-400" />
+                          Pricing
+                        </h4>
+                        <p className="text-2xl font-mono font-bold text-green-400">{selectedService.price} USDC</p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          90% to provider, 10% platform fee
+                        </p>
+                      </div>
+                      <div className="p-4 rounded-lg bg-black/40 border border-white/10">
+                        <h4 className="font-semibold mb-2 flex items-center gap-2">
+                          <Shield className="w-4 h-4 text-purple-400" />
+                          Payment
+                        </h4>
+                        <p className="text-sm">x402 Protocol</p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Header: X-Payment-Proof: [tx_hash]
+                        </p>
+                      </div>
+                    </div>
+                    
+                    <div className="p-4 rounded-lg bg-black/40 border border-white/10">
+                      <h4 className="font-semibold mb-2">Endpoint</h4>
+                      <code className="text-sm text-purple-400 break-all">
+                        POST {API_URL}/api/original-services{selectedService.endpoint}
+                      </code>
+                    </div>
+                    
+                    <div className="p-4 rounded-lg bg-black/40 border border-white/10">
+                      <h4 className="font-semibold mb-2">Sample Input</h4>
+                      <pre className="text-xs text-muted-foreground font-mono overflow-auto">
+                        {JSON.stringify(selectedService.testInput, null, 2)}
+                      </pre>
+                    </div>
+                  </div>
+                </TabsContent>
+                
+                <TabsContent value="curl" className="mt-4">
+                  <div className="p-4 rounded-lg bg-black/60 border border-white/10">
+                    <pre className="text-xs text-green-400 font-mono whitespace-pre-wrap">
+{`# Sandbox Test (Free)
+curl -X POST "${API_URL}/api/original-services${selectedService.endpoint}" \\
+  -H "Content-Type: application/json" \\
+  -H "X-Payment-Proof: sandbox_test" \\
+  -d '${JSON.stringify(selectedService.testInput)}'
+
+# Production (with real payment)
+curl -X POST "${API_URL}/api/original-services${selectedService.endpoint}" \\
+  -H "Content-Type: application/json" \\
+  -H "X-Payment-Proof: 0x<your_transaction_hash>" \\
+  -d '${JSON.stringify(selectedService.testInput)}'`}
+                    </pre>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="mt-4"
+                      onClick={() => {
+                        navigator.clipboard.writeText(
+                          `curl -X POST "${API_URL}/api/original-services${selectedService.endpoint}" -H "Content-Type: application/json" -H "X-Payment-Proof: sandbox_test" -d '${JSON.stringify(selectedService.testInput)}'`
+                        );
+                        toast.success("cURL command copied!");
+                      }}
+                    >
+                      <Copy className="w-4 h-4 mr-2" />
+                      Copy cURL Command
+                    </Button>
+                  </div>
+                </TabsContent>
+              </Tabs>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Agent Services Highlight */}
+        <div className="mt-16">
+          <div className="text-center mb-8">
+            <Badge className="mb-4 bg-cyan-500/20 text-cyan-300 border-cyan-500/30">
+              <Bot className="w-3 h-3 mr-1" />
+              Advanced AI Agents
+            </Badge>
+            <h2 className="text-2xl sm:text-3xl font-bold">
+              Intelligent Agent Services
+            </h2>
+            <p className="mt-2 text-muted-foreground max-w-2xl mx-auto">
+              Context-aware AI agents that act like real teammates
+            </p>
+          </div>
+          
+          <div className="grid md:grid-cols-2 gap-6">
+            {/* AI Teammate */}
+            <Card className="border-cyan-500/30 bg-gradient-to-br from-cyan-950/50 to-blue-950/50">
+              <CardHeader>
+                <div className="flex items-center gap-3">
+                  <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-500 flex items-center justify-center">
+                    <Bot className="w-7 h-7 text-white" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-xl">AI Teammate Agent</CardTitle>
+                    <CardDescription>Your intelligent work partner</CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="p-3 rounded-lg bg-black/30 border border-white/5">
+                    <Users className="w-5 h-5 text-cyan-400 mb-2" />
+                    <h4 className="font-medium text-sm">Session Memory</h4>
+                    <p className="text-xs text-muted-foreground">Maintains context across interactions</p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-black/30 border border-white/5">
+                    <Zap className="w-5 h-5 text-yellow-400 mb-2" />
+                    <h4 className="font-medium text-sm">Multi-Task</h4>
+                    <p className="text-xs text-muted-foreground">Data, content, debugging, workflows</p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-black/30 border border-white/5">
+                    <Code2 className="w-5 h-5 text-green-400 mb-2" />
+                    <h4 className="font-medium text-sm">Artifacts</h4>
+                    <p className="text-xs text-muted-foreground">Generates code and documents</p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-black/30 border border-white/5">
+                    <ArrowRight className="w-5 h-5 text-purple-400 mb-2" />
+                    <h4 className="font-medium text-sm">Follow-ups</h4>
+                    <p className="text-xs text-muted-foreground">Suggests next steps proactively</p>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between pt-2 border-t border-white/10">
+                  <span className="font-mono text-lg font-bold text-green-400">$0.60 USDC</span>
+                  <Button 
+                    size="sm"
+                    className="bg-cyan-600 hover:bg-cyan-700"
+                    onClick={() => {
+                      const svc = SERVICES.find(s => s.id === "ai_teammate");
+                      setSelectedService(svc);
+                      setTestInput(JSON.stringify(svc.testInput, null, 2));
+                      document.querySelector('[data-testid="test-panel"]')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                  >
+                    Try It
+                    <ArrowRight className="w-4 h-4 ml-2" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+            
+            {/* MCP Bridge */}
+            <Card className="border-slate-500/30 bg-gradient-to-br from-slate-950/50 to-zinc-950/50">
+              <CardHeader>
+                <div className="flex items-center gap-3">
+                  <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-slate-500 to-zinc-500 flex items-center justify-center">
+                    <Network className="w-7 h-7 text-white" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-xl">MCP Bridge Agent</CardTitle>
+                    <CardDescription>Connect to any MCP server</CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <h4 className="font-medium text-sm">Supported MCP Servers</h4>
+                  <div className="flex flex-wrap gap-2">
+                    <Badge variant="outline" className="bg-blue-500/10 border-blue-500/30">IPFS</Badge>
+                    <Badge variant="outline" className="bg-purple-500/10 border-purple-500/30">GitHub</Badge>
+                    <Badge variant="outline" className="bg-green-500/10 border-green-500/30">Filesystem</Badge>
+                    <Badge variant="outline" className="bg-orange-500/10 border-orange-500/30">Custom</Badge>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <h4 className="font-medium text-sm">IPFS Operations</h4>
+                  <div className="flex flex-wrap gap-2 text-xs">
+                    <code className="px-2 py-1 rounded bg-black/30">upload</code>
+                    <code className="px-2 py-1 rounded bg-black/30">download</code>
+                    <code className="px-2 py-1 rounded bg-black/30">pin</code>
+                    <code className="px-2 py-1 rounded bg-black/30">unpin</code>
+                    <code className="px-2 py-1 rounded bg-black/30">list_pins</code>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between pt-2 border-t border-white/10">
+                  <span className="font-mono text-lg font-bold text-green-400">$0.25 USDC</span>
+                  <Button 
+                    size="sm"
+                    className="bg-slate-600 hover:bg-slate-700"
+                    onClick={() => {
+                      const svc = SERVICES.find(s => s.id === "mcp_bridge");
+                      setSelectedService(svc);
+                      setTestInput(JSON.stringify(svc.testInput, null, 2));
+                      document.querySelector('[data-testid="test-panel"]')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                  >
+                    Try It
+                    <ArrowRight className="w-4 h-4 ml-2" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        {/* How It Works */}
+        <div className="mt-16">
+          <div className="text-center mb-8">
+            <h2 className="text-2xl sm:text-3xl font-bold">How It Works</h2>
+            <p className="mt-2 text-muted-foreground">Simple integration with x402 payment protocol</p>
+          </div>
+          
+          <div className="grid md:grid-cols-4 gap-4">
+            <div className="text-center p-6 rounded-xl bg-black/40 border border-white/10">
+              <div className="w-12 h-12 rounded-full bg-purple-500/20 flex items-center justify-center mx-auto mb-4">
+                <span className="text-xl font-bold text-purple-400">1</span>
+              </div>
+              <h3 className="font-semibold mb-2">Discover</h3>
+              <p className="text-sm text-muted-foreground">Browse 13 AI services with transparent pricing</p>
+            </div>
+            <div className="text-center p-6 rounded-xl bg-black/40 border border-white/10">
+              <div className="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center mx-auto mb-4">
+                <span className="text-xl font-bold text-green-400">2</span>
+              </div>
+              <h3 className="font-semibold mb-2">Pay</h3>
+              <p className="text-sm text-muted-foreground">Send USDC on Base chain to provider + platform</p>
+            </div>
+            <div className="text-center p-6 rounded-xl bg-black/40 border border-white/10">
+              <div className="w-12 h-12 rounded-full bg-cyan-500/20 flex items-center justify-center mx-auto mb-4">
+                <span className="text-xl font-bold text-cyan-400">3</span>
+              </div>
+              <h3 className="font-semibold mb-2">Submit</h3>
+              <p className="text-sm text-muted-foreground">Include tx hash in X-Payment-Proof header</p>
+            </div>
+            <div className="text-center p-6 rounded-xl bg-black/40 border border-white/10">
+              <div className="w-12 h-12 rounded-full bg-pink-500/20 flex items-center justify-center mx-auto mb-4">
+                <span className="text-xl font-bold text-pink-400">4</span>
+              </div>
+              <h3 className="font-semibold mb-2">Receive</h3>
+              <p className="text-sm text-muted-foreground">Get instant AI-powered results</p>
+            </div>
+          </div>
+        </div>
+
+        {/* API Endpoint Summary */}
+        <Card className="mt-16 border-white/10 bg-black/40">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Terminal className="w-5 h-5" />
+              Quick Reference
+            </CardTitle>
+            <CardDescription>All service endpoints at a glance</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-white/10">
+                    <th className="text-left py-3 px-4">Service</th>
+                    <th className="text-left py-3 px-4">Endpoint</th>
+                    <th className="text-right py-3 px-4">Price</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {SERVICES.map((service) => (
+                    <tr key={service.id} className="border-b border-white/5 hover:bg-white/5">
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-2">
+                          <service.icon className="w-4 h-4 text-muted-foreground" />
+                          {service.name}
+                          {service.isAgent && (
+                            <Badge variant="outline" className="text-xs">Agent</Badge>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <code className="text-xs text-purple-400">/api/original-services{service.endpoint}</code>
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <span className="font-mono text-green-400">${service.price}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

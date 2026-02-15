@@ -224,6 +224,9 @@ from routes.ai_routes import router as ai_routes_router
 # Recommendations router
 from routes.recommendations import router as recommendations_router
 
+# Original Services router (AI-powered services you own)
+from routes.original_services import router as original_services_router
+
 # Include all routers with /api prefix
 # Core routes
 app.include_router(auth_router, prefix="/api")

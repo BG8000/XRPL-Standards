@@ -201,7 +201,12 @@ async def validate_cart_mandate(mandate_content: dict) -> tuple[bool, List[str]]
                 errors.append("Invalid expires_at format")
                 return (False, errors)
         
-        if datetime.now(timezone.utc) > expires_at.replace(tzinfo=timezone.utc) if expires_at.tzinfo is None else expires_at:
+        # Ensure timezone awareness
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+        
+        now = datetime.now(timezone.utc)
+        if now > expires_at:
             errors.append(f"Cart mandate has expired (expired at {expires_at})")
     
     # Check required fields

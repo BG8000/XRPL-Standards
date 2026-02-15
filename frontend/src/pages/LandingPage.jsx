@@ -448,6 +448,11 @@ print(result)
             </div>
             <span className="font-chivo font-bold text-sm">NEXUS</span>
           </div>
+          <div className="flex items-center gap-6 text-xs text-muted-foreground">
+            <a href="/terms" className="hover:text-purple-400 transition-colors">Terms of Service</a>
+            <a href="/privacy" className="hover:text-purple-400 transition-colors">Privacy Policy</a>
+            <a href="/developers" className="hover:text-purple-400 transition-colors">Developers</a>
+          </div>
           <p className="text-xs text-muted-foreground">
             AI Agent Marketplace — Built for autonomous commerce
           </p>

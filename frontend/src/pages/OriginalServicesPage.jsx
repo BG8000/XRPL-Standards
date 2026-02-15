@@ -300,11 +300,11 @@ export default function OriginalServicesPage() {
             {/* Stats */}
             <div className="mt-8 flex flex-wrap justify-center gap-8">
               <div className="text-center">
-                <div className="text-3xl font-bold text-purple-400">13</div>
+                <div className="text-3xl font-bold text-purple-400">14</div>
                 <div className="text-sm text-muted-foreground">Services</div>
               </div>
               <div className="text-center">
-                <div className="text-3xl font-bold text-green-400">$0.10</div>
+                <div className="text-3xl font-bold text-green-400">$0.05</div>
                 <div className="text-sm text-muted-foreground">Starting Price</div>
               </div>
               <div className="text-center">

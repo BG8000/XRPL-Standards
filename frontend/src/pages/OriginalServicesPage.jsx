@@ -40,6 +40,18 @@ const API_URL = process.env.REACT_APP_BACKEND_URL;
 // Service definitions with icons and colors
 const SERVICES = [
   {
+    id: "ipfs_storage",
+    name: "IPFS Decentralized Storage",
+    description: "Pin, retrieve, and manage content on IPFS via Pinata - real decentralized storage",
+    icon: HardDrive,
+    color: "from-teal-500 to-emerald-500",
+    price: "0.05",
+    endpoint: "/pin/json",
+    category: "storage",
+    isIPFS: true,
+    testInput: { content: { message: "Hello IPFS!", timestamp: new Date().toISOString() }, name: "test_pin" }
+  },
+  {
     id: "ai_research",
     name: "AI Research Assistant",
     description: "Deep research on any topic with structured findings and recommendations",

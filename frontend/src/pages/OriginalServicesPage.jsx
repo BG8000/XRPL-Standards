@@ -766,10 +766,13 @@ curl -X POST "${API_URL}${selectedService.isIPFS ? `/api/ipfs${selectedService.e
                           {service.isAgent && (
                             <Badge variant="outline" className="text-xs">Agent</Badge>
                           )}
+                          {service.isIPFS && (
+                            <Badge variant="outline" className="text-xs text-teal-400 border-teal-400/30">IPFS</Badge>
+                          )}
                         </div>
                       </td>
                       <td className="py-3 px-4">
-                        <code className="text-xs text-purple-400">/api/original-services{service.endpoint}</code>
+                        <code className="text-xs text-purple-400">{service.isIPFS ? `/api/ipfs${service.endpoint}` : `/api/original-services${service.endpoint}`}</code>
                       </td>
                       <td className="py-3 px-4 text-right">
                         <span className="font-mono text-green-400">${service.price}</span>

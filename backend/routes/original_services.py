@@ -1298,10 +1298,7 @@ async def list_original_services():
                 "endpoint": "/api/original-services/research",
                 "method": "POST",
                 "price": "0.50 USDC",
-                "price_breakdown": {
-                    "provider": "0.45 USDC",
-                    "platform": "0.05 USDC"
-                },
+                "price_breakdown": {"provider": "0.45 USDC", "platform": "0.05 USDC"},
                 "input_schema": {
                     "topic": "string (required)",
                     "depth": "quick | standard | comprehensive",
@@ -1317,42 +1314,139 @@ async def list_original_services():
                 "endpoint": "/api/original-services/code-review",
                 "method": "POST",
                 "price": "0.25 USDC",
-                "price_breakdown": {
-                    "provider": "0.225 USDC",
-                    "platform": "0.025 USDC"
-                },
+                "price_breakdown": {"provider": "0.225 USDC", "platform": "0.025 USDC"},
                 "input_schema": {
                     "code": "string (required)",
-                    "language": "string (auto-detected if not provided)",
+                    "language": "string (auto-detected)",
                     "checks": ["security", "performance", "style"]
                 },
-                "output_includes": ["overall_score", "security_issues", "performance_issues", "suggestions", "improved_code"],
+                "output_includes": ["overall_score", "security_issues", "performance_issues", "improved_code"],
                 "sandbox_header": "X-Payment-Proof: sandbox_test"
             },
             {
                 "id": "document_extract",
                 "name": "Document Extractor",
-                "description": "Extract structured data (dates, names, amounts, etc.) from text documents",
+                "description": "Extract structured data (dates, names, amounts) from text documents",
                 "endpoint": "/api/original-services/document-extract",
                 "method": "POST",
                 "price": "0.30 USDC",
-                "price_breakdown": {
-                    "provider": "0.27 USDC",
-                    "platform": "0.03 USDC"
-                },
+                "price_breakdown": {"provider": "0.27 USDC", "platform": "0.03 USDC"},
                 "input_schema": {
                     "text": "string (required)",
                     "extract_fields": ["dates", "names", "amounts", "organizations"]
                 },
                 "output_includes": ["extracted_data", "confidence_scores", "raw_entities"],
                 "sandbox_header": "X-Payment-Proof: sandbox_test"
+            },
+            {
+                "id": "multi_model",
+                "name": "Multi-Model AI Router",
+                "description": "Intelligently routes prompts to the best AI model (GPT-5.2, Claude, Gemini)",
+                "endpoint": "/api/original-services/multi-model",
+                "method": "POST",
+                "price": "0.15 USDC",
+                "price_breakdown": {"provider": "0.135 USDC", "platform": "0.015 USDC"},
+                "input_schema": {
+                    "prompt": "string (required)",
+                    "optimize_for": "cost | speed | quality | balanced",
+                    "task_type": "general | code | creative | analysis | conversation"
+                },
+                "output_includes": ["model_selected", "selection_reason", "response", "estimated_cost"],
+                "sandbox_header": "X-Payment-Proof: sandbox_test"
+            },
+            {
+                "id": "content_generator",
+                "name": "AI Content Generator",
+                "description": "Create blog posts, social media, emails, and marketing copy",
+                "endpoint": "/api/original-services/content-generator",
+                "method": "POST",
+                "price": "0.40 USDC",
+                "price_breakdown": {"provider": "0.36 USDC", "platform": "0.04 USDC"},
+                "input_schema": {
+                    "content_type": "blog_post | social_media | email | ad_copy | product_description",
+                    "topic": "string (required)",
+                    "tone": "professional | casual | friendly | formal | humorous",
+                    "length": "short | medium | long",
+                    "platform": "twitter | linkedin | instagram | blog"
+                },
+                "output_includes": ["content", "headline", "meta_description", "hashtags", "seo_keywords"],
+                "sandbox_header": "X-Payment-Proof: sandbox_test"
+            },
+            {
+                "id": "text_to_sql",
+                "name": "Text-to-SQL Converter",
+                "description": "Convert natural language questions to optimized SQL queries",
+                "endpoint": "/api/original-services/text-to-sql",
+                "method": "POST",
+                "price": "0.20 USDC",
+                "price_breakdown": {"provider": "0.18 USDC", "platform": "0.02 USDC"},
+                "input_schema": {
+                    "question": "string (required)",
+                    "table_schema": "string (required) - CREATE TABLE statements",
+                    "database_type": "postgresql | mysql | sqlite | bigquery"
+                },
+                "output_includes": ["sql_query", "explanation", "tables_used", "warnings"],
+                "sandbox_header": "X-Payment-Proof: sandbox_test"
+            },
+            {
+                "id": "sentiment_analysis",
+                "name": "Sentiment Analysis API",
+                "description": "Analyze emotional tone, detect emotions, and aspect-based opinions",
+                "endpoint": "/api/original-services/sentiment-analysis",
+                "method": "POST",
+                "price": "0.10 USDC",
+                "price_breakdown": {"provider": "0.09 USDC", "platform": "0.01 USDC"},
+                "input_schema": {
+                    "text": "string (required)",
+                    "analysis_type": "basic | comprehensive | aspect-based"
+                },
+                "output_includes": ["overall_sentiment", "confidence", "emotions_detected", "key_phrases"],
+                "sandbox_header": "X-Payment-Proof: sandbox_test"
+            },
+            {
+                "id": "summarizer",
+                "name": "AI Data Summarizer",
+                "description": "Summarize long documents while preserving key information",
+                "endpoint": "/api/original-services/summarize",
+                "method": "POST",
+                "price": "0.15 USDC",
+                "price_breakdown": {"provider": "0.135 USDC", "platform": "0.015 USDC"},
+                "input_schema": {
+                    "content": "string (required)",
+                    "summary_type": "concise | detailed | bullet_points | executive",
+                    "max_length": "number (default: 200 words)"
+                },
+                "output_includes": ["summary", "key_points", "compression_ratio", "data_preserved"],
+                "sandbox_header": "X-Payment-Proof: sandbox_test"
+            },
+            {
+                "id": "translation",
+                "name": "AI Translation Service",
+                "description": "High-quality translations with cultural awareness (50+ languages)",
+                "endpoint": "/api/original-services/translate",
+                "method": "POST",
+                "price": "0.12 USDC",
+                "price_breakdown": {"provider": "0.108 USDC", "platform": "0.012 USDC"},
+                "input_schema": {
+                    "text": "string (required)",
+                    "target_language": "string (required)",
+                    "formality": "informal | neutral | formal"
+                },
+                "output_includes": ["translated_text", "alternative_translations", "cultural_notes"],
+                "sandbox_header": "X-Payment-Proof: sandbox_test"
             }
         ],
+        "total_services": 9,
         "payment_info": {
             "protocol": "x402",
             "token": "USDC",
             "chain": "base",
             "sandbox_mode": "Use header 'X-Payment-Proof: sandbox_test' for free testing"
+        },
+        "pricing_summary": {
+            "lowest": "$0.10 (Sentiment Analysis)",
+            "highest": "$0.50 (AI Research)",
+            "average": "$0.24"
         }
     }
 
@@ -1362,7 +1456,7 @@ async def original_services_health():
     """Health check for original services."""
     return {
         "status": "healthy",
-        "services_available": 3,
+        "services_available": 9,
         "llm_configured": bool(EMERGENT_LLM_KEY),
         "timestamp": datetime.now(timezone.utc).isoformat()
     }

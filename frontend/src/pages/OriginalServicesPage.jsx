@@ -30,7 +30,8 @@ import {
   Terminal,
   Play,
   Shield,
-  Users
+  Users,
+  HardDrive
 } from "lucide-react";
 import { toast } from "sonner";
 

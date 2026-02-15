@@ -756,7 +756,7 @@ Provide the content in the JSON structure specified."""
             api_key=EMERGENT_LLM_KEY,
             session_id=request_id,
             system_message=system_prompt
-        ).with_model("anthropic", "claude-sonnet-4.5")  # Claude excels at creative content
+        ).with_model("anthropic", "claude-sonnet-4-20250514")  # Claude excels at creative content
         
         user_message = UserMessage(text=user_prompt)
         response = await chat.send_message(user_message)

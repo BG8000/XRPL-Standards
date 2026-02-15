@@ -6,6 +6,7 @@ from datetime import datetime, timezone, timedelta
 import uuid
 import httpx
 import logging
+import os
 
 from database import db
 from models import User
@@ -13,6 +14,9 @@ from models import User
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+# Emergent Auth Service URL
+EMERGENT_AUTH_URL = os.environ.get("EMERGENT_AUTH_URL", "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data")
 
 
 async def get_current_user(request: Request):

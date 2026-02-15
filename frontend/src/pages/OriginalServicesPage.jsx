@@ -411,7 +411,7 @@ export default function OriginalServicesPage() {
                   
                   <div className="mt-3 flex items-center text-xs text-muted-foreground">
                     <Terminal className="w-3 h-3 mr-1" />
-                    <code className="truncate">/api/original-services{service.endpoint}</code>
+                    <code className="truncate">{service.isIPFS ? `/api/ipfs${service.endpoint}` : `/api/original-services${service.endpoint}`}</code>
                   </div>
                 </CardContent>
               </Card>

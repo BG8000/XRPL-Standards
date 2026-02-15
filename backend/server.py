@@ -299,6 +299,9 @@ app.include_router(ai_routes_router, prefix="/api")
 # Recommendations router
 app.include_router(recommendations_router, prefix="/api")
 
+# Original Services router (AI-powered services you own)
+app.include_router(original_services_router, prefix="/api")
+
 
 # Health check endpoint
 @app.get("/api/health")

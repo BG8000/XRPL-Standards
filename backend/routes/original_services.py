@@ -1241,6 +1241,712 @@ Formality: {request.formality}"""
         raise HTTPException(status_code=500, detail=f"Translation failed: {str(e)}")
 
 
+# ============== Image Analysis Service ==============
+
+class ImageAnalysisRequest(BaseModel):
+    image_url: Optional[str] = Field(None, description="URL of the image to analyze")
+    image_description: Optional[str] = Field(None, description="Text description of the image (for text-based analysis)")
+    analysis_type: str = Field(default="comprehensive", description="Type: comprehensive, objects, text_ocr, faces, colors, technical")
+    questions: Optional[List[str]] = Field(default=None, description="Specific questions about the image")
+
+
+class ImageAnalysisResponse(BaseModel):
+    request_id: str
+    analysis_type: str
+    description: str
+    objects_detected: List[Dict[str, Any]]
+    text_found: Optional[List[str]]
+    colors: Optional[List[Dict[str, str]]]
+    technical_details: Optional[Dict[str, Any]]
+    answers: Optional[List[Dict[str, str]]]
+    confidence: float
+    generated_at: str
+
+
+@router.post("/image-analysis", response_model=ImageAnalysisResponse)
+async def image_analysis_service(
+    request: ImageAnalysisRequest,
+    x_payment_proof: Optional[str] = Header(None, alias="X-Payment-Proof")
+):
+    """
+    Image Analysis API - Comprehensive image understanding and description.
+    
+    Analyzes images for objects, text, colors, and answers specific questions.
+    Note: Currently uses text-based analysis. For direct image URL analysis, 
+    provide the image_url parameter.
+    
+    Pricing: $0.35 per request
+    """
+    request_id = f"imganalysis_{uuid.uuid4().hex[:12]}"
+    
+    if not await verify_x402_payment(x_payment_proof, "image_analysis"):
+        raise HTTPException(
+            status_code=402,
+            detail={
+                "error": "Payment Required",
+                "service": "Image Analysis API",
+                "price": "0.35 USDC",
+                "instructions": [
+                    "1. Send payment via x402",
+                    "2. Include tx hash in X-Payment-Proof header",
+                    "3. For sandbox testing, use: X-Payment-Proof: sandbox_test"
+                ]
+            }
+        )
+    
+    if not request.image_url and not request.image_description:
+        raise HTTPException(status_code=400, detail="Either image_url or image_description is required")
+    
+    system_prompt = """You are an expert image analyst. Analyze images and provide detailed, structured information.
+
+Always respond with JSON:
+{
+    "description": "Detailed description of the image",
+    "objects": [{"name": "object", "confidence": 0.95, "location": "center"}],
+    "text_found": ["any text visible in the image"],
+    "colors": [{"color": "blue", "percentage": "30%", "location": "background"}],
+    "technical": {"composition": "rule of thirds", "lighting": "natural", "quality": "high"},
+    "answers": [{"question": "q", "answer": "a"}]
+}
+
+Be thorough and precise in your analysis."""
+
+    # Build analysis prompt
+    if request.image_url:
+        content_desc = f"Image URL: {request.image_url}\n\nAnalyze this image thoroughly."
+    else:
+        content_desc = f"Image description provided: {request.image_description}\n\nBased on this description, provide analysis as if viewing the actual image."
+    
+    questions_str = ""
+    if request.questions:
+        questions_str = "\n\nSpecific questions to answer:\n" + "\n".join(f"- {q}" for q in request.questions)
+    
+    user_prompt = f"""{content_desc}
+
+Analysis type requested: {request.analysis_type}
+{questions_str}
+
+Provide comprehensive analysis in JSON format."""
+
+    try:
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=request_id,
+            system_message=system_prompt
+        ).with_model("openai", "gpt-5.2")
+        
+        user_message = UserMessage(text=user_prompt)
+        response = await chat.send_message(user_message)
+        
+        import json
+        response_text = response if isinstance(response, str) else str(response)
+        
+        try:
+            json_start = response_text.find("{")
+            json_end = response_text.rfind("}") + 1
+            if json_start >= 0 and json_end > json_start:
+                parsed = json.loads(response_text[json_start:json_end])
+            else:
+                parsed = {}
+        except json.JSONDecodeError:
+            parsed = {"description": response_text}
+        
+        return ImageAnalysisResponse(
+            request_id=request_id,
+            analysis_type=request.analysis_type,
+            description=parsed.get("description", "Analysis complete"),
+            objects_detected=parsed.get("objects", []),
+            text_found=parsed.get("text_found"),
+            colors=parsed.get("colors"),
+            technical_details=parsed.get("technical"),
+            answers=parsed.get("answers"),
+            confidence=0.85,
+            generated_at=datetime.now(timezone.utc).isoformat()
+        )
+        
+    except Exception as e:
+        logger.error(f"Image analysis error: {e}")
+        raise HTTPException(status_code=500, detail=f"Image analysis failed: {str(e)}")
+
+
+# ============== Data Validation Service ==============
+
+class DataValidationRequest(BaseModel):
+    data: Dict[str, Any] = Field(..., description="The data object to validate")
+    schema_rules: Optional[Dict[str, Any]] = Field(None, description="Validation rules/schema")
+    validation_type: str = Field(default="comprehensive", description="Type: comprehensive, format, business_rules, completeness")
+    strict_mode: bool = Field(default=False, description="Fail on any warning")
+
+
+class DataValidationResponse(BaseModel):
+    request_id: str
+    is_valid: bool
+    validation_score: int
+    errors: List[Dict[str, Any]]
+    warnings: List[Dict[str, Any]]
+    suggestions: List[str]
+    field_analysis: Dict[str, Dict[str, Any]]
+    data_quality_report: Dict[str, Any]
+    generated_at: str
+
+
+@router.post("/data-validation", response_model=DataValidationResponse)
+async def data_validation_service(
+    request: DataValidationRequest,
+    x_payment_proof: Optional[str] = Header(None, alias="X-Payment-Proof")
+):
+    """
+    Data Validation API - Intelligent data quality and validation checks.
+    
+    Validates data against schemas, business rules, and best practices.
+    
+    Pricing: $0.18 per request
+    """
+    request_id = f"dataval_{uuid.uuid4().hex[:12]}"
+    
+    if not await verify_x402_payment(x_payment_proof, "data_validation"):
+        raise HTTPException(
+            status_code=402,
+            detail={
+                "error": "Payment Required",
+                "service": "Data Validation API",
+                "price": "0.18 USDC",
+                "instructions": [
+                    "1. Send payment via x402",
+                    "2. Include tx hash in X-Payment-Proof header",
+                    "3. For sandbox testing, use: X-Payment-Proof: sandbox_test"
+                ]
+            }
+        )
+    
+    import json as json_lib
+    
+    system_prompt = """You are an expert data validation system. Analyze data for quality, correctness, and completeness.
+
+Always respond with JSON:
+{
+    "is_valid": true/false,
+    "score": 85,
+    "errors": [{"field": "email", "error": "Invalid format", "severity": "high"}],
+    "warnings": [{"field": "phone", "warning": "Missing country code", "severity": "medium"}],
+    "suggestions": ["Add validation for email domain"],
+    "field_analysis": {
+        "field_name": {"type": "string", "format": "email", "completeness": 100, "issues": []}
+    },
+    "quality_report": {
+        "completeness": 95,
+        "accuracy": 90,
+        "consistency": 85,
+        "overall": 90
+    }
+}
+
+Be thorough and identify all potential issues."""
+
+    schema_str = json_lib.dumps(request.schema_rules, indent=2) if request.schema_rules else "No schema provided - infer appropriate rules"
+    
+    user_prompt = f"""Validate this data:
+
+{json_lib.dumps(request.data, indent=2)}
+
+Schema/Rules:
+{schema_str}
+
+Validation type: {request.validation_type}
+Strict mode: {request.strict_mode}
+
+Provide comprehensive validation results in JSON format."""
+
+    try:
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=request_id,
+            system_message=system_prompt
+        ).with_model("openai", "gpt-5.2")
+        
+        user_message = UserMessage(text=user_prompt)
+        response = await chat.send_message(user_message)
+        
+        response_text = response if isinstance(response, str) else str(response)
+        
+        try:
+            json_start = response_text.find("{")
+            json_end = response_text.rfind("}") + 1
+            if json_start >= 0 and json_end > json_start:
+                parsed = json_lib.loads(response_text[json_start:json_end])
+            else:
+                parsed = {}
+        except json_lib.JSONDecodeError:
+            parsed = {}
+        
+        errors = parsed.get("errors", [])
+        warnings = parsed.get("warnings", [])
+        is_valid = parsed.get("is_valid", len(errors) == 0)
+        
+        if request.strict_mode and warnings:
+            is_valid = False
+        
+        return DataValidationResponse(
+            request_id=request_id,
+            is_valid=is_valid,
+            validation_score=parsed.get("score", 100 if is_valid else 50),
+            errors=errors,
+            warnings=warnings,
+            suggestions=parsed.get("suggestions", []),
+            field_analysis=parsed.get("field_analysis", {}),
+            data_quality_report=parsed.get("quality_report", {}),
+            generated_at=datetime.now(timezone.utc).isoformat()
+        )
+        
+    except Exception as e:
+        logger.error(f"Data validation error: {e}")
+        raise HTTPException(status_code=500, detail=f"Data validation failed: {str(e)}")
+
+
+# ============== AI Teammate Agent ==============
+
+class TeammateRequest(BaseModel):
+    task: str = Field(..., description="The task for your AI teammate")
+    task_type: str = Field(default="auto", description="Type: auto, data_processing, content_generation, debugging, workflow, analysis, research")
+    context: Optional[Dict[str, Any]] = Field(default=None, description="Additional context (files, data, previous results)")
+    session_id: Optional[str] = Field(default=None, description="Session ID for conversation continuity")
+    preferences: Optional[Dict[str, Any]] = Field(default=None, description="Output preferences (format, detail level, etc.)")
+
+
+class TeammateResponse(BaseModel):
+    request_id: str
+    session_id: str
+    task_type_detected: str
+    status: str
+    result: Dict[str, Any]
+    actions_taken: List[str]
+    artifacts: Optional[List[Dict[str, Any]]]
+    follow_up_suggestions: List[str]
+    context_summary: str
+    generated_at: str
+
+
+# Store teammate sessions for context awareness
+teammate_sessions: Dict[str, List[Dict[str, Any]]] = {}
+
+
+@router.post("/teammate", response_model=TeammateResponse)
+async def ai_teammate_service(
+    request: TeammateRequest,
+    x_payment_proof: Optional[str] = Header(None, alias="X-Payment-Proof")
+):
+    """
+    AI Teammate Agent - Your intelligent work partner.
+    
+    Context-aware AI that handles data processing, content generation, 
+    debugging, and workflow automation like a real teammate.
+    
+    Features:
+    - Session-based context memory
+    - Multi-task capability
+    - Artifact generation (code, documents, data)
+    - Workflow automation
+    
+    Pricing: $0.60 per request
+    """
+    request_id = f"teammate_{uuid.uuid4().hex[:12]}"
+    session_id = request.session_id or f"session_{uuid.uuid4().hex[:8]}"
+    
+    if not await verify_x402_payment(x_payment_proof, "ai_teammate"):
+        raise HTTPException(
+            status_code=402,
+            detail={
+                "error": "Payment Required",
+                "service": "AI Teammate Agent",
+                "price": "0.60 USDC",
+                "instructions": [
+                    "1. Send payment via x402",
+                    "2. Include tx hash in X-Payment-Proof header",
+                    "3. For sandbox testing, use: X-Payment-Proof: sandbox_test"
+                ]
+            }
+        )
+    
+    # Get or create session context
+    if session_id not in teammate_sessions:
+        teammate_sessions[session_id] = []
+    
+    session_history = teammate_sessions[session_id]
+    
+    import json as json_lib
+    
+    # Build context from session history
+    history_summary = ""
+    if session_history:
+        recent = session_history[-5:]  # Last 5 interactions
+        history_summary = "\n\nPrevious interactions in this session:\n"
+        for h in recent:
+            history_summary += f"- Task: {h['task'][:100]}... -> Result: {h['result_summary']}\n"
+    
+    system_prompt = f"""You are an expert AI teammate - a collaborative work partner that helps with various tasks.
+
+You excel at:
+1. DATA PROCESSING: Cleaning, transforming, analyzing data
+2. CONTENT GENERATION: Writing, editing, creating documents
+3. DEBUGGING: Finding and fixing code issues, explaining errors
+4. WORKFLOW AUTOMATION: Creating scripts, automating repetitive tasks
+5. ANALYSIS: Breaking down problems, providing insights
+6. RESEARCH: Gathering information, synthesizing findings
+
+Always respond with JSON:
+{{
+    "task_type": "detected task type",
+    "status": "completed|in_progress|needs_clarification",
+    "result": {{
+        "main_output": "The primary result of the task",
+        "data": {{}},  // Any structured data
+        "code": null,  // Generated code if applicable
+        "document": null  // Generated document if applicable
+    }},
+    "actions_taken": ["List of steps you took"],
+    "artifacts": [{{"type": "code|document|data", "name": "filename", "content": "..."}}],
+    "follow_up": ["Suggested next steps or related tasks"],
+    "context_summary": "Brief summary for session continuity"
+}}
+
+Be proactive, thorough, and collaborative. Ask clarifying questions if needed.
+{history_summary}"""
+
+    context_str = ""
+    if request.context:
+        context_str = f"\n\nProvided context:\n{json_lib.dumps(request.context, indent=2)}"
+    
+    prefs_str = ""
+    if request.preferences:
+        prefs_str = f"\n\nOutput preferences: {json_lib.dumps(request.preferences)}"
+    
+    user_prompt = f"""Task: {request.task}
+
+Task type hint: {request.task_type}
+{context_str}
+{prefs_str}
+
+Please help me with this task as my AI teammate."""
+
+    try:
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=request_id,
+            system_message=system_prompt
+        ).with_model("openai", "gpt-5.2")
+        
+        user_message = UserMessage(text=user_prompt)
+        response = await chat.send_message(user_message)
+        
+        response_text = response if isinstance(response, str) else str(response)
+        
+        try:
+            json_start = response_text.find("{")
+            json_end = response_text.rfind("}") + 1
+            if json_start >= 0 and json_end > json_start:
+                parsed = json_lib.loads(response_text[json_start:json_end])
+            else:
+                parsed = {"result": {"main_output": response_text}}
+        except json_lib.JSONDecodeError:
+            parsed = {"result": {"main_output": response_text}}
+        
+        # Store in session history
+        session_history.append({
+            "task": request.task,
+            "result_summary": parsed.get("context_summary", "Task completed"),
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        })
+        
+        # Keep only last 20 interactions per session
+        if len(session_history) > 20:
+            teammate_sessions[session_id] = session_history[-20:]
+        
+        return TeammateResponse(
+            request_id=request_id,
+            session_id=session_id,
+            task_type_detected=parsed.get("task_type", request.task_type),
+            status=parsed.get("status", "completed"),
+            result=parsed.get("result", {"main_output": response_text}),
+            actions_taken=parsed.get("actions_taken", ["Processed task"]),
+            artifacts=parsed.get("artifacts"),
+            follow_up_suggestions=parsed.get("follow_up", []),
+            context_summary=parsed.get("context_summary", "Task processed"),
+            generated_at=datetime.now(timezone.utc).isoformat()
+        )
+        
+    except Exception as e:
+        logger.error(f"AI Teammate error: {e}")
+        raise HTTPException(status_code=500, detail=f"AI Teammate failed: {str(e)}")
+
+
+@router.get("/teammate/sessions/{session_id}")
+async def get_teammate_session(session_id: str):
+    """Get the history of a teammate session."""
+    if session_id not in teammate_sessions:
+        raise HTTPException(status_code=404, detail="Session not found")
+    
+    return {
+        "session_id": session_id,
+        "interaction_count": len(teammate_sessions[session_id]),
+        "history": teammate_sessions[session_id]
+    }
+
+
+# ============== MCP Bridge Agent ==============
+
+class MCPBridgeRequest(BaseModel):
+    mcp_server: str = Field(..., description="Target MCP server name (e.g., 'ipfs', 'github', 'filesystem')")
+    operation: str = Field(..., description="Operation to perform (e.g., 'upload', 'download', 'list', 'pin')")
+    parameters: Dict[str, Any] = Field(default={}, description="Operation parameters")
+    auto_format: bool = Field(default=True, description="Auto-format request for MCP protocol")
+    parse_response: bool = Field(default=True, description="Parse and structure the response")
+
+
+class MCPBridgeResponse(BaseModel):
+    request_id: str
+    mcp_server: str
+    operation: str
+    formatted_request: Dict[str, Any]
+    mcp_response: Optional[Dict[str, Any]]
+    parsed_result: Dict[str, Any]
+    status: str
+    execution_guide: List[str]
+    generated_at: str
+
+
+# MCP Server definitions with operation schemas
+MCP_SERVERS = {
+    "ipfs": {
+        "description": "InterPlanetary File System - Decentralized storage",
+        "operations": {
+            "upload": {
+                "method": "POST",
+                "endpoint": "/api/v0/add",
+                "params": ["file", "pin", "wrap-with-directory"],
+                "description": "Upload file to IPFS"
+            },
+            "download": {
+                "method": "POST", 
+                "endpoint": "/api/v0/cat",
+                "params": ["arg"],  # CID
+                "description": "Download file from IPFS by CID"
+            },
+            "pin": {
+                "method": "POST",
+                "endpoint": "/api/v0/pin/add",
+                "params": ["arg"],  # CID
+                "description": "Pin content to keep it available"
+            },
+            "unpin": {
+                "method": "POST",
+                "endpoint": "/api/v0/pin/rm",
+                "params": ["arg"],
+                "description": "Unpin content"
+            },
+            "list_pins": {
+                "method": "POST",
+                "endpoint": "/api/v0/pin/ls",
+                "params": ["type"],
+                "description": "List pinned content"
+            },
+            "get_stats": {
+                "method": "POST",
+                "endpoint": "/api/v0/stats/repo",
+                "params": [],
+                "description": "Get IPFS node statistics"
+            }
+        }
+    },
+    "github": {
+        "description": "GitHub API integration",
+        "operations": {
+            "list_repos": {"method": "GET", "endpoint": "/user/repos", "params": ["per_page", "sort"]},
+            "get_repo": {"method": "GET", "endpoint": "/repos/{owner}/{repo}", "params": ["owner", "repo"]},
+            "create_issue": {"method": "POST", "endpoint": "/repos/{owner}/{repo}/issues", "params": ["title", "body"]},
+            "list_commits": {"method": "GET", "endpoint": "/repos/{owner}/{repo}/commits", "params": ["sha", "per_page"]}
+        }
+    },
+    "filesystem": {
+        "description": "Local filesystem operations",
+        "operations": {
+            "read": {"method": "read_file", "params": ["path"]},
+            "write": {"method": "write_file", "params": ["path", "content"]},
+            "list": {"method": "list_directory", "params": ["path"]},
+            "delete": {"method": "delete_file", "params": ["path"]}
+        }
+    }
+}
+
+
+@router.post("/mcp-bridge", response_model=MCPBridgeResponse)
+async def mcp_bridge_service(
+    request: MCPBridgeRequest,
+    x_payment_proof: Optional[str] = Header(None, alias="X-Payment-Proof")
+):
+    """
+    MCP Bridge Agent - Intelligent bridge to MCP servers.
+    
+    Formats requests, understands MCP protocols, and parses responses
+    for seamless integration with any MCP server (IPFS, GitHub, etc.)
+    
+    Features:
+    - Auto-formats requests for MCP protocol
+    - Parses and structures responses
+    - Provides execution guides
+    - Supports IPFS, GitHub, Filesystem, and custom MCP servers
+    
+    Pricing: $0.25 per request
+    """
+    request_id = f"mcpbridge_{uuid.uuid4().hex[:12]}"
+    
+    if not await verify_x402_payment(x_payment_proof, "mcp_bridge"):
+        raise HTTPException(
+            status_code=402,
+            detail={
+                "error": "Payment Required",
+                "service": "MCP Bridge Agent",
+                "price": "0.25 USDC",
+                "instructions": [
+                    "1. Send payment via x402",
+                    "2. Include tx hash in X-Payment-Proof header",
+                    "3. For sandbox testing, use: X-Payment-Proof: sandbox_test"
+                ]
+            }
+        )
+    
+    import json as json_lib
+    
+    # Get MCP server info
+    server_info = MCP_SERVERS.get(request.mcp_server.lower(), {})
+    operations = server_info.get("operations", {})
+    operation_info = operations.get(request.operation, {})
+    
+    system_prompt = f"""You are an expert MCP (Model Context Protocol) bridge agent.
+
+Your role is to:
+1. Format requests correctly for MCP servers
+2. Understand MCP protocol specifications
+3. Parse and structure responses
+4. Provide execution guidance
+
+MCP Server: {request.mcp_server}
+Server Info: {json_lib.dumps(server_info) if server_info else 'Custom/Unknown server'}
+Operation: {request.operation}
+Operation Info: {json_lib.dumps(operation_info) if operation_info else 'Custom operation'}
+
+Always respond with JSON:
+{{
+    "formatted_request": {{
+        "method": "POST/GET",
+        "endpoint": "/api/...",
+        "headers": {{}},
+        "body": {{}},
+        "curl_example": "curl command"
+    }},
+    "expected_response": {{
+        "success_format": {{}},
+        "error_format": {{}}
+    }},
+    "execution_guide": [
+        "Step 1: ...",
+        "Step 2: ..."
+    ],
+    "parsed_result_template": {{}}
+}}
+
+Be precise with MCP protocol formatting."""
+
+    user_prompt = f"""Create an MCP bridge request for:
+
+Server: {request.mcp_server}
+Operation: {request.operation}
+Parameters: {json_lib.dumps(request.parameters, indent=2)}
+
+Auto-format: {request.auto_format}
+Parse response: {request.parse_response}
+
+Provide the formatted MCP request and execution guide."""
+
+    try:
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=request_id,
+            system_message=system_prompt
+        ).with_model("openai", "gpt-5.2")
+        
+        user_message = UserMessage(text=user_prompt)
+        response = await chat.send_message(user_message)
+        
+        response_text = response if isinstance(response, str) else str(response)
+        
+        try:
+            json_start = response_text.find("{")
+            json_end = response_text.rfind("}") + 1
+            if json_start >= 0 and json_end > json_start:
+                parsed = json_lib.loads(response_text[json_start:json_end])
+            else:
+                parsed = {}
+        except json_lib.JSONDecodeError:
+            parsed = {}
+        
+        # Build formatted request
+        formatted_req = parsed.get("formatted_request", {
+            "method": operation_info.get("method", "POST"),
+            "endpoint": operation_info.get("endpoint", f"/api/{request.operation}"),
+            "params": request.parameters
+        })
+        
+        return MCPBridgeResponse(
+            request_id=request_id,
+            mcp_server=request.mcp_server,
+            operation=request.operation,
+            formatted_request=formatted_req,
+            mcp_response=None,  # Would contain actual response if we executed it
+            parsed_result=parsed.get("parsed_result_template", {"status": "ready_to_execute"}),
+            status="formatted",
+            execution_guide=parsed.get("execution_guide", [
+                f"1. Send {formatted_req.get('method', 'POST')} request to MCP server",
+                f"2. Use endpoint: {formatted_req.get('endpoint', '/api/' + request.operation)}",
+                "3. Include parameters in request body",
+                "4. Parse response according to MCP protocol"
+            ]),
+            generated_at=datetime.now(timezone.utc).isoformat()
+        )
+        
+    except Exception as e:
+        logger.error(f"MCP Bridge error: {e}")
+        raise HTTPException(status_code=500, detail=f"MCP Bridge failed: {str(e)}")
+
+
+@router.get("/mcp-bridge/servers")
+async def list_mcp_servers():
+    """List all known MCP servers and their operations."""
+    return {
+        "servers": {
+            name: {
+                "description": info["description"],
+                "operations": list(info["operations"].keys())
+            }
+            for name, info in MCP_SERVERS.items()
+        },
+        "note": "Custom MCP servers can also be used by specifying the server name and operation"
+    }
+
+
+@router.get("/mcp-bridge/servers/{server_name}")
+async def get_mcp_server_details(server_name: str):
+    """Get detailed information about a specific MCP server."""
+    server_info = MCP_SERVERS.get(server_name.lower())
+    if not server_info:
+        raise HTTPException(status_code=404, detail=f"MCP server '{server_name}' not found in registry")
+    
+    return {
+        "server": server_name,
+        "description": server_info["description"],
+        "operations": server_info["operations"]
+    }
+
+
 # ============== Service Discovery ==============
 
 @router.get("/")

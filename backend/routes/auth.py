@@ -86,7 +86,7 @@ async def create_session(request: Request, response: Response):
     async with httpx.AsyncClient() as client_http:
         try:
             auth_response = await client_http.get(
-                "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
+                EMERGENT_AUTH_URL,
                 headers={"X-Session-ID": session_id}
             )
             if auth_response.status_code != 200:

@@ -1125,7 +1125,7 @@ Provide a {request.summary_type} summary in JSON format."""
             api_key=EMERGENT_LLM_KEY,
             session_id=request_id,
             system_message=system_prompt
-        ).with_model("google", "gemini-3-flash")
+        ).with_model("google", "gemini-2.0-flash")
         
         user_message = UserMessage(text=user_prompt)
         response = await chat.send_message(user_message)

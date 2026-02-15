@@ -1634,3 +1634,49 @@ GELATO_API_KEY=your_gelato_api_key
 - Recommendation Strategies: 6 (all working)
 
 
+
+## What's Been Implemented (Feb 15, 2026) - P1 Tasks ✅
+
+### 1. IPFS Service Added to Original Services Page
+- **IPFS Decentralized Storage** service now visible on `/original-services` page
+- New **Storage** category filter with count
+- IPFS badge indicator on service card
+- Correct endpoint routing to `/api/ipfs/pin/json`
+- Working test panel with sandbox mode
+- Real IPFS integration via Pinata returns actual CIDs
+
+### 2. Google's AP2 (Agent Payments Protocol) Implementation
+Full implementation of Google's Agent Payments Protocol for AI agent transactions.
+
+**New Endpoints:**
+| Endpoint | Description |
+|----------|-------------|
+| GET /api/well-known/agent.json | AP2 Agent Card (distinct from ANP agents.json) |
+| GET /api/ap2/config | AP2 configuration and endpoints |
+| POST /api/ap2/mandates/verify | Verify cart/intent mandates with signatures |
+| POST /api/ap2/payments/settle | Settle verified mandate via x402 |
+| GET /api/ap2/payments/{mandate_id}/status | Check payment status |
+| GET /api/ap2/stats | AP2 verification and payment statistics |
+
+**Features:**
+- **Cart Mandates**: Human-present purchases with user signature
+- **Intent Mandates**: Pre-authorized autonomous agent purchases
+- **Sandbox Mode**: Accepts `sandbox_` prefix signatures for testing
+- **x402 Integration**: Verified mandates settle via x402 protocol
+- **MongoDB Storage**: Mandate verifications and payment records stored
+
+**Files Created:**
+- `/app/backend/models/ap2.py` - AP2 Pydantic models
+- `/app/backend/routes/ap2.py` - AP2 endpoints implementation
+
+**Testing Status:** 100% - All 27 backend + frontend tests passed
+
+### Live AP2 Metrics
+- Protocol: AP2 v1.0
+- Mandate Types: cart, intent
+- Signature Algorithms: ECDSA
+- Payment Protocols: x402
+- Supported Chains: base, ethereum, polygon
+- Platform Fee: 10%
+- Non-Custodial: Yes
+- Google Ecosystem Compatible: Yes

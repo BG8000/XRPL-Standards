@@ -293,7 +293,7 @@ export default function OriginalServicesPage() {
               </span>
             </h1>
             <p className="mt-4 text-lg sm:text-xl text-muted-foreground max-w-3xl mx-auto">
-              13 production-ready AI services that deliver real value. 
+              14 production-ready AI services that deliver real value. 
               Pay with USDC, receive instant AI-powered results.
             </p>
             

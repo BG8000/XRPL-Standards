@@ -271,8 +271,11 @@ export default function OriginalServicesPage() {
     ? SERVICES 
     : SERVICES.filter(s => s.category === selectedCategory);
 
-  const copyEndpoint = (endpoint) => {
-    navigator.clipboard.writeText(`${API_URL}/api/original-services${endpoint}`);
+  const copyEndpoint = (service) => {
+    const endpoint = service.isIPFS 
+      ? `${API_URL}/api/ipfs${service.endpoint}`
+      : `${API_URL}/api/original-services${service.endpoint}`;
+    navigator.clipboard.writeText(endpoint);
     toast.success("Endpoint copied!");
   };
 

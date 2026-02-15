@@ -963,7 +963,7 @@ Provide comprehensive sentiment analysis in JSON format."""
             api_key=EMERGENT_LLM_KEY,
             session_id=request_id,
             system_message=system_prompt
-        ).with_model("google", "gemini-2.0-flash")  # Fast and cost-effective for analysis
+        ).with_model("openai", "gpt-5.2")  # Fast and reliable for analysis
         
         user_message = UserMessage(text=user_prompt)
         response = await chat.send_message(user_message)

@@ -311,6 +311,9 @@ app.include_router(original_services_router, prefix="/api")
 # IPFS Service router (Real IPFS via Pinata)
 app.include_router(ipfs_router, prefix="/api")
 
+# AP2 (Agent Payments Protocol) router
+app.include_router(ap2_router)
+
 
 # Health check endpoint
 @app.get("/api/health")

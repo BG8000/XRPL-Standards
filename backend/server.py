@@ -230,6 +230,9 @@ from routes.original_services import router as original_services_router
 # IPFS Service router (Real IPFS via Pinata)
 from routes.ipfs_service import router as ipfs_router
 
+# AP2 (Agent Payments Protocol) router
+from routes.ap2 import router as ap2_router
+
 # Include all routers with /api prefix
 # Core routes
 app.include_router(auth_router, prefix="/api")

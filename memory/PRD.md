@@ -1680,3 +1680,37 @@ Full implementation of Google's Agent Payments Protocol for AI agent transaction
 - Platform Fee: 10%
 - Non-Custodial: Yes
 - Google Ecosystem Compatible: Yes
+
+## Compliance & Legal Pages (Feb 15, 2026)
+
+### 1. Terms of Service (`/terms`)
+- **Non-custodial model** explanation
+- **Platform fee structure** (10% platform / 90% provider)
+- **Protocol licensing** section with AP2 Apache 2.0 badge
+- **AI Services disclosure** with provider list (OpenAI, Anthropic, Google)
+- **Limitation of liability** and dispute resolution
+- Payment terms for x402/USDC transactions
+
+### 2. Privacy Policy (`/privacy`)
+- **Data collection** breakdown (account, service, payment data)
+- **Data retention periods** (90 days mandates, 2 years transactions)
+- **User rights** (GDPR-compliant: access, rectification, erasure, portability)
+- **Data sharing** with AI providers and blockchain networks
+- Security measures and international transfers
+
+### 3. AI Disclosure Banner (Original Services Page)
+- Prominent banner: "Powered by AI: Services use OpenAI GPT-5.2, Anthropic Claude & Google Gemini"
+- Links to Terms for full disclosure
+
+### 4. AP2 Licensing Verified
+- **License**: Apache 2.0 (commercially permissive)
+- **Source**: Google official announcement (Sep 2025)
+- **Partners**: 60+ including Mastercard, PayPal, Coinbase
+- License badge displayed in Terms of Service
+
+### Files Created/Modified
+- `/app/frontend/src/pages/TermsOfServicePage.jsx` - NEW
+- `/app/frontend/src/pages/PrivacyPolicyPage.jsx` - NEW
+- `/app/frontend/src/pages/OriginalServicesPage.jsx` - Added AI disclosure banner & footer
+- `/app/frontend/src/pages/LandingPage.jsx` - Added footer links
+- `/app/frontend/src/App.js` - Added routes for /terms, /privacy

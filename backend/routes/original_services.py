@@ -587,7 +587,7 @@ async def multi_model_router_service(
 def select_best_model(optimize_for: str, task_type: str) -> Dict[str, str]:
     """Select the best model based on optimization preference and task type."""
     
-    # Model capabilities matrix
+    # Model capabilities matrix - using correct model identifiers
     models = {
         "gpt-5.2": {
             "provider": "openai",
@@ -597,17 +597,17 @@ def select_best_model(optimize_for: str, task_type: str) -> Dict[str, str]:
             "speed": "medium",
             "quality": "excellent"
         },
-        "claude-sonnet-4.5": {
+        "claude-sonnet": {
             "provider": "anthropic",
-            "model": "claude-sonnet-4.5",
+            "model": "claude-sonnet-4-20250514",
             "strengths": ["creative", "conversation", "analysis"],
             "cost": "medium",
             "speed": "fast",
             "quality": "excellent"
         },
-        "gemini-3-flash": {
+        "gemini-flash": {
             "provider": "google",
-            "model": "gemini-3-flash",
+            "model": "gemini-2.0-flash",
             "strengths": ["general", "speed", "conversation"],
             "cost": "low",
             "speed": "fastest",
@@ -617,18 +617,18 @@ def select_best_model(optimize_for: str, task_type: str) -> Dict[str, str]:
     
     # Selection logic
     if optimize_for == "cost":
-        selected = "gemini-3-flash"
-        reason = "Selected Gemini 3 Flash for lowest cost while maintaining good quality"
+        selected = "gemini-flash"
+        reason = "Selected Gemini Flash for lowest cost while maintaining good quality"
     elif optimize_for == "speed":
-        selected = "gemini-3-flash"
-        reason = "Selected Gemini 3 Flash for fastest response time"
+        selected = "gemini-flash"
+        reason = "Selected Gemini Flash for fastest response time"
     elif optimize_for == "quality":
         if task_type == "code":
             selected = "gpt-5.2"
             reason = "Selected GPT-5.2 for superior code generation and analysis"
         elif task_type == "creative":
-            selected = "claude-sonnet-4.5"
-            reason = "Selected Claude Sonnet 4.5 for creative writing excellence"
+            selected = "claude-sonnet"
+            reason = "Selected Claude Sonnet for creative writing excellence"
         else:
             selected = "gpt-5.2"
             reason = "Selected GPT-5.2 for highest quality general output"
@@ -637,17 +637,17 @@ def select_best_model(optimize_for: str, task_type: str) -> Dict[str, str]:
             selected = "gpt-5.2"
             reason = "Selected GPT-5.2 - best for code tasks with balanced cost"
         elif task_type == "creative":
-            selected = "claude-sonnet-4.5"
-            reason = "Selected Claude Sonnet 4.5 - excels at creative tasks"
+            selected = "claude-sonnet"
+            reason = "Selected Claude Sonnet - excels at creative tasks"
         elif task_type == "conversation":
-            selected = "claude-sonnet-4.5"
-            reason = "Selected Claude Sonnet 4.5 - natural conversational style"
+            selected = "claude-sonnet"
+            reason = "Selected Claude Sonnet - natural conversational style"
         else:
-            selected = "gemini-3-flash"
-            reason = "Selected Gemini 3 Flash - good balance of speed, cost, and quality"
+            selected = "gemini-flash"
+            reason = "Selected Gemini Flash - good balance of speed, cost, and quality"
     
     model_info = models[selected]
-    cost_estimates = {"gpt-5.2": "$0.008", "claude-sonnet-4.5": "$0.005", "gemini-3-flash": "$0.002"}
+    cost_estimates = {"gpt-5.2": "$0.008", "claude-sonnet": "$0.005", "gemini-flash": "$0.002"}
     
     return {
         "provider": model_info["provider"],

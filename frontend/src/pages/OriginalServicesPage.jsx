@@ -241,7 +241,12 @@ export default function OriginalServicesPage() {
     setTestResult(null);
     
     try {
-      const response = await fetch(`${API_URL}/api/original-services${service.endpoint}`, {
+      // IPFS services use /api/ipfs/ endpoint, others use /api/original-services/
+      const endpoint = service.isIPFS 
+        ? `${API_URL}/api/ipfs${service.endpoint}`
+        : `${API_URL}/api/original-services${service.endpoint}`;
+      
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

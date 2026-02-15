@@ -199,7 +199,8 @@ const SERVICES = [
 ];
 
 const CATEGORIES = [
-  { id: "all", name: "All Services", count: 13 },
+  { id: "all", name: "All Services", count: 14 },
+  { id: "storage", name: "Storage", count: 1 },
   { id: "agent", name: "AI Agents", count: 2 },
   { id: "ai", name: "AI/ML", count: 1 },
   { id: "content", name: "Content", count: 3 },

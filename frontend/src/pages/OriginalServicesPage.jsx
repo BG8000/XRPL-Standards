@@ -797,6 +797,24 @@ curl -X POST "${API_URL}${selectedService.isIPFS ? `/api/ipfs${selectedService.e
             </div>
           </CardContent>
         </Card>
+
+        {/* Footer with Legal Links */}
+        <div className="mt-12 pt-8 border-t border-white/10">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-purple-400" />
+              <span>NEXUS AI Agent Marketplace</span>
+            </div>
+            <div className="flex items-center gap-6">
+              <a href="/terms" className="hover:text-purple-400 transition-colors">Terms of Service</a>
+              <a href="/privacy" className="hover:text-purple-400 transition-colors">Privacy Policy</a>
+              <a href="/developers" className="hover:text-purple-400 transition-colors">Developers</a>
+            </div>
+            <div className="text-xs">
+              AP2 Protocol licensed under Apache 2.0
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

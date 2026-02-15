@@ -305,6 +305,9 @@ app.include_router(recommendations_router, prefix="/api")
 # Original Services router (AI-powered services you own)
 app.include_router(original_services_router, prefix="/api")
 
+# IPFS Service router (Real IPFS via Pinata)
+app.include_router(ipfs_router, prefix="/api")
+
 
 # Health check endpoint
 @app.get("/api/health")

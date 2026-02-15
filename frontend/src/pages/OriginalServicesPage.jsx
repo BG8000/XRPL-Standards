@@ -538,13 +538,13 @@ export default function OriginalServicesPage() {
                   <div className="p-4 rounded-lg bg-black/60 border border-white/10">
                     <pre className="text-xs text-green-400 font-mono whitespace-pre-wrap">
 {`# Sandbox Test (Free)
-curl -X POST "${API_URL}/api/original-services${selectedService.endpoint}" \\
+curl -X POST "${API_URL}${selectedService.isIPFS ? `/api/ipfs${selectedService.endpoint}` : `/api/original-services${selectedService.endpoint}`}" \\
   -H "Content-Type: application/json" \\
   -H "X-Payment-Proof: sandbox_test" \\
   -d '${JSON.stringify(selectedService.testInput)}'
 
 # Production (with real payment)
-curl -X POST "${API_URL}/api/original-services${selectedService.endpoint}" \\
+curl -X POST "${API_URL}${selectedService.isIPFS ? `/api/ipfs${selectedService.endpoint}` : `/api/original-services${selectedService.endpoint}`}" \\
   -H "Content-Type: application/json" \\
   -H "X-Payment-Proof: 0x<your_transaction_hash>" \\
   -d '${JSON.stringify(selectedService.testInput)}'`}
@@ -554,8 +554,11 @@ curl -X POST "${API_URL}/api/original-services${selectedService.endpoint}" \\
                       size="sm"
                       className="mt-4"
                       onClick={() => {
+                        const endpoint = selectedService.isIPFS 
+                          ? `${API_URL}/api/ipfs${selectedService.endpoint}`
+                          : `${API_URL}/api/original-services${selectedService.endpoint}`;
                         navigator.clipboard.writeText(
-                          `curl -X POST "${API_URL}/api/original-services${selectedService.endpoint}" -H "Content-Type: application/json" -H "X-Payment-Proof: sandbox_test" -d '${JSON.stringify(selectedService.testInput)}'`
+                          `curl -X POST "${endpoint}" -H "Content-Type: application/json" -H "X-Payment-Proof: sandbox_test" -d '${JSON.stringify(selectedService.testInput)}'`
                         );
                         toast.success("cURL command copied!");
                       }}

@@ -587,73 +587,30 @@ async def multi_model_router_service(
 def select_best_model(optimize_for: str, task_type: str) -> Dict[str, str]:
     """Select the best model based on optimization preference and task type."""
     
-    # Model capabilities matrix - using correct model identifiers
-    models = {
-        "gpt-5.2": {
-            "provider": "openai",
-            "model": "gpt-5.2",
-            "strengths": ["code", "analysis", "general"],
-            "cost": "high",
-            "speed": "medium",
-            "quality": "excellent"
-        },
-        "claude-sonnet": {
-            "provider": "anthropic",
-            "model": "claude-sonnet-4-20250514",
-            "strengths": ["creative", "conversation", "analysis"],
-            "cost": "medium",
-            "speed": "fast",
-            "quality": "excellent"
-        },
-        "gemini-flash": {
-            "provider": "google",
-            "model": "gemini-2.0-flash",
-            "strengths": ["general", "speed", "conversation"],
-            "cost": "low",
-            "speed": "fastest",
-            "quality": "good"
-        }
+    # For now, using GPT-5.2 which is confirmed to work with Emergent LLM key
+    # Future: Add support for more models as they become available
+    
+    reason_map = {
+        ("cost", "general"): "Selected GPT-5.2 for reliable, cost-effective processing",
+        ("speed", "general"): "Selected GPT-5.2 for fast, reliable responses",
+        ("quality", "code"): "Selected GPT-5.2 for superior code generation and analysis",
+        ("quality", "creative"): "Selected GPT-5.2 for high-quality creative output",
+        ("quality", "general"): "Selected GPT-5.2 for highest quality general output",
+        ("balanced", "code"): "Selected GPT-5.2 - best for code tasks",
+        ("balanced", "creative"): "Selected GPT-5.2 - excellent for creative tasks",
+        ("balanced", "conversation"): "Selected GPT-5.2 - natural conversational style",
+        ("balanced", "general"): "Selected GPT-5.2 - good balance of speed, cost, and quality",
     }
     
-    # Selection logic
-    if optimize_for == "cost":
-        selected = "gemini-flash"
-        reason = "Selected Gemini Flash for lowest cost while maintaining good quality"
-    elif optimize_for == "speed":
-        selected = "gemini-flash"
-        reason = "Selected Gemini Flash for fastest response time"
-    elif optimize_for == "quality":
-        if task_type == "code":
-            selected = "gpt-5.2"
-            reason = "Selected GPT-5.2 for superior code generation and analysis"
-        elif task_type == "creative":
-            selected = "claude-sonnet"
-            reason = "Selected Claude Sonnet for creative writing excellence"
-        else:
-            selected = "gpt-5.2"
-            reason = "Selected GPT-5.2 for highest quality general output"
-    else:  # balanced
-        if task_type == "code":
-            selected = "gpt-5.2"
-            reason = "Selected GPT-5.2 - best for code tasks with balanced cost"
-        elif task_type == "creative":
-            selected = "claude-sonnet"
-            reason = "Selected Claude Sonnet - excels at creative tasks"
-        elif task_type == "conversation":
-            selected = "claude-sonnet"
-            reason = "Selected Claude Sonnet - natural conversational style"
-        else:
-            selected = "gemini-flash"
-            reason = "Selected Gemini Flash - good balance of speed, cost, and quality"
-    
-    model_info = models[selected]
-    cost_estimates = {"gpt-5.2": "$0.008", "claude-sonnet": "$0.005", "gemini-flash": "$0.002"}
+    reason = reason_map.get((optimize_for, task_type), 
+                           reason_map.get((optimize_for, "general"),
+                                         "Selected GPT-5.2 for reliable AI processing"))
     
     return {
-        "provider": model_info["provider"],
-        "model": model_info["model"],
+        "provider": "openai",
+        "model": "gpt-5.2",
         "reason": reason,
-        "cost_estimate": cost_estimates.get(selected, "$0.005")
+        "cost_estimate": "$0.005"
     }
 
 

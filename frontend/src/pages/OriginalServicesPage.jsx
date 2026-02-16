@@ -31,7 +31,18 @@ import {
   Play,
   Shield,
   Users,
-  HardDrive
+  HardDrive,
+  Mail,
+  DatabaseZap,
+  Regex,
+  ScrollText,
+  FileJson,
+  BarChart3,
+  ClipboardList,
+  BookOpen,
+  GitCommit,
+  AlertTriangle,
+  Clock
 } from "lucide-react";
 import { toast } from "sonner";
 

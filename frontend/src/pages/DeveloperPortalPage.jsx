@@ -231,25 +231,6 @@ response = requests.post(
               </CardContent>
             </Card>
 
-            <Card className="glass border-blue-500/30 hover:border-blue-500/50 transition-colors">
-              <CardHeader className="pb-2">
-                <Badge className="w-fit bg-blue-500/20 text-blue-400 mb-2">MCP</Badge>
-                <CardTitle className="text-lg">MCP Registry</CardTitle>
-                <CardDescription>Model Context Protocol servers</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center gap-2 bg-black/40 rounded-lg p-3">
-                  <code className="text-sm text-green-400 flex-1 truncate">
-                    {BACKEND_URL}/api/mcp-registry/servers
-                  </code>
-                  <CopyButton text={`${BACKEND_URL}/api/mcp-registry/servers`} />
-                  <a href={`${BACKEND_URL}/api/mcp-registry/servers`} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink className="w-4 h-4 text-muted-foreground hover:text-primary" />
-                  </a>
-                </div>
-              </CardContent>
-            </Card>
-
             <Card className="glass border-yellow-500/30 hover:border-yellow-500/50 transition-colors">
               <CardHeader className="pb-2">
                 <Badge className="w-fit bg-yellow-500/20 text-yellow-400 mb-2">OpenAPI</Badge>

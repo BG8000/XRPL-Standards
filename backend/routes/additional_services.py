@@ -1334,3 +1334,350 @@ Output as JSON:
     except Exception as e:
         logger.error(f"Cron builder error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+# ============== HIGH-VOLUME AGENTS ==============
+
+# ============== 13. Grammar/Tone Fixer ==============
+
+class GrammarFixRequest(BaseModel):
+    text: str = Field(..., description="Text to fix")
+    tone: str = Field(default="professional", description="Target tone: professional, casual, friendly, formal, academic")
+    fix_grammar: bool = Field(default=True, description="Fix grammar errors")
+    fix_spelling: bool = Field(default=True, description="Fix spelling errors")
+    fix_punctuation: bool = Field(default=True, description="Fix punctuation")
+    preserve_meaning: bool = Field(default=True, description="Preserve original meaning")
+
+
+class GrammarFixResponse(BaseModel):
+    request_id: str
+    original_text: str
+    fixed_text: str
+    tone_applied: str
+    changes_made: List[Dict[str, str]]
+    change_count: int
+    confidence_score: float
+    generated_at: str
+
+
+@router.post("/grammar-fix", response_model=GrammarFixResponse)
+async def grammar_fix_service(
+    request: GrammarFixRequest,
+    x_payment_proof: Optional[str] = Header(None, alias="X-Payment-Proof")
+):
+    """
+    Grammar/Tone Fixer - Fix grammar, spelling, and adjust tone.
+    
+    High-volume service for everyday writing improvement.
+    Pricing: $0.02 per request
+    """
+    request_id = f"grammar_{uuid.uuid4().hex[:12]}"
+    
+    if not await verify_x402_payment(x_payment_proof, "grammar_fix"):
+        raise HTTPException(
+            status_code=402,
+            detail={
+                "error": "Payment Required",
+                "service": "Grammar/Tone Fixer",
+                "price": "0.02 USDC",
+                "sandbox": "X-Payment-Proof: sandbox_test"
+            }
+        )
+    
+    fixes = []
+    if request.fix_grammar:
+        fixes.append("grammar errors")
+    if request.fix_spelling:
+        fixes.append("spelling mistakes")
+    if request.fix_punctuation:
+        fixes.append("punctuation issues")
+    
+    system_prompt = f"""You are an expert editor and writing coach. Fix text while adjusting to a {request.tone} tone.
+
+Output as JSON:
+{{
+    "fixed_text": "the corrected text",
+    "changes": [
+        {{"original": "...", "fixed": "...", "reason": "..."}}
+    ],
+    "confidence": 0.95
+}}
+
+Rules:
+- {'Preserve the original meaning exactly' if request.preserve_meaning else 'You may rephrase for clarity'}
+- Fix: {', '.join(fixes) if fixes else 'nothing specific'}
+- Apply {request.tone} tone consistently
+- Be concise with changes list (max 10 items)"""
+
+    user_prompt = f"""Fix this text and adjust to {request.tone} tone:
+
+"{request.text}"
+
+Return the fixed version with a list of changes made."""
+
+    try:
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=request_id,
+            system_message=system_prompt
+        ).with_model("openai", "gpt-5.2")
+        
+        response = await chat.send_message(UserMessage(text=user_prompt))
+        response_text = response if isinstance(response, str) else str(response)
+        
+        # Parse JSON
+        try:
+            json_match = re.search(r'\{[\s\S]*\}', response_text)
+            if json_match:
+                data = json.loads(json_match.group())
+            else:
+                data = {"fixed_text": response_text}
+        except:
+            data = {"fixed_text": response_text}
+        
+        changes = data.get("changes", [])
+        
+        return GrammarFixResponse(
+            request_id=request_id,
+            original_text=request.text[:500],
+            fixed_text=data.get("fixed_text", request.text),
+            tone_applied=request.tone,
+            changes_made=changes[:10],
+            change_count=len(changes),
+            confidence_score=data.get("confidence", 0.9),
+            generated_at=datetime.now(timezone.utc).isoformat()
+        )
+        
+    except Exception as e:
+        logger.error(f"Grammar fix error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# ============== 14. Code Snippet Explainer ==============
+
+class CodeExplainRequest(BaseModel):
+    code: str = Field(..., description="Code snippet to explain")
+    language: str = Field(default="auto", description="Programming language")
+    detail_level: str = Field(default="medium", description="Detail level: brief, medium, detailed")
+    audience: str = Field(default="intermediate", description="Audience: beginner, intermediate, expert")
+    include_examples: bool = Field(default=True, description="Include usage examples")
+
+
+class CodeExplainResponse(BaseModel):
+    request_id: str
+    language_detected: str
+    summary: str
+    line_by_line: List[Dict[str, str]]
+    key_concepts: List[str]
+    potential_issues: List[str]
+    usage_example: Optional[str]
+    complexity: str
+    generated_at: str
+
+
+@router.post("/code-explain", response_model=CodeExplainResponse)
+async def code_explain_service(
+    request: CodeExplainRequest,
+    x_payment_proof: Optional[str] = Header(None, alias="X-Payment-Proof")
+):
+    """
+    Code Snippet Explainer - Explain any code in plain English.
+    
+    High-volume service for developers learning new codebases.
+    Pricing: $0.05 per request
+    """
+    request_id = f"explain_{uuid.uuid4().hex[:12]}"
+    
+    if not await verify_x402_payment(x_payment_proof, "code_explain"):
+        raise HTTPException(
+            status_code=402,
+            detail={
+                "error": "Payment Required",
+                "service": "Code Snippet Explainer",
+                "price": "0.05 USDC",
+                "sandbox": "X-Payment-Proof: sandbox_test"
+            }
+        )
+    
+    detail_instructions = {
+        "brief": "Give a 2-3 sentence summary only",
+        "medium": "Explain the main logic with key details",
+        "detailed": "Provide comprehensive line-by-line explanation"
+    }
+    
+    audience_style = {
+        "beginner": "Use simple terms, explain basic concepts, avoid jargon",
+        "intermediate": "Assume familiarity with programming basics",
+        "expert": "Be concise, focus on non-obvious aspects and edge cases"
+    }
+    
+    system_prompt = f"""You are a patient coding mentor. Explain code clearly for {request.audience} developers.
+
+Output as JSON:
+{{
+    "language": "detected language",
+    "summary": "what this code does overall",
+    "line_by_line": [
+        {{"line": "code line", "explanation": "what it does"}}
+    ],
+    "key_concepts": ["concept1", "concept2"],
+    "potential_issues": ["issue1"],
+    "usage_example": "example code if applicable",
+    "complexity": "simple/moderate/complex"
+}}
+
+Style: {audience_style.get(request.audience, audience_style['intermediate'])}
+Detail: {detail_instructions.get(request.detail_level, detail_instructions['medium'])}"""
+
+    user_prompt = f"""Explain this {request.language} code:
+
+```
+{request.code[:4000]}
+```
+
+{'Include a usage example.' if request.include_examples else 'Skip usage examples.'}"""
+
+    try:
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=request_id,
+            system_message=system_prompt
+        ).with_model("openai", "gpt-5.2")
+        
+        response = await chat.send_message(UserMessage(text=user_prompt))
+        response_text = response if isinstance(response, str) else str(response)
+        
+        # Parse JSON
+        try:
+            json_match = re.search(r'\{[\s\S]*\}', response_text)
+            if json_match:
+                data = json.loads(json_match.group())
+            else:
+                data = {"summary": response_text}
+        except:
+            data = {"summary": response_text}
+        
+        return CodeExplainResponse(
+            request_id=request_id,
+            language_detected=data.get("language", request.language),
+            summary=data.get("summary", "Code explanation generated"),
+            line_by_line=data.get("line_by_line", [])[:20],
+            key_concepts=data.get("key_concepts", [])[:10],
+            potential_issues=data.get("potential_issues", [])[:5],
+            usage_example=data.get("usage_example") if request.include_examples else None,
+            complexity=data.get("complexity", "moderate"),
+            generated_at=datetime.now(timezone.utc).isoformat()
+        )
+        
+    except Exception as e:
+        logger.error(f"Code explain error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# ============== 15. Quick Translator ==============
+
+class QuickTranslateRequest(BaseModel):
+    text: str = Field(..., description="Text to translate")
+    target_language: str = Field(..., description="Target language (e.g., 'Spanish', 'French', 'Japanese')")
+    source_language: str = Field(default="auto", description="Source language (auto-detect if not specified)")
+    preserve_formatting: bool = Field(default=True, description="Preserve line breaks and formatting")
+    include_pronunciation: bool = Field(default=False, description="Include pronunciation guide for non-Latin scripts")
+
+
+class QuickTranslateResponse(BaseModel):
+    request_id: str
+    original_text: str
+    translated_text: str
+    source_language: str
+    target_language: str
+    pronunciation: Optional[str]
+    word_count: int
+    confidence: float
+    alternative_translations: List[str]
+    generated_at: str
+
+
+@router.post("/quick-translate", response_model=QuickTranslateResponse)
+async def quick_translate_service(
+    request: QuickTranslateRequest,
+    x_payment_proof: Optional[str] = Header(None, alias="X-Payment-Proof")
+):
+    """
+    Quick Translator - Fast, accurate translation for short text.
+    
+    High-volume service for international teams and multilingual content.
+    Pricing: $0.03 per request
+    """
+    request_id = f"translate_{uuid.uuid4().hex[:12]}"
+    
+    if not await verify_x402_payment(x_payment_proof, "quick_translate"):
+        raise HTTPException(
+            status_code=402,
+            detail={
+                "error": "Payment Required",
+                "service": "Quick Translator",
+                "price": "0.03 USDC",
+                "sandbox": "X-Payment-Proof: sandbox_test"
+            }
+        )
+    
+    system_prompt = f"""You are an expert translator. Translate text accurately while preserving meaning and tone.
+
+Output as JSON:
+{{
+    "translated_text": "the translation",
+    "source_language": "detected source language",
+    "pronunciation": "romanization for non-Latin scripts (if requested)",
+    "confidence": 0.95,
+    "alternatives": ["alternative translation 1", "alternative translation 2"]
+}}
+
+Rules:
+- Translate to {request.target_language}
+- {'Preserve line breaks and formatting' if request.preserve_formatting else 'Can reformat for clarity'}
+- {'Include pronunciation/romanization' if request.include_pronunciation else 'Skip pronunciation'}
+- Provide 2-3 alternative translations for key phrases if applicable
+- Be culturally appropriate"""
+
+    user_prompt = f"""Translate this text to {request.target_language}:
+
+"{request.text}"
+
+Source language: {request.source_language}"""
+
+    try:
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=request_id,
+            system_message=system_prompt
+        ).with_model("openai", "gpt-5.2")
+        
+        response = await chat.send_message(UserMessage(text=user_prompt))
+        response_text = response if isinstance(response, str) else str(response)
+        
+        # Parse JSON
+        try:
+            json_match = re.search(r'\{[\s\S]*\}', response_text)
+            if json_match:
+                data = json.loads(json_match.group())
+            else:
+                data = {"translated_text": response_text}
+        except:
+            data = {"translated_text": response_text}
+        
+        return QuickTranslateResponse(
+            request_id=request_id,
+            original_text=request.text[:500],
+            translated_text=data.get("translated_text", "Translation failed"),
+            source_language=data.get("source_language", request.source_language),
+            target_language=request.target_language,
+            pronunciation=data.get("pronunciation") if request.include_pronunciation else None,
+            word_count=len(request.text.split()),
+            confidence=data.get("confidence", 0.9),
+            alternative_translations=data.get("alternatives", [])[:3],
+            generated_at=datetime.now(timezone.utc).isoformat()
+        )
+        
+    except Exception as e:
+        logger.error(f"Quick translate error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))

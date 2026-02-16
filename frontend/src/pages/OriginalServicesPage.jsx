@@ -206,18 +206,151 @@ const SERVICES = [
     category: "agent",
     isAgent: true,
     testInput: { mcp_server: "ipfs", operation: "upload", parameters: { file: "test.txt", pin: true } }
+  },
+  // === NEW DEVELOPER TOOLS (12 services) ===
+  {
+    id: "email_compose",
+    name: "Email/Message Composer",
+    description: "Draft professional emails, Slack messages, and LinkedIn outreach",
+    icon: Mail,
+    color: "from-rose-500 to-pink-500",
+    price: "0.10",
+    endpoint: "/email-compose",
+    category: "content",
+    testInput: { purpose: "follow up on job interview", tone: "professional", recipient_context: "hiring manager" }
+  },
+  {
+    id: "sql_builder",
+    name: "SQL Query Builder",
+    description: "Convert natural language to optimized SQL queries",
+    icon: DatabaseZap,
+    color: "from-blue-600 to-indigo-600",
+    price: "0.15",
+    endpoint: "/sql-builder",
+    category: "development",
+    testInput: { natural_language: "get all users who signed up last month", database_type: "postgresql" }
+  },
+  {
+    id: "regex_generator",
+    name: "Regex Generator",
+    description: "Natural language to regex patterns with testing",
+    icon: Regex,
+    color: "from-amber-500 to-orange-500",
+    price: "0.10",
+    endpoint: "/regex-generator",
+    category: "development",
+    testInput: { description: "match email addresses", test_strings: ["test@example.com", "invalid"], flavor: "python" }
+  },
+  {
+    id: "log_analyzer",
+    name: "Log Analyzer",
+    description: "Parse logs, identify errors, patterns, and suggest fixes",
+    icon: ScrollText,
+    color: "from-red-500 to-rose-500",
+    price: "0.25",
+    endpoint: "/log-analyzer",
+    category: "analysis",
+    testInput: { logs: "ERROR 2024-01-15 Connection timeout\nWARN 2024-01-15 Retry attempt 1", focus: "errors" }
+  },
+  {
+    id: "data_transform",
+    name: "CSV/JSON Transformer",
+    description: "Convert and reshape data between formats",
+    icon: FileJson,
+    color: "from-emerald-500 to-green-500",
+    price: "0.10",
+    endpoint: "/data-transform",
+    category: "data",
+    testInput: { data: "name,age\\nAlice,30\\nBob,25", input_format: "csv", output_format: "json" }
+  },
+  {
+    id: "data_profile",
+    name: "Data Profiler",
+    description: "Analyze dataset structure, types, and quality",
+    icon: BarChart3,
+    color: "from-violet-500 to-purple-500",
+    price: "0.20",
+    endpoint: "/data-profile",
+    category: "analysis",
+    testInput: { data: "[{\"name\":\"Alice\",\"age\":30},{\"name\":\"Bob\",\"age\":null}]", detect_anomalies: true }
+  },
+  {
+    id: "meeting_notes",
+    name: "Meeting Notes Summarizer",
+    description: "Transcript to action items, decisions, and structured notes",
+    icon: ClipboardList,
+    color: "from-sky-500 to-cyan-500",
+    price: "0.20",
+    endpoint: "/meeting-notes",
+    category: "content",
+    testInput: { transcript: "John: We need to ship by Friday. Sarah: I'll handle the frontend. Action: Sarah to complete UI by Thursday.", meeting_type: "standup" }
+  },
+  {
+    id: "doc_writer",
+    name: "Documentation Writer",
+    description: "Generate API docs, README, docstrings from code",
+    icon: BookOpen,
+    color: "from-teal-500 to-cyan-500",
+    price: "0.25",
+    endpoint: "/doc-writer",
+    category: "development",
+    testInput: { code: "def calculate_tax(amount, rate=0.1):\\n    return amount * rate", doc_type: "docstring", language: "python" }
+  },
+  {
+    id: "changelog",
+    name: "Changelog Generator",
+    description: "Git commits to readable, categorized changelog",
+    icon: GitCommit,
+    color: "from-gray-500 to-slate-500",
+    price: "0.15",
+    endpoint: "/changelog",
+    category: "development",
+    testInput: { commits: "feat: add user auth\\nfix: resolve login bug\\nchore: update deps", version: "1.2.0" }
+  },
+  {
+    id: "error_explain",
+    name: "Error Explainer",
+    description: "Stack trace to human explanation with fix suggestions",
+    icon: AlertTriangle,
+    color: "from-red-600 to-orange-600",
+    price: "0.15",
+    endpoint: "/error-explain",
+    category: "development",
+    testInput: { error: "TypeError: Cannot read property 'map' of undefined\\n    at Array.map (<anonymous>)", language: "javascript" }
+  },
+  {
+    id: "commit_message",
+    name: "Git Commit Message Writer",
+    description: "Generate conventional commit messages from diffs",
+    icon: GitCommit,
+    color: "from-orange-500 to-amber-500",
+    price: "0.05",
+    endpoint: "/commit-message",
+    category: "development",
+    testInput: { diff: "Added new login component with email validation", style: "conventional" }
+  },
+  {
+    id: "cron_builder",
+    name: "Cron Expression Builder",
+    description: "Natural language to cron syntax with explanations",
+    icon: Clock,
+    color: "from-indigo-500 to-violet-500",
+    price: "0.05",
+    endpoint: "/cron-builder",
+    category: "development",
+    testInput: { description: "every weekday at 9:30 AM", format: "standard" }
   }
 ];
 
 const CATEGORIES = [
-  { id: "all", name: "All Services", count: 14 },
+  { id: "all", name: "All Services", count: 26 },
   { id: "storage", name: "Storage", count: 1 },
   { id: "agent", name: "AI Agents", count: 2 },
   { id: "ai", name: "AI/ML", count: 1 },
-  { id: "content", name: "Content", count: 3 },
-  { id: "development", name: "Development", count: 2 },
-  { id: "analysis", name: "Analysis", count: 2 },
-  { id: "data", name: "Data", count: 2 },
+  { id: "content", name: "Content", count: 5 },
+  { id: "development", name: "Development", count: 9 },
+  { id: "analysis", name: "Analysis", count: 4 },
+  { id: "data", name: "Data", count: 3 },
   { id: "research", name: "Research", count: 1 }
 ];
 

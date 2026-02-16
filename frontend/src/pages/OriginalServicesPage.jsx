@@ -387,8 +387,8 @@ const CATEGORIES = [
   { id: "storage", name: "Storage", count: 1 },
   { id: "agent", name: "AI Agents", count: 2 },
   { id: "ai", name: "AI/ML", count: 1 },
-  { id: "content", name: "Content", count: 5 },
-  { id: "development", name: "Development", count: 9 },
+  { id: "content", name: "Content", count: 7 },
+  { id: "development", name: "Development", count: 10 },
   { id: "analysis", name: "Analysis", count: 4 },
   { id: "data", name: "Data", count: 3 },
   { id: "research", name: "Research", count: 1 }

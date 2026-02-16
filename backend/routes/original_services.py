@@ -2169,7 +2169,8 @@ async def list_original_services():
                 "supported_servers": ["ipfs", "github", "filesystem", "custom"]
             }
         ],
-        "total_services": 13,
+        "total_services": 26,
+        "note": "13 core services + 12 developer tools + 1 IPFS storage",
         "payment_info": {
             "protocol": "x402",
             "token": "USDC",
@@ -2177,9 +2178,9 @@ async def list_original_services():
             "sandbox_mode": "Use header 'X-Payment-Proof: sandbox_test' for free testing"
         },
         "pricing_summary": {
-            "lowest": "$0.10 (Sentiment Analysis)",
+            "lowest": "$0.05 (Cron Builder, Commit Message, IPFS)",
             "highest": "$0.60 (AI Teammate)",
-            "average": "$0.27"
+            "average": "$0.17"
         },
         "agent_services": {
             "ai_teammate": "Context-aware multi-task agent with session memory",
@@ -2193,7 +2194,7 @@ async def original_services_health():
     """Health check for original services."""
     return {
         "status": "healthy",
-        "services_available": 13,
+        "services_available": 26,
         "llm_configured": bool(EMERGENT_LLM_KEY),
         "agent_services": ["ai_teammate", "mcp_bridge"],
         "timestamp": datetime.now(timezone.utc).isoformat()

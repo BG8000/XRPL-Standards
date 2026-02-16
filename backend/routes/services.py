@@ -184,6 +184,14 @@ async def list_services(request: Request, category: Optional[str] = None, search
         ]
     
     services = await db.services.find(query, {"_id": 0}).to_list(1000)
+    
+    # Convert datetime objects to ISO strings for JSON serialization
+    for service in services:
+        if "created_at" in service and hasattr(service["created_at"], "isoformat"):
+            service["created_at"] = service["created_at"].isoformat()
+        if "updated_at" in service and hasattr(service["updated_at"], "isoformat"):
+            service["updated_at"] = service["updated_at"].isoformat()
+    
     return services
 
 

@@ -42,7 +42,10 @@ import {
   BookOpen,
   GitCommit,
   AlertTriangle,
-  Clock
+  Clock,
+  Wand2,
+  MessageSquareText,
+  Globe2
 } from "lucide-react";
 import { toast } from "sonner";
 

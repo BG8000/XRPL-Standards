@@ -440,14 +440,14 @@ export default function OriginalServicesPage() {
               </span>
             </h1>
             <p className="mt-4 text-lg sm:text-xl text-muted-foreground max-w-3xl mx-auto">
-              14 production-ready AI services that deliver real value. 
+              26 production-ready AI services that deliver real value. 
               Pay with USDC, receive instant AI-powered results.
             </p>
             
             {/* Stats */}
             <div className="mt-8 flex flex-wrap justify-center gap-8">
               <div className="text-center">
-                <div className="text-3xl font-bold text-purple-400">14</div>
+                <div className="text-3xl font-bold text-purple-400">26</div>
                 <div className="text-sm text-muted-foreground">Services</div>
               </div>
               <div className="text-center">

@@ -1751,3 +1751,12 @@ Total services now: **26** (was 14)
 - Lowest: $0.05 (Cron Builder, Commit Message)
 - Highest: $0.60 (AI Teammate Agent)
 - Average: ~$0.19
+
+## Backlog Addition (Feb 15, 2026)
+
+### AG-UI (Agent-User Interaction Protocol) - BACKLOG
+- **What**: Real-time streaming protocol for agent ↔ user communication
+- **Value**: Live progress indicators, human-in-the-loop interrupts, incremental state sync
+- **Target Services**: AI Teammate, Research Assistant, Log Analyzer (longer-running services)
+- **Priority**: P2 - UX enhancement, not critical for MVP
+- **Reference**: https://docs.ag-ui.com

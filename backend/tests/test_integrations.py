@@ -7,7 +7,7 @@ import requests
 import os
 import json
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://noncustodial-api.preview.emergentagent.com').rstrip('/')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://agent-marketplace-26.preview.emergentagent.com').rstrip('/')
 SESSION_TOKEN = "integrations_test"
 
 @pytest.fixture

@@ -22,7 +22,7 @@ from nexus_sdk import NexusClient, NexusError
 
 # Configuration
 AGENT_ID = "demo-agent-001"
-BASE_URL = os.environ.get("NEXUS_API_URL", "https://noncustodial-api.preview.emergentagent.com")
+BASE_URL = os.environ.get("NEXUS_API_URL", "https://agent-marketplace-26.preview.emergentagent.com")
 
 
 def print_header(text: str):

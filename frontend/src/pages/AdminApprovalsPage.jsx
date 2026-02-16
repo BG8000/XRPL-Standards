@@ -183,7 +183,6 @@ export default function AdminApprovalsPage() {
     { icon: Webhook, label: t("nav.webhooks"), path: "/webhooks" },
     { icon: Key, label: t("nav.apiKeys"), path: "/api-keys" },
     { icon: Globe, label: t("nav.x402Ecosystem"), path: "/x402" },
-    { icon: Database, label: t("nav.mcpRegistry"), path: "/mcp-registry" },
     { icon: Bell, label: t("nav.alertSettings"), path: "/alerts" },
     { icon: Network, label: t("anpReadiness.title"), path: "/anp-readiness" },
     { icon: Settings, label: t("nav.admin"), path: "/admin" },

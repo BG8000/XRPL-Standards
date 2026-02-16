@@ -342,11 +342,48 @@ const SERVICES = [
     endpoint: "/cron-builder",
     category: "development",
     testInput: { description: "every weekday at 9:30 AM", format: "standard" }
+  },
+  // === HIGH-VOLUME AGENTS (3 services) ===
+  {
+    id: "grammar_fix",
+    name: "Grammar/Tone Fixer",
+    description: "Fix grammar, spelling, punctuation and adjust tone instantly",
+    icon: Wand2,
+    color: "from-pink-500 to-rose-500",
+    price: "0.02",
+    endpoint: "/grammar-fix",
+    category: "content",
+    isHighVolume: true,
+    testInput: { text: "i cant beleive how good this is working, its amazing!", tone: "professional", fix_grammar: true }
+  },
+  {
+    id: "code_explain",
+    name: "Code Snippet Explainer",
+    description: "Explain any code in plain English - perfect for learning",
+    icon: MessageSquareText,
+    color: "from-cyan-500 to-blue-500",
+    price: "0.05",
+    endpoint: "/code-explain",
+    category: "development",
+    isHighVolume: true,
+    testInput: { code: "const debounce = (fn, ms) => { let t; return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); }; };", language: "javascript", detail_level: "medium" }
+  },
+  {
+    id: "quick_translate",
+    name: "Quick Translator",
+    description: "Fast, accurate translation for short text snippets",
+    icon: Globe2,
+    color: "from-green-500 to-emerald-500",
+    price: "0.03",
+    endpoint: "/quick-translate",
+    category: "content",
+    isHighVolume: true,
+    testInput: { text: "Hello, how are you today?", target_language: "Spanish", source_language: "auto" }
   }
 ];
 
 const CATEGORIES = [
-  { id: "all", name: "All Services", count: 26 },
+  { id: "all", name: "All Services", count: 29 },
   { id: "storage", name: "Storage", count: 1 },
   { id: "agent", name: "AI Agents", count: 2 },
   { id: "ai", name: "AI/ML", count: 1 },

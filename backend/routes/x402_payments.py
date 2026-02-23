@@ -5,10 +5,11 @@ These endpoints support the x402 payment protocol where:
 - Agents pay directly on-chain (non-custodial)
 - Marketplace verifies payment proofs
 - Marketplace NEVER holds or moves funds
+- OFAC sanctions screening is performed on all addresses
 
 Endpoints:
 - GET /x402/config - Get payment configuration for a service
-- POST /x402/verify - Verify a payment proof
+- POST /x402/verify - Verify a payment proof (with OFAC screening)
 - GET /x402/chains - List supported chains
 - GET /x402/requirements - Get payment requirements for service access
 """
@@ -28,6 +29,7 @@ from services.x402_payment_verifier import (
     PLATFORM_FEE_PERCENT,
     SUPPORTED_CHAINS
 )
+from services.ofac_screening import ofac_service, screen_payment
 
 logger = logging.getLogger(__name__)
 

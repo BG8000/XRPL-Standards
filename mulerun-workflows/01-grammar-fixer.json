@@ -1,0 +1,82 @@
+{
+  "name": "Pro Grammar & Tone Fixer",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://agent-marketplace-26.preview.emergentagent.com/api/mulerun/grammar-fix",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-API-Key",
+              "value": "mck-a7dcfa2cf5258b3dc79ee3699cd90c42"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "text",
+              "value": "={{ $json.text }}"
+            },
+            {
+              "name": "tone",
+              "value": "={{ $json.tone || 'professional' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "http-request-1",
+      "name": "Call Grammar Fixer API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [400, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "markdown_content",
+              "value": "={{ $json.markdown_content }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "output-1",
+      "name": "Format Output",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.2,
+      "position": [600, 300]
+    }
+  ],
+  "connections": {
+    "Call Grammar Fixer API": {
+      "main": [
+        [
+          {
+            "node": "Format Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 0,
+  "updatedAt": "2025-02-23T00:00:00.000Z",
+  "versionId": "1"
+}

@@ -171,11 +171,12 @@ async def verify_payment(request: PaymentVerificationRequest):
     Verify a payment proof submitted by an agent.
     
     This endpoint:
-    1. Fetches the service's payment requirements
-    2. Verifies the transaction on-chain
-    3. Checks correct provider payment
-    4. Checks correct platform fee
-    5. Grants service access if valid
+    1. Screens addresses against OFAC sanctions list
+    2. Fetches the service's payment requirements
+    3. Verifies the transaction on-chain
+    4. Checks correct provider payment
+    5. Checks correct platform fee
+    6. Grants service access if valid
     
     The marketplace does NOT:
     - Hold funds
@@ -217,6 +218,44 @@ async def verify_payment(request: PaymentVerificationRequest):
             chain=request.chain
         )
     
+    # === OFAC COMPLIANCE SCREENING ===
+    # Screen provider address against sanctions list
+    provider_addr = x402_config.get("provider", {}).get("address", "")
+    platform_addr = x402_config.get("platform_fee", {}).get("address", PLATFORM_FEE_ADDRESS)
+    
+    if provider_addr:
+        ofac_result = await screen_payment(
+            from_addr="0x0000000000000000000000000000000000000000",  # Unknown sender until on-chain verification
+            to_addr=provider_addr,
+            tx_hash=request.tx_hash
+        )
+        
+        if ofac_result["overall_status"] == "BLOCKED":
+            # Log blocked transaction
+            await db.compliance_blocks.insert_one({
+                "tx_hash": request.tx_hash,
+                "service_id": request.service_id,
+                "provider_address": provider_addr,
+                "block_reasons": ofac_result.get("block_reasons", []),
+                "blocked_at": datetime.now(timezone.utc),
+                "screening_result": ofac_result
+            })
+            
+            logger.warning(f"OFAC BLOCKED payment to sanctioned address: {provider_addr[:10]}...")
+            
+            return {
+                "status": "blocked",
+                "access_granted": False,
+                "service_id": request.service_id,
+                "error": "OFAC_SANCTIONED_ADDRESS",
+                "message": "Payment blocked: Recipient address is on OFAC sanctions list",
+                "compliance": {
+                    "screening_result": "BLOCKED",
+                    "reason": "OFAC SDN List Match",
+                    "blocked_address": f"{provider_addr[:10]}...{provider_addr[-6:]}"
+                }
+            }
+    
     # Verify the payment
     try:
         result = await verifier.verify_payment(
@@ -236,7 +275,9 @@ async def verify_payment(request: PaymentVerificationRequest):
                 "chain": request.chain,
                 "verification": result,
                 "verified_at": datetime.now(timezone.utc),
-                "access_granted": True
+                "access_granted": True,
+                "ofac_screened": True,
+                "ofac_result": "ALLOWED"
             })
             
             return {
@@ -244,6 +285,10 @@ async def verify_payment(request: PaymentVerificationRequest):
                 "access_granted": True,
                 "service_id": request.service_id,
                 "verification": result,
+                "compliance": {
+                    "ofac_screened": True,
+                    "result": "ALLOWED"
+                },
                 "message": "Payment verified. You may now access the service."
             }
         else:

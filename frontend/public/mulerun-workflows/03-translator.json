@@ -3,6 +3,41 @@
   "nodes": [
     {
       "parameters": {
+        "formTitle": "Instant Translator",
+        "formDescription": "Fast, accurate translation for any text",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "text",
+              "fieldType": "textarea",
+              "requiredField": true,
+              "placeholder": "Enter text to translate..."
+            },
+            {
+              "fieldLabel": "target_language",
+              "fieldType": "text",
+              "requiredField": true,
+              "placeholder": "e.g., Spanish, French, Japanese, German"
+            },
+            {
+              "fieldLabel": "source_language",
+              "fieldType": "text",
+              "requiredField": false,
+              "placeholder": "Leave blank for auto-detect"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "form-trigger",
+      "name": "Form Input",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.1,
+      "position": [200, 300],
+      "webhookId": "translate-form"
+    },
+    {
+      "parameters": {
         "method": "POST",
         "url": "https://agent-marketplace-26.preview.emergentagent.com/api/mulerun/quick-translate",
         "sendHeaders": true,
@@ -19,55 +54,54 @@
           ]
         },
         "sendBody": true,
-        "bodyParameters": {
-          "parameters": [
-            {
-              "name": "text",
-              "value": "={{ $json.text }}"
-            },
-            {
-              "name": "target_language",
-              "value": "={{ $json.target_language }}"
-            },
-            {
-              "name": "source_language",
-              "value": "={{ $json.source_language || 'auto' }}"
-            }
-          ]
-        },
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.text, target_language: $json.target_language, source_language: $json.source_language || 'auto' }) }}",
         "options": {}
       },
       "id": "http-request-1",
-      "name": "Call Translator API",
+      "name": "Call Translate API",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
       "position": [400, 300]
     },
     {
       "parameters": {
-        "values": {
-          "string": [
+        "assignments": {
+          "assignments": [
             {
+              "id": "output-md",
               "name": "markdown_content",
-              "value": "={{ $json.markdown_content }}"
+              "value": "={{ $json.markdown_content }}",
+              "type": "string"
             }
           ]
         },
         "options": {}
       },
       "id": "output-1",
-      "name": "Format Output",
+      "name": "Output",
       "type": "n8n-nodes-base.set",
-      "typeVersion": 3.2,
+      "typeVersion": 3.4,
       "position": [600, 300]
     }
   ],
   "connections": {
-    "Call Translator API": {
+    "Form Input": {
       "main": [
         [
           {
-            "node": "Format Output",
+            "node": "Call Translate API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Translate API": {
+      "main": [
+        [
+          {
+            "node": "Output",
             "type": "main",
             "index": 0
           }
@@ -78,9 +112,6 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "staticData": null,
-  "tags": [],
-  "triggerCount": 0,
-  "updatedAt": "2025-02-23T00:00:00.000Z",
+  "pinData": {},
   "versionId": "1"
 }

@@ -3,6 +3,47 @@
   "nodes": [
     {
       "parameters": {
+        "formTitle": "Code Tutor AI",
+        "formDescription": "Explain any code snippet in plain English",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "code",
+              "fieldType": "textarea",
+              "requiredField": true,
+              "placeholder": "Paste your code here..."
+            },
+            {
+              "fieldLabel": "language",
+              "fieldType": "text",
+              "requiredField": false,
+              "placeholder": "e.g., javascript, python (or leave blank for auto-detect)"
+            },
+            {
+              "fieldLabel": "detail_level",
+              "fieldType": "dropdown",
+              "requiredField": false,
+              "fieldOptions": {
+                "values": [
+                  {"option": "brief"},
+                  {"option": "medium"},
+                  {"option": "detailed"}
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "form-trigger",
+      "name": "Form Input",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.1,
+      "position": [200, 300],
+      "webhookId": "code-form"
+    },
+    {
+      "parameters": {
         "method": "POST",
         "url": "https://agent-marketplace-26.preview.emergentagent.com/api/mulerun/code-explain",
         "sendHeaders": true,
@@ -19,55 +60,54 @@
           ]
         },
         "sendBody": true,
-        "bodyParameters": {
-          "parameters": [
-            {
-              "name": "code",
-              "value": "={{ $json.code }}"
-            },
-            {
-              "name": "language",
-              "value": "={{ $json.language || 'auto' }}"
-            },
-            {
-              "name": "detail_level",
-              "value": "={{ $json.detail_level || 'medium' }}"
-            }
-          ]
-        },
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ code: $json.code, language: $json.language || 'auto', detail_level: $json.detail_level || 'medium' }) }}",
         "options": {}
       },
       "id": "http-request-1",
-      "name": "Call Code Explainer API",
+      "name": "Call Code API",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
       "position": [400, 300]
     },
     {
       "parameters": {
-        "values": {
-          "string": [
+        "assignments": {
+          "assignments": [
             {
+              "id": "output-md",
               "name": "markdown_content",
-              "value": "={{ $json.markdown_content }}"
+              "value": "={{ $json.markdown_content }}",
+              "type": "string"
             }
           ]
         },
         "options": {}
       },
       "id": "output-1",
-      "name": "Format Output",
+      "name": "Output",
       "type": "n8n-nodes-base.set",
-      "typeVersion": 3.2,
+      "typeVersion": 3.4,
       "position": [600, 300]
     }
   ],
   "connections": {
-    "Call Code Explainer API": {
+    "Form Input": {
       "main": [
         [
           {
-            "node": "Format Output",
+            "node": "Call Code API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Code API": {
+      "main": [
+        [
+          {
+            "node": "Output",
             "type": "main",
             "index": 0
           }
@@ -78,9 +118,6 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "staticData": null,
-  "tags": [],
-  "triggerCount": 0,
-  "updatedAt": "2025-02-23T00:00:00.000Z",
+  "pinData": {},
   "versionId": "1"
 }

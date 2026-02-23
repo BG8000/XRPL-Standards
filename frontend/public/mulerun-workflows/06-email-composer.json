@@ -3,6 +3,48 @@
   "nodes": [
     {
       "parameters": {
+        "formTitle": "Professional Email Writer",
+        "formDescription": "Draft perfect emails for any situation",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "purpose",
+              "fieldType": "textarea",
+              "requiredField": true,
+              "placeholder": "e.g., Follow up on job interview, request meeting, send proposal"
+            },
+            {
+              "fieldLabel": "tone",
+              "fieldType": "dropdown",
+              "requiredField": false,
+              "fieldOptions": {
+                "values": [
+                  {"option": "professional"},
+                  {"option": "friendly"},
+                  {"option": "formal"},
+                  {"option": "casual"}
+                ]
+              }
+            },
+            {
+              "fieldLabel": "recipient_context",
+              "fieldType": "text",
+              "requiredField": false,
+              "placeholder": "e.g., HR Manager, Client, Colleague"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "form-trigger",
+      "name": "Form Input",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.1,
+      "position": [200, 300],
+      "webhookId": "email-form"
+    },
+    {
+      "parameters": {
         "method": "POST",
         "url": "https://agent-marketplace-26.preview.emergentagent.com/api/mulerun/email-compose",
         "sendHeaders": true,
@@ -19,55 +61,54 @@
           ]
         },
         "sendBody": true,
-        "bodyParameters": {
-          "parameters": [
-            {
-              "name": "purpose",
-              "value": "={{ $json.purpose }}"
-            },
-            {
-              "name": "tone",
-              "value": "={{ $json.tone || 'professional' }}"
-            },
-            {
-              "name": "recipient_context",
-              "value": "={{ $json.recipient_context || '' }}"
-            }
-          ]
-        },
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ purpose: $json.purpose, tone: $json.tone || 'professional', recipient_context: $json.recipient_context || '' }) }}",
         "options": {}
       },
       "id": "http-request-1",
-      "name": "Call Email Composer API",
+      "name": "Call Email API",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
       "position": [400, 300]
     },
     {
       "parameters": {
-        "values": {
-          "string": [
+        "assignments": {
+          "assignments": [
             {
+              "id": "output-md",
               "name": "markdown_content",
-              "value": "={{ $json.markdown_content }}"
+              "value": "={{ $json.markdown_content }}",
+              "type": "string"
             }
           ]
         },
         "options": {}
       },
       "id": "output-1",
-      "name": "Format Output",
+      "name": "Output",
       "type": "n8n-nodes-base.set",
-      "typeVersion": 3.2,
+      "typeVersion": 3.4,
       "position": [600, 300]
     }
   ],
   "connections": {
-    "Call Email Composer API": {
+    "Form Input": {
       "main": [
         [
           {
-            "node": "Format Output",
+            "node": "Call Email API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Email API": {
+      "main": [
+        [
+          {
+            "node": "Output",
             "type": "main",
             "index": 0
           }
@@ -78,9 +119,6 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "staticData": null,
-  "tags": [],
-  "triggerCount": 0,
-  "updatedAt": "2025-02-23T00:00:00.000Z",
+  "pinData": {},
   "versionId": "1"
 }

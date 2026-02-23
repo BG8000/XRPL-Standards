@@ -3,6 +3,43 @@
   "nodes": [
     {
       "parameters": {
+        "formTitle": "Natural Language to SQL",
+        "formDescription": "Convert plain English questions to SQL queries",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "natural_language",
+              "fieldType": "textarea",
+              "requiredField": true,
+              "placeholder": "e.g., Find all users who signed up last month"
+            },
+            {
+              "fieldLabel": "database_type",
+              "fieldType": "dropdown",
+              "requiredField": false,
+              "fieldOptions": {
+                "values": [
+                  {"option": "postgresql"},
+                  {"option": "mysql"},
+                  {"option": "sqlite"},
+                  {"option": "sqlserver"},
+                  {"option": "oracle"}
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "form-trigger",
+      "name": "Form Input",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.1,
+      "position": [200, 300],
+      "webhookId": "sql-form"
+    },
+    {
+      "parameters": {
         "method": "POST",
         "url": "https://agent-marketplace-26.preview.emergentagent.com/api/mulerun/sql-builder",
         "sendHeaders": true,
@@ -19,51 +56,54 @@
           ]
         },
         "sendBody": true,
-        "bodyParameters": {
-          "parameters": [
-            {
-              "name": "natural_language",
-              "value": "={{ $json.natural_language }}"
-            },
-            {
-              "name": "database_type",
-              "value": "={{ $json.database_type || 'postgresql' }}"
-            }
-          ]
-        },
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ natural_language: $json.natural_language, database_type: $json.database_type || 'postgresql' }) }}",
         "options": {}
       },
       "id": "http-request-1",
-      "name": "Call SQL Builder API",
+      "name": "Call SQL API",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
       "position": [400, 300]
     },
     {
       "parameters": {
-        "values": {
-          "string": [
+        "assignments": {
+          "assignments": [
             {
+              "id": "output-md",
               "name": "markdown_content",
-              "value": "={{ $json.markdown_content }}"
+              "value": "={{ $json.markdown_content }}",
+              "type": "string"
             }
           ]
         },
         "options": {}
       },
       "id": "output-1",
-      "name": "Format Output",
+      "name": "Output",
       "type": "n8n-nodes-base.set",
-      "typeVersion": 3.2,
+      "typeVersion": 3.4,
       "position": [600, 300]
     }
   ],
   "connections": {
-    "Call SQL Builder API": {
+    "Form Input": {
       "main": [
         [
           {
-            "node": "Format Output",
+            "node": "Call SQL API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call SQL API": {
+      "main": [
+        [
+          {
+            "node": "Output",
             "type": "main",
             "index": 0
           }
@@ -74,9 +114,6 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "staticData": null,
-  "tags": [],
-  "triggerCount": 0,
-  "updatedAt": "2025-02-23T00:00:00.000Z",
+  "pinData": {},
   "versionId": "1"
 }

@@ -3,6 +3,43 @@
   "nodes": [
     {
       "parameters": {
+        "formTitle": "Meeting Notes Generator",
+        "formDescription": "Transform transcripts into structured notes",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "transcript",
+              "fieldType": "textarea",
+              "requiredField": true,
+              "placeholder": "Paste meeting transcript or notes..."
+            },
+            {
+              "fieldLabel": "meeting_type",
+              "fieldType": "dropdown",
+              "requiredField": false,
+              "fieldOptions": {
+                "values": [
+                  {"option": "general"},
+                  {"option": "standup"},
+                  {"option": "planning"},
+                  {"option": "review"},
+                  {"option": "brainstorm"}
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "form-trigger",
+      "name": "Form Input",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.1,
+      "position": [200, 300],
+      "webhookId": "meeting-form"
+    },
+    {
+      "parameters": {
         "method": "POST",
         "url": "https://agent-marketplace-26.preview.emergentagent.com/api/mulerun/meeting-notes",
         "sendHeaders": true,
@@ -19,51 +56,54 @@
           ]
         },
         "sendBody": true,
-        "bodyParameters": {
-          "parameters": [
-            {
-              "name": "transcript",
-              "value": "={{ $json.transcript }}"
-            },
-            {
-              "name": "meeting_type",
-              "value": "={{ $json.meeting_type || 'general' }}"
-            }
-          ]
-        },
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ transcript: $json.transcript, meeting_type: $json.meeting_type || 'general' }) }}",
         "options": {}
       },
       "id": "http-request-1",
-      "name": "Call Meeting Notes API",
+      "name": "Call Meeting API",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
       "position": [400, 300]
     },
     {
       "parameters": {
-        "values": {
-          "string": [
+        "assignments": {
+          "assignments": [
             {
+              "id": "output-md",
               "name": "markdown_content",
-              "value": "={{ $json.markdown_content }}"
+              "value": "={{ $json.markdown_content }}",
+              "type": "string"
             }
           ]
         },
         "options": {}
       },
       "id": "output-1",
-      "name": "Format Output",
+      "name": "Output",
       "type": "n8n-nodes-base.set",
-      "typeVersion": 3.2,
+      "typeVersion": 3.4,
       "position": [600, 300]
     }
   ],
   "connections": {
-    "Call Meeting Notes API": {
+    "Form Input": {
       "main": [
         [
           {
-            "node": "Format Output",
+            "node": "Call Meeting API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Meeting API": {
+      "main": [
+        [
+          {
+            "node": "Output",
             "type": "main",
             "index": 0
           }
@@ -74,9 +114,6 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "staticData": null,
-  "tags": [],
-  "triggerCount": 0,
-  "updatedAt": "2025-02-23T00:00:00.000Z",
+  "pinData": {},
   "versionId": "1"
 }

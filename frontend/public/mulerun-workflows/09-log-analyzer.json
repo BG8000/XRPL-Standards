@@ -3,6 +3,42 @@
   "nodes": [
     {
       "parameters": {
+        "formTitle": "Log Analysis Assistant",
+        "formDescription": "Parse logs, identify errors, and get fixes",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "logs",
+              "fieldType": "textarea",
+              "requiredField": true,
+              "placeholder": "Paste your log content here..."
+            },
+            {
+              "fieldLabel": "focus",
+              "fieldType": "dropdown",
+              "requiredField": false,
+              "fieldOptions": {
+                "values": [
+                  {"option": "errors"},
+                  {"option": "performance"},
+                  {"option": "security"},
+                  {"option": "all"}
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "form-trigger",
+      "name": "Form Input",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.1,
+      "position": [200, 300],
+      "webhookId": "log-form"
+    },
+    {
+      "parameters": {
         "method": "POST",
         "url": "https://agent-marketplace-26.preview.emergentagent.com/api/mulerun/log-analyzer",
         "sendHeaders": true,
@@ -19,51 +55,54 @@
           ]
         },
         "sendBody": true,
-        "bodyParameters": {
-          "parameters": [
-            {
-              "name": "logs",
-              "value": "={{ $json.logs }}"
-            },
-            {
-              "name": "focus",
-              "value": "={{ $json.focus || 'errors' }}"
-            }
-          ]
-        },
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ logs: $json.logs, focus: $json.focus || 'errors' }) }}",
         "options": {}
       },
       "id": "http-request-1",
-      "name": "Call Log Analyzer API",
+      "name": "Call Log API",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
       "position": [400, 300]
     },
     {
       "parameters": {
-        "values": {
-          "string": [
+        "assignments": {
+          "assignments": [
             {
+              "id": "output-md",
               "name": "markdown_content",
-              "value": "={{ $json.markdown_content }}"
+              "value": "={{ $json.markdown_content }}",
+              "type": "string"
             }
           ]
         },
         "options": {}
       },
       "id": "output-1",
-      "name": "Format Output",
+      "name": "Output",
       "type": "n8n-nodes-base.set",
-      "typeVersion": 3.2,
+      "typeVersion": 3.4,
       "position": [600, 300]
     }
   ],
   "connections": {
-    "Call Log Analyzer API": {
+    "Form Input": {
       "main": [
         [
           {
-            "node": "Format Output",
+            "node": "Call Log API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Log API": {
+      "main": [
+        [
+          {
+            "node": "Output",
             "type": "main",
             "index": 0
           }
@@ -74,9 +113,6 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "staticData": null,
-  "tags": [],
-  "triggerCount": 0,
-  "updatedAt": "2025-02-23T00:00:00.000Z",
+  "pinData": {},
   "versionId": "1"
 }

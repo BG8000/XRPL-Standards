@@ -3,6 +3,41 @@
   "nodes": [
     {
       "parameters": {
+        "formTitle": "Smart Summarizer",
+        "formDescription": "Summarize long documents instantly",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "content",
+              "fieldType": "textarea",
+              "requiredField": true,
+              "placeholder": "Paste the content you want to summarize..."
+            },
+            {
+              "fieldLabel": "summary_type",
+              "fieldType": "dropdown",
+              "requiredField": false,
+              "fieldOptions": {
+                "values": [
+                  {"option": "concise"},
+                  {"option": "detailed"},
+                  {"option": "bullet"}
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "form-trigger",
+      "name": "Form Input",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.1,
+      "position": [200, 300],
+      "webhookId": "summary-form"
+    },
+    {
+      "parameters": {
         "method": "POST",
         "url": "https://agent-marketplace-26.preview.emergentagent.com/api/mulerun/summarizer",
         "sendHeaders": true,
@@ -19,18 +54,8 @@
           ]
         },
         "sendBody": true,
-        "bodyParameters": {
-          "parameters": [
-            {
-              "name": "content",
-              "value": "={{ $json.content }}"
-            },
-            {
-              "name": "summary_type",
-              "value": "={{ $json.summary_type || 'concise' }}"
-            }
-          ]
-        },
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ content: $json.content, summary_type: $json.summary_type || 'concise' }) }}",
         "options": {}
       },
       "id": "http-request-1",
@@ -41,29 +66,42 @@
     },
     {
       "parameters": {
-        "values": {
-          "string": [
+        "assignments": {
+          "assignments": [
             {
+              "id": "output-md",
               "name": "markdown_content",
-              "value": "={{ $json.markdown_content }}"
+              "value": "={{ $json.markdown_content }}",
+              "type": "string"
             }
           ]
         },
         "options": {}
       },
       "id": "output-1",
-      "name": "Format Output",
+      "name": "Output",
       "type": "n8n-nodes-base.set",
-      "typeVersion": 3.2,
+      "typeVersion": 3.4,
       "position": [600, 300]
     }
   ],
   "connections": {
+    "Form Input": {
+      "main": [
+        [
+          {
+            "node": "Call Summarizer API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Call Summarizer API": {
       "main": [
         [
           {
-            "node": "Format Output",
+            "node": "Output",
             "type": "main",
             "index": 0
           }
@@ -74,9 +112,6 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "staticData": null,
-  "tags": [],
-  "triggerCount": 0,
-  "updatedAt": "2025-02-23T00:00:00.000Z",
+  "pinData": {},
   "versionId": "1"
 }

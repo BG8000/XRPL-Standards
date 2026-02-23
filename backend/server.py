@@ -323,6 +323,9 @@ app.include_router(ipfs_router, prefix="/api")
 # AP2 (Agent Payments Protocol) router
 app.include_router(ap2_router)
 
+# OFAC Compliance Screening router
+app.include_router(compliance_router, prefix="/api")
+
 
 # Health check endpoint
 @app.get("/api/health")

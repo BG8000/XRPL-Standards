@@ -65,6 +65,9 @@ async def get_x402_status():
     
     Returns information about the non-custodial payment model.
     """
+    # Get OFAC screening status
+    ofac_status = ofac_service.get_status() if ofac_service._initialized else {"initialized": False}
+    
     return {
         "protocol": "x402",
         "version": "1.0",
@@ -78,7 +81,15 @@ async def get_x402_status():
             "payment_verification": True,
             "custodial_wallets": False,
             "transaction_signing": False,
-            "fund_holding": False
+            "fund_holding": False,
+            "ofac_screening": True
+        },
+        "compliance": {
+            "ofac_screening_enabled": True,
+            "sanctioned_addresses_count": ofac_status.get("sanctioned_addresses_count", 0),
+            "last_list_update": ofac_status.get("last_update"),
+            "total_checks": ofac_status.get("total_checks", 0),
+            "total_blocked": ofac_status.get("total_blocked", 0)
         }
     }
 

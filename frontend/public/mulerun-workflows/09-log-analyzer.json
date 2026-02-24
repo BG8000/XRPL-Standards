@@ -44,8 +44,19 @@
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"logs\": \"{{ $json.log_content }}\", \"focus\": \"{{ $json.analysis_focus || 'errors' }}\"}",
+        "specifyBody": "keypair",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "logs",
+              "value": "={{ $json.log_content }}"
+            },
+            {
+              "name": "focus",
+              "value": "={{ $json.analysis_focus || 'errors' }}"
+            }
+          ]
+        },
         "options": {}
       },
       "id": "2",

@@ -49,8 +49,23 @@
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"code\": \"{{ $json.code_to_document }}\", \"doc_type\": \"{{ $json.doc_type || 'docstring' }}\", \"language\": \"{{ $json.programming_language || 'python' }}\"}",
+        "specifyBody": "keypair",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "code",
+              "value": "={{ $json.code_to_document }}"
+            },
+            {
+              "name": "doc_type",
+              "value": "={{ $json.doc_type || 'docstring' }}"
+            },
+            {
+              "name": "language",
+              "value": "={{ $json.programming_language || 'python' }}"
+            }
+          ]
+        },
         "options": {}
       },
       "id": "2",

@@ -45,8 +45,19 @@
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"description\": \"{{ $json.pattern_description }}\", \"flavor\": \"{{ $json.regex_flavor || 'python' }}\"}",
+        "specifyBody": "keypair",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "description",
+              "value": "={{ $json.pattern_description }}"
+            },
+            {
+              "name": "flavor",
+              "value": "={{ $json.regex_flavor || 'python' }}"
+            }
+          ]
+        },
         "options": {}
       },
       "id": "2",

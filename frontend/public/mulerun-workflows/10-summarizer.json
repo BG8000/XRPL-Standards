@@ -43,8 +43,19 @@
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"content\": \"{{ $json.content_to_summarize }}\", \"summary_type\": \"{{ $json.summary_style || 'concise' }}\"}",
+        "specifyBody": "keypair",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "content",
+              "value": "={{ $json.content_to_summarize }}"
+            },
+            {
+              "name": "summary_type",
+              "value": "={{ $json.summary_style || 'concise' }}"
+            }
+          ]
+        },
         "options": {}
       },
       "id": "2",

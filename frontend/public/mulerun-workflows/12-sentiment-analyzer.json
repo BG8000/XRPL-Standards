@@ -42,8 +42,19 @@
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"text\": \"{{ $json.text_to_analyze }}\", \"analysis_type\": \"{{ $json.analysis_depth || 'comprehensive' }}\"}",
+        "specifyBody": "keypair",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "text",
+              "value": "={{ $json.text_to_analyze }}"
+            },
+            {
+              "name": "analysis_type",
+              "value": "={{ $json.analysis_depth || 'comprehensive' }}"
+            }
+          ]
+        },
         "options": {}
       },
       "id": "2",

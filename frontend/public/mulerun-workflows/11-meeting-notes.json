@@ -45,8 +45,19 @@
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"transcript\": \"{{ $json.meeting_transcript }}\", \"meeting_type\": \"{{ $json.meeting_type || 'general' }}\"}",
+        "specifyBody": "keypair",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "transcript",
+              "value": "={{ $json.meeting_transcript }}"
+            },
+            {
+              "name": "meeting_type",
+              "value": "={{ $json.meeting_type || 'general' }}"
+            }
+          ]
+        },
         "options": {}
       },
       "id": "2",

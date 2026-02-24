@@ -4,36 +4,27 @@
     {
       "parameters": {
         "formTitle": "Instant Translator",
-        "formDescription": "Fast, accurate translation for any text",
+        "formDescription": "Translate text to 50+ languages instantly",
         "formFields": {
           "values": [
             {
               "fieldLabel": "text",
               "fieldType": "textarea",
-              "requiredField": true,
-              "placeholder": "Enter text to translate..."
+              "requiredField": true
             },
             {
               "fieldLabel": "target_language",
               "fieldType": "text",
-              "requiredField": true,
-              "placeholder": "e.g., Spanish, French, Japanese, German"
-            },
-            {
-              "fieldLabel": "source_language",
-              "fieldType": "text",
-              "requiredField": false,
-              "placeholder": "Leave blank for auto-detect"
+              "requiredField": true
             }
           ]
-        },
-        "options": {}
+        }
       },
-      "id": "form-trigger",
-      "name": "Form Input",
+      "id": "1",
+      "name": "n8n Form Trigger",
       "type": "n8n-nodes-base.formTrigger",
-      "typeVersion": 2.1,
-      "position": [200, 300],
+      "typeVersion": 1,
+      "position": [240, 300],
       "webhookId": "translate-form"
     },
     {
@@ -54,54 +45,67 @@
           ]
         },
         "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ text: $json.text, target_language: $json.target_language, source_language: $json.source_language || 'auto' }) }}",
-        "options": {}
-      },
-      "id": "http-request-1",
-      "name": "Call Translate API",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.1,
-      "position": [400, 300]
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
+        "bodyParameters": {
+          "parameters": [
             {
-              "id": "output-md",
-              "name": "markdown_content",
-              "value": "={{ $json.markdown_content }}",
-              "type": "string"
+              "name": "text",
+              "value": "={{ $json.text }}"
+            },
+            {
+              "name": "target_language",
+              "value": "={{ $json.target_language }}"
+            },
+            {
+              "name": "source_language",
+              "value": "auto"
             }
           ]
         },
         "options": {}
       },
-      "id": "output-1",
-      "name": "Output",
+      "id": "2",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            {
+              "name": "markdown_content",
+              "value": "={{ $json.markdown_content }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3",
+      "name": "Set Output",
       "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [600, 300]
+      "typeVersion": 3.3,
+      "position": [680, 300]
     }
   ],
   "connections": {
-    "Form Input": {
+    "n8n Form Trigger": {
       "main": [
         [
           {
-            "node": "Call Translate API",
+            "node": "HTTP Request",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Call Translate API": {
+    "HTTP Request": {
       "main": [
         [
           {
-            "node": "Output",
+            "node": "Set Output",
             "type": "main",
             "index": 0
           }
@@ -109,9 +113,12 @@
       ]
     }
   },
+  "pinData": {},
   "settings": {
     "executionOrder": "v1"
   },
-  "pinData": {},
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
   "versionId": "1"
 }

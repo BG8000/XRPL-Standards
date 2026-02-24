@@ -49,8 +49,23 @@
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"code\": \"{{ $json.code_snippet }}\", \"language\": \"{{ $json.programming_language || 'auto' }}\", \"detail_level\": \"{{ $json.detail_level || 'medium' }}\"}",
+        "specifyBody": "keypair",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "code",
+              "value": "={{ $json.code_snippet }}"
+            },
+            {
+              "name": "language",
+              "value": "={{ $json.programming_language || 'auto' }}"
+            },
+            {
+              "name": "detail_level",
+              "value": "={{ $json.detail_level || 'medium' }}"
+            }
+          ]
+        },
         "options": {}
       },
       "id": "2",

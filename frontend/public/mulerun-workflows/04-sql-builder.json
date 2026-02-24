@@ -45,8 +45,19 @@
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"natural_language\": \"{{ $json.query_description }}\", \"database_type\": \"{{ $json.database_type || 'postgresql' }}\"}",
+        "specifyBody": "keypair",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "natural_language",
+              "value": "={{ $json.query_description }}"
+            },
+            {
+              "name": "database_type",
+              "value": "={{ $json.database_type || 'postgresql' }}"
+            }
+          ]
+        },
         "options": {}
       },
       "id": "2",

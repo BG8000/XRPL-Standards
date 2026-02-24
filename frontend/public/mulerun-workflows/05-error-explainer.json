@@ -37,8 +37,19 @@
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"error\": \"{{ $json.error_message }}\", \"language\": \"{{ $json.programming_language || 'auto' }}\"}",
+        "specifyBody": "keypair",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "error",
+              "value": "={{ $json.error_message }}"
+            },
+            {
+              "name": "language",
+              "value": "={{ $json.programming_language || 'auto' }}"
+            }
+          ]
+        },
         "options": {}
       },
       "id": "2",

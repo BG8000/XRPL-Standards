@@ -37,8 +37,23 @@
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"text\": \"{{ $json.text_to_translate }}\", \"target_language\": \"{{ $json.target_language }}\", \"source_language\": \"auto\"}",
+        "specifyBody": "keypair",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "text",
+              "value": "={{ $json.text_to_translate }}"
+            },
+            {
+              "name": "target_language",
+              "value": "={{ $json.target_language }}"
+            },
+            {
+              "name": "source_language",
+              "value": "auto"
+            }
+          ]
+        },
         "options": {}
       },
       "id": "2",

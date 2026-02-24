@@ -44,8 +44,19 @@
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"text\": \"{{ $json.text_to_fix }}\", \"tone\": \"{{ $json.tone || 'professional' }}\"}",
+        "specifyBody": "keypair",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "text",
+              "value": "={{ $json.text_to_fix }}"
+            },
+            {
+              "name": "tone",
+              "value": "={{ $json.tone || 'professional' }}"
+            }
+          ]
+        },
         "options": {}
       },
       "id": "2",

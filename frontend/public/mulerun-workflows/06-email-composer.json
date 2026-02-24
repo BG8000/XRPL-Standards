@@ -50,8 +50,23 @@
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\"purpose\": \"{{ $json.email_purpose }}\", \"tone\": \"{{ $json.tone || 'professional' }}\", \"recipient_context\": \"{{ $json.recipient_context || '' }}\"}",
+        "specifyBody": "keypair",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "purpose",
+              "value": "={{ $json.email_purpose }}"
+            },
+            {
+              "name": "tone",
+              "value": "={{ $json.tone || 'professional' }}"
+            },
+            {
+              "name": "recipient_context",
+              "value": "={{ $json.recipient_context || '' }}"
+            }
+          ]
+        },
         "options": {}
       },
       "id": "2",

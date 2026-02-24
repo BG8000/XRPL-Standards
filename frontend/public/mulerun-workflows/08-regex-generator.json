@@ -8,13 +8,13 @@
         "formFields": {
           "values": [
             {
-              "fieldLabel": "description",
+              "fieldLabel": "pattern_description",
               "fieldType": "textarea",
               "requiredField": true,
               "placeholder": "e.g., Match email addresses ending with .com or .org"
             },
             {
-              "fieldLabel": "flavor",
+              "fieldLabel": "regex_flavor",
               "fieldType": "dropdown",
               "requiredField": false,
               "fieldOptions": {
@@ -31,47 +31,44 @@
         },
         "options": {}
       },
-      "id": "form-trigger",
-      "name": "Form Input",
+      "id": "1",
+      "name": "n8n Form Trigger",
       "type": "n8n-nodes-base.formTrigger",
-      "typeVersion": 2.1,
-      "position": [200, 300],
+      "typeVersion": 2.2,
+      "position": [240, 300],
       "webhookId": "regex-form"
     },
     {
       "parameters": {
         "method": "POST",
         "url": "https://agent-marketplace-26.preview.emergentagent.com/api/mulerun/regex-generator",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            },
-            {
-              "name": "X-API-Key",
-              "value": "mck-a7dcfa2cf5258b3dc79ee3699cd90c42"
-            }
-          ]
-        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ description: $json.description, flavor: $json.flavor || 'python' }) }}",
+        "jsonBody": "={\"description\": \"{{ $json.pattern_description }}\", \"flavor\": \"{{ $json.regex_flavor || 'python' }}\"}",
         "options": {}
       },
-      "id": "http-request-1",
-      "name": "Call Regex API",
+      "id": "2",
+      "name": "HTTP Request",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.1,
-      "position": [400, 300]
+      "typeVersion": 4.2,
+      "position": [460, 300],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "nexus-api",
+          "name": "NEXUS API Key"
+        }
+      }
     },
     {
       "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
         "assignments": {
           "assignments": [
             {
-              "id": "output-md",
+              "id": "markdown",
               "name": "markdown_content",
               "value": "={{ $json.markdown_content }}",
               "type": "string"
@@ -80,30 +77,30 @@
         },
         "options": {}
       },
-      "id": "output-1",
-      "name": "Output",
+      "id": "3",
+      "name": "Set Output",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [600, 300]
+      "position": [680, 300]
     }
   ],
   "connections": {
-    "Form Input": {
+    "n8n Form Trigger": {
       "main": [
         [
           {
-            "node": "Call Regex API",
+            "node": "HTTP Request",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Call Regex API": {
+    "HTTP Request": {
       "main": [
         [
           {
-            "node": "Output",
+            "node": "Set Output",
             "type": "main",
             "index": 0
           }
@@ -111,9 +108,12 @@
       ]
     }
   },
+  "pinData": {},
   "settings": {
     "executionOrder": "v1"
   },
-  "pinData": {},
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
   "versionId": "1"
 }

@@ -8,13 +8,13 @@
         "formFields": {
           "values": [
             {
-              "fieldLabel": "content",
+              "fieldLabel": "content_to_summarize",
               "fieldType": "textarea",
               "requiredField": true,
               "placeholder": "Paste the content you want to summarize..."
             },
             {
-              "fieldLabel": "summary_type",
+              "fieldLabel": "summary_style",
               "fieldType": "dropdown",
               "requiredField": false,
               "fieldOptions": {
@@ -29,47 +29,44 @@
         },
         "options": {}
       },
-      "id": "form-trigger",
-      "name": "Form Input",
+      "id": "1",
+      "name": "n8n Form Trigger",
       "type": "n8n-nodes-base.formTrigger",
-      "typeVersion": 2.1,
-      "position": [200, 300],
+      "typeVersion": 2.2,
+      "position": [240, 300],
       "webhookId": "summary-form"
     },
     {
       "parameters": {
         "method": "POST",
         "url": "https://agent-marketplace-26.preview.emergentagent.com/api/mulerun/summarizer",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            },
-            {
-              "name": "X-API-Key",
-              "value": "mck-a7dcfa2cf5258b3dc79ee3699cd90c42"
-            }
-          ]
-        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ content: $json.content, summary_type: $json.summary_type || 'concise' }) }}",
+        "jsonBody": "={\"content\": \"{{ $json.content_to_summarize }}\", \"summary_type\": \"{{ $json.summary_style || 'concise' }}\"}",
         "options": {}
       },
-      "id": "http-request-1",
-      "name": "Call Summarizer API",
+      "id": "2",
+      "name": "HTTP Request",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.1,
-      "position": [400, 300]
+      "typeVersion": 4.2,
+      "position": [460, 300],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "nexus-api",
+          "name": "NEXUS API Key"
+        }
+      }
     },
     {
       "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
         "assignments": {
           "assignments": [
             {
-              "id": "output-md",
+              "id": "markdown",
               "name": "markdown_content",
               "value": "={{ $json.markdown_content }}",
               "type": "string"
@@ -78,30 +75,30 @@
         },
         "options": {}
       },
-      "id": "output-1",
-      "name": "Output",
+      "id": "3",
+      "name": "Set Output",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [600, 300]
+      "position": [680, 300]
     }
   ],
   "connections": {
-    "Form Input": {
+    "n8n Form Trigger": {
       "main": [
         [
           {
-            "node": "Call Summarizer API",
+            "node": "HTTP Request",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Call Summarizer API": {
+    "HTTP Request": {
       "main": [
         [
           {
-            "node": "Output",
+            "node": "Set Output",
             "type": "main",
             "index": 0
           }
@@ -109,9 +106,12 @@
       ]
     }
   },
+  "pinData": {},
   "settings": {
     "executionOrder": "v1"
   },
-  "pinData": {},
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
   "versionId": "1"
 }

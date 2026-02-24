@@ -8,22 +8,25 @@
         "formFields": {
           "values": [
             {
-              "fieldLabel": "text",
+              "fieldLabel": "text_to_translate",
               "fieldType": "textarea",
-              "requiredField": true
+              "requiredField": true,
+              "placeholder": "Enter text to translate..."
             },
             {
               "fieldLabel": "target_language",
               "fieldType": "text",
-              "requiredField": true
+              "requiredField": true,
+              "placeholder": "e.g., Spanish, French, Japanese"
             }
           ]
-        }
+        },
+        "options": {}
       },
       "id": "1",
       "name": "n8n Form Trigger",
       "type": "n8n-nodes-base.formTrigger",
-      "typeVersion": 1,
+      "typeVersion": 2.2,
       "position": [240, 300],
       "webhookId": "translate-form"
     },
@@ -31,52 +34,36 @@
       "parameters": {
         "method": "POST",
         "url": "https://agent-marketplace-26.preview.emergentagent.com/api/mulerun/quick-translate",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            },
-            {
-              "name": "X-API-Key",
-              "value": "mck-a7dcfa2cf5258b3dc79ee3699cd90c42"
-            }
-          ]
-        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
-        "bodyParameters": {
-          "parameters": [
-            {
-              "name": "text",
-              "value": "={{ $json.text }}"
-            },
-            {
-              "name": "target_language",
-              "value": "={{ $json.target_language }}"
-            },
-            {
-              "name": "source_language",
-              "value": "auto"
-            }
-          ]
-        },
+        "specifyBody": "json",
+        "jsonBody": "={\"text\": \"{{ $json.text_to_translate }}\", \"target_language\": \"{{ $json.target_language }}\", \"source_language\": \"auto\"}",
         "options": {}
       },
       "id": "2",
       "name": "HTTP Request",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.1,
-      "position": [460, 300]
+      "typeVersion": 4.2,
+      "position": [460, 300],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "nexus-api",
+          "name": "NEXUS API Key"
+        }
+      }
     },
     {
       "parameters": {
-        "keepOnlySet": true,
-        "values": {
-          "string": [
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
             {
+              "id": "markdown",
               "name": "markdown_content",
-              "value": "={{ $json.markdown_content }}"
+              "value": "={{ $json.markdown_content }}",
+              "type": "string"
             }
           ]
         },
@@ -85,7 +72,7 @@
       "id": "3",
       "name": "Set Output",
       "type": "n8n-nodes-base.set",
-      "typeVersion": 3.3,
+      "typeVersion": 3.4,
       "position": [680, 300]
     }
   ],

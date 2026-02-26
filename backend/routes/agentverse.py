@@ -536,7 +536,24 @@ async def handle_chat(request: Request):
         # If we received a uagents envelope with a sender, send response back using uagents protocol
         if UAGENTS_AVAILABLE and sender and sender.startswith("agent"):
             try:
-                response_msg = UAgentsChatMessage([UAgentsTextContent(text=response_text)])
+                # First send acknowledgement
+                ack = ChatAcknowledgement(
+                    timestamp=datetime.now(timezone.utc),
+                    acknowledged_msg_id=uuid_module.uuid4()
+                )
+                send_message_to_agent(
+                    destination=sender,
+                    msg=ack,
+                    sender=agent_identity,
+                )
+                logger.info(f"Sent ACK to {sender}")
+                
+                # Then send the actual response
+                response_msg = UAgentsChatMessage(
+                    timestamp=datetime.now(timezone.utc),
+                    msg_id=uuid_module.uuid4(),
+                    content=[UAgentsTextContent(type="text", text=response_text)]
+                )
                 send_message_to_agent(
                     destination=sender,
                     msg=response_msg,
@@ -546,14 +563,15 @@ async def handle_chat(request: Request):
             except Exception as e:
                 logger.warning(f"Failed to send uagents response: {e}")
         
-        # Return in Chat Protocol format
+        # Return in Chat Protocol format with msg_id for proper tracking
         return {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "msg_id": str(uuid_module.uuid4()),
             "content": [{"type": "text", "text": response_text}],
             "role": "assistant",
             "metadata": {
                 "service_used": service_name,
-                "session_id": session_id,
-                "timestamp": datetime.now(timezone.utc).isoformat()
+                "session_id": session_id
             }
         }
     

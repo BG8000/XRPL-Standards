@@ -320,7 +320,7 @@ async def call_ai_service(service_name: str, content: str, config: Dict[str, Any
             system_message=system_prompt
         )
         
-        response = await chat.send_message_async(UserMessage(user_prompt))
+        response = await chat.send_message(UserMessage(user_prompt))
         return response.text if hasattr(response, 'text') else str(response)
     
     except Exception as e:
@@ -445,7 +445,7 @@ async def handle_chat(request: Request):
                     session_id=session_id_gen,
                     system_message="You are a helpful AI assistant."
                 )
-                response = await chat.send_message_async(UserMessage(message_text))
+                response = await chat.send_message(UserMessage(message_text))
                 response_text = response.text if hasattr(response, 'text') else str(response)
                 service_name = "general-assistant"
             else:
@@ -504,7 +504,7 @@ async def simple_chat(request: ChatRequest):
                 session_id=session_id_gen,
                 system_message="You are a helpful AI assistant."
             )
-            response = await chat.send_message_async(UserMessage(request.message))
+            response = await chat.send_message(UserMessage(request.message))
             result = response.text if hasattr(response, 'text') else str(response)
             service_name = "general-assistant"
         else:

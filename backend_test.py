@@ -8,7 +8,7 @@ from datetime import datetime
 import uuid
 
 class AIMarketplaceAPITester:
-    def __init__(self, base_url="https://ai-service-hub-15.preview.emergentagent.com"):
+    def __init__(self, base_url="https://agent-marketplace-38.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.session_token = None

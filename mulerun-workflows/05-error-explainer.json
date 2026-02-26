@@ -4,7 +4,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://ai-service-hub-15.preview.emergentagent.com/api/mulerun/error-explain",
+        "url": "https://agent-marketplace-38.preview.emergentagent.com/api/mulerun/error-explain",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [

@@ -41,7 +41,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://ai-service-hub-15.preview.emergentagent.com/api/mulerun/regex-generator",
+        "url": "https://agent-marketplace-38.preview.emergentagent.com/api/mulerun/regex-generator",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,

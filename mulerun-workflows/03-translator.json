@@ -4,7 +4,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://ai-service-hub-15.preview.emergentagent.com/api/mulerun/quick-translate",
+        "url": "https://agent-marketplace-38.preview.emergentagent.com/api/mulerun/quick-translate",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [

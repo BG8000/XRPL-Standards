@@ -106,26 +106,33 @@ def main():
     print(f"  Endpoint: {AGENT_ENDPOINT}")
     
     try:
-        register_with_agentverse(
+        success = register_with_agentverse(
             identity=identity,
-            webhook=AGENT_ENDPOINT,
-            agentverse_key=AGENTVERSE_KEY,
-            name=AGENT_NAME,
-            readme=README
+            url=AGENT_ENDPOINT,
+            agentverse_token=AGENTVERSE_KEY,
+            agent_title=AGENT_NAME,
+            readme=README,
+            agent_type="custom",
+            is_public=True
         )
-        print("\n[3/3] Registration successful!")
-        print("\n" + "=" * 60)
-        print("Your agent is now registered on Agentverse!")
-        print("=" * 60)
-        print(f"\nAgent Address: {identity.address}")
-        print(f"Endpoint: {AGENT_ENDPOINT}")
-        print("\nNext steps:")
-        print("1. Go to https://agentverse.ai/")
-        print("2. Find your agent in the 'Local Agents' tab")
-        print("3. Add keywords for better discoverability")
-        print("4. Set a custom @handle")
-        print("5. Upload an avatar image")
-        print("\nYour agent will now appear in ASI:One search results!")
+        
+        if success:
+            print("\n[3/3] Registration successful!")
+            print("\n" + "=" * 60)
+            print("Your agent is now registered on Agentverse!")
+            print("=" * 60)
+            print(f"\nAgent Address: {identity.address}")
+            print(f"Endpoint: {AGENT_ENDPOINT}")
+            print("\nNext steps:")
+            print("1. Go to https://agentverse.ai/")
+            print("2. Find your agent in the 'Local Agents' tab")
+            print("3. Add keywords for better discoverability")
+            print("4. Set a custom @handle")
+            print("5. Upload an avatar image")
+            print("\nYour agent will now appear in ASI:One search results!")
+        else:
+            print("\nRegistration returned False. Please check your credentials.")
+            sys.exit(1)
         
     except Exception as e:
         print(f"\nError during registration: {e}")

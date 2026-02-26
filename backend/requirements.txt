@@ -146,3 +146,5 @@ watchfiles==1.1.1
 websockets==15.0.1
 yarl==1.22.0
 zipp==3.23.0
+masumi==1.2.0
+masumi_crewai==0.1.26

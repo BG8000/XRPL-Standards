@@ -141,16 +141,12 @@ class MasumiClient:
             import aiohttp
             import hashlib
             
-            agent_addr = await self._get_selling_wallet_address()
-            input_hash = hashlib.sha256(
-                (job_description or f"Payment for service {service_id}").encode()
-            ).hexdigest()
-            
-            future_time = datetime.now(timezone.utc) + timedelta(hours=12)
-            formatted_time = future_time.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+            agent_id = await self._get_agent_identifier()
+            if not agent_id:
+                return {"success": False, "error": "Agent not registered on-chain. Call POST /api/masumi/register-agent first."}
             
             payload = {
-                "agentIdentifier": agent_addr,
+                "agentIdentifier": agent_id,
                 "network": self.network,
                 "RequestedFunds": [{"amount": str(amount_lovelace), "unit": "lovelace"}],
                 "paymentType": "Web3CardanoV1",

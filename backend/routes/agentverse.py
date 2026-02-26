@@ -249,60 +249,78 @@ async def call_ai_service(service_name: str, content: str, config: Dict[str, Any
         return "Error: AI service not configured. Please contact the administrator."
     
     try:
-        chat = LlmChat(
-            api_key=EMERGENT_LLM_KEY,
-            model="anthropic/claude-sonnet-4-20250514"
-        )
+        import uuid
+        session_id = str(uuid.uuid4())[:8]
         
         # Build service-specific prompts
         if service_name == "grammar-fixer":
-            prompt = f"Fix the grammar and improve the writing of this text. Return only the corrected text without explanations:\n\n{content}"
+            system_prompt = "You are an expert grammar and writing assistant. Fix grammar errors and improve writing quality. Return only the corrected text without explanations."
+            user_prompt = content
         
         elif service_name == "code-explainer":
-            prompt = f"Explain this code in simple terms. What does it do and how does it work?\n\n```\n{content}\n```"
+            system_prompt = "You are an expert code explainer. Explain code in simple, clear terms that anyone can understand."
+            user_prompt = f"Explain this code:\n\n```\n{content}\n```"
         
         elif service_name == "translator":
             target_lang = await detect_target_language(original_message)
-            prompt = f"Translate the following text to {target_lang}. Return only the translation:\n\n{content}"
+            system_prompt = f"You are a professional translator. Translate text accurately to the target language. Return only the translation."
+            user_prompt = f"Translate to {target_lang}:\n\n{content}"
         
         elif service_name == "sql-builder":
-            prompt = f"Generate a SQL query for this requirement. Return only the SQL code:\n\n{content}"
+            system_prompt = "You are an SQL expert. Generate clean, efficient SQL queries from natural language descriptions. Return only the SQL code."
+            user_prompt = f"Generate SQL for: {content}"
         
         elif service_name == "error-explainer":
-            prompt = f"Explain this error message in simple terms and suggest how to fix it:\n\n{content}"
+            system_prompt = "You are a debugging expert. Explain error messages in simple terms and suggest fixes."
+            user_prompt = f"Explain this error and how to fix it:\n\n{content}"
         
         elif service_name == "email-composer":
-            prompt = f"Compose a professional email based on this context:\n\n{content}"
+            system_prompt = "You are a professional email writer. Compose clear, professional emails."
+            user_prompt = f"Write an email for: {content}"
         
         elif service_name == "regex-generator":
-            prompt = f"Generate a regex pattern for this requirement. Explain the pattern briefly:\n\n{content}"
+            system_prompt = "You are a regex expert. Generate accurate regex patterns and explain them briefly."
+            user_prompt = f"Generate a regex pattern for: {content}"
         
         elif service_name == "log-analyzer":
-            prompt = f"Analyze these logs and provide key insights, errors, and recommendations:\n\n{content}"
+            system_prompt = "You are a log analysis expert. Analyze logs and provide key insights, errors, and recommendations."
+            user_prompt = f"Analyze these logs:\n\n{content}"
         
         elif service_name == "summarizer":
-            prompt = f"Summarize this text into key points:\n\n{content}"
+            system_prompt = "You are a summarization expert. Create concise, accurate summaries."
+            user_prompt = f"Summarize this:\n\n{content}"
         
         elif service_name == "sentiment-analyzer":
-            prompt = f"Analyze the sentiment and emotional tone of this text:\n\n{content}"
+            system_prompt = "You are a sentiment analysis expert. Analyze emotional tone and sentiment."
+            user_prompt = f"Analyze the sentiment of:\n\n{content}"
         
         elif service_name == "meeting-notes":
-            prompt = f"Generate structured meeting notes with action items from this transcript:\n\n{content}"
+            system_prompt = "You are a meeting notes expert. Generate structured notes with action items."
+            user_prompt = f"Generate meeting notes from:\n\n{content}"
         
         elif service_name == "documentation-writer":
-            prompt = f"Generate documentation for this code:\n\n{content}"
+            system_prompt = "You are a technical documentation expert. Generate clear, comprehensive documentation."
+            user_prompt = f"Generate documentation for:\n\n{content}"
         
         elif service_name == "research-assistant":
-            prompt = f"Provide a comprehensive research summary on this topic:\n\n{content}"
+            system_prompt = "You are a research expert. Provide comprehensive, well-organized research summaries."
+            user_prompt = f"Research this topic:\n\n{content}"
         
         elif service_name == "code-review":
-            prompt = f"Review this code for security issues, bugs, and best practices:\n\n```\n{content}\n```"
+            system_prompt = "You are a code review expert. Review code for security, bugs, and best practices."
+            user_prompt = f"Review this code:\n\n```\n{content}\n```"
         
         else:
-            # General assistant
-            prompt = content
+            system_prompt = "You are a helpful AI assistant."
+            user_prompt = content
         
-        response = await chat.send_message_async(UserMessage(prompt))
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=session_id,
+            system_message=system_prompt
+        )
+        
+        response = await chat.send_message_async(UserMessage(user_prompt))
         return response.text if hasattr(response, 'text') else str(response)
     
     except Exception as e:

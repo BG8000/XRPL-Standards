@@ -495,6 +495,19 @@ async def handle_chat(request: Request):
             "timestamp": datetime.now(timezone.utc).isoformat()
         })
         
+        # If we received a uagents envelope with a sender, send response back using uagents protocol
+        if UAGENTS_AVAILABLE and sender and sender.startswith("agent"):
+            try:
+                response_msg = UAgentsChatMessage([UAgentsTextContent(text=response_text)])
+                send_message_to_agent(
+                    destination=sender,
+                    msg=response_msg,
+                    sender=agent_identity,
+                )
+                logger.info(f"Sent uagents response to {sender}")
+            except Exception as e:
+                logger.warning(f"Failed to send uagents response: {e}")
+        
         # Return in Chat Protocol format
         return {
             "content": [{"type": "text", "text": response_text}],

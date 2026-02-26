@@ -24,13 +24,19 @@ from emergentintegrations.llm.chat import LlmChat, UserMessage
 
 # Import uagents_core for proper Chat Protocol handling
 try:
-    from uagents_core.contrib.protocols.chat import ChatMessage as UAgentsChatMessage, TextContent as UAgentsTextContent
+    from uagents_core.contrib.protocols.chat import (
+        ChatMessage as UAgentsChatMessage, 
+        TextContent as UAgentsTextContent,
+        ChatAcknowledgement
+    )
     from uagents_core.envelope import Envelope as UAgentsEnvelope
     from uagents_core.identity import Identity
     from uagents_core.utils.messages import parse_envelope, send_message_to_agent
     UAGENTS_AVAILABLE = True
 except ImportError:
     UAGENTS_AVAILABLE = False
+
+import uuid as uuid_module
 
 logger = logging.getLogger(__name__)
 

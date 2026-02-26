@@ -145,6 +145,13 @@ class MasumiClient:
             if not agent_id:
                 return {"success": False, "error": "Agent not registered on-chain. Call POST /api/masumi/register-agent first."}
             
+            input_hash = hashlib.sha256(
+                (job_description or f"Payment for service {service_id}").encode()
+            ).hexdigest()
+            
+            future_time = datetime.now(timezone.utc) + timedelta(hours=12)
+            formatted_time = future_time.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+            
             payload = {
                 "agentIdentifier": agent_id,
                 "network": self.network,

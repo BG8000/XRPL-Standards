@@ -245,6 +245,9 @@ from routes.mulerun import router as mulerun_router
 # Agentverse Integration router
 from routes.agentverse import router as agentverse_router
 
+# Masumi Payment Protocol router
+from routes.masumi_payments import router as masumi_router
+
 # Include all routers with /api prefix
 # Core routes
 app.include_router(auth_router, prefix="/api")

@@ -66,12 +66,13 @@ class ChatMessage(BaseModel):
 
 class Envelope(BaseModel):
     """Agentverse message envelope"""
+    version: Optional[int] = None
     sender: str
     target: Optional[str] = None
     session: Optional[str] = None
     schema_digest: Optional[str] = None
     protocol_digest: Optional[str] = None
-    payload: Optional[Dict[str, Any]] = None
+    payload: Optional[Any] = None  # Can be string or dict
     expires: Optional[str] = None
     nonce: Optional[str] = None
     signature: Optional[str] = None

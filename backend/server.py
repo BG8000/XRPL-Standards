@@ -242,6 +242,9 @@ from routes.compliance import router as compliance_router
 # MuleRun Integration router
 from routes.mulerun import router as mulerun_router
 
+# Agentverse Integration router
+from routes.agentverse import router as agentverse_router
+
 # Include all routers with /api prefix
 # Core routes
 app.include_router(auth_router, prefix="/api")

@@ -360,6 +360,20 @@ async def health_check():
     }
 
 
+@router.post("/debug")
+async def debug_endpoint(request: Request):
+    """Debug endpoint to see what Agentverse is sending"""
+    body = await request.json()
+    headers = dict(request.headers)
+    logger.info(f"DEBUG - Headers: {headers}")
+    logger.info(f"DEBUG - Body: {body}")
+    return {
+        "received_headers": headers,
+        "received_body": body,
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+
+
 @router.get("/")
 async def agent_info():
     """

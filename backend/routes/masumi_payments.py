@@ -159,6 +159,7 @@ class MasumiClient:
                 "network": self.network,
                 "RequestedFunds": [{"amount": str(amount_lovelace), "unit": "lovelace"}],
                 "paymentType": "Web3CardanoV1",
+                "payByTime": formatted_time,
                 "submitResultTime": formatted_time,
                 "identifierFromPurchaser": purchaser_hex,
                 "inputHash": input_hash

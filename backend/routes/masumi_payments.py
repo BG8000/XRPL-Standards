@@ -151,16 +151,18 @@ class MasumiClient:
             
             purchaser_hex = hashlib.sha256(purchaser_id.encode()).hexdigest()[:26]
             
-            future_time = datetime.now(timezone.utc) + timedelta(hours=12)
-            formatted_time = future_time.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+            pay_by_time = datetime.now(timezone.utc) + timedelta(minutes=30)
+            submit_result_time = datetime.now(timezone.utc) + timedelta(hours=12)
+            pay_by_str = pay_by_time.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+            submit_str = submit_result_time.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
             
             payload = {
                 "agentIdentifier": agent_id,
                 "network": self.network,
                 "RequestedFunds": [{"amount": str(amount_lovelace), "unit": "lovelace"}],
                 "paymentType": "Web3CardanoV1",
-                "payByTime": formatted_time,
-                "submitResultTime": formatted_time,
+                "payByTime": pay_by_str,
+                "submitResultTime": submit_str,
                 "identifierFromPurchaser": purchaser_hex,
                 "inputHash": input_hash
             }

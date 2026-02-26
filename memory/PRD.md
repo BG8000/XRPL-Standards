@@ -1804,3 +1804,52 @@ Total services now: **29** (was 26)
 
 ## Known Issues
 - **Production Database Mismatch**: Preview and production environments appear to use different databases. Services registered in preview may not appear in production. This is a deployment configuration issue outside the agent's control.
+
+---
+
+## Olas Mech Integration (Feb 26, 2026)
+
+### Overview
+Created complete Olas mech package for A2A (Agent-to-Agent) commerce deployment.
+
+### Files Created
+```
+/app/olas-mech/
+├── README.md               # Comprehensive deployment guide
+├── pyproject.toml          # Poetry configuration
+├── .env.template           # Environment template
+├── deploy.sh               # Automated deployment script
+└── packages/nexus/customs/
+    ├── grammar_fixer/
+    ├── code_explainer/
+    ├── translator/
+    ├── sql_builder/
+    ├── error_explainer/
+    ├── email_composer/
+    ├── regex_generator/
+    ├── log_analyzer/
+    ├── summarizer/
+    ├── sentiment_analyzer/
+    ├── meeting_notes/
+    ├── documentation_writer/
+    ├── code_review/
+    └── research_assistant/
+```
+
+### Deployment Requirements
+- VPS with Docker (~$5-6/month)
+- Wallet with ~$1-5 for gas (Gnosis recommended)
+- Python 3.10-3.11, Poetry, Docker
+
+### How It Works
+1. Deploy mech package to VPS
+2. Configure .env with wallet private key
+3. Run `./deploy.sh` to register on-chain
+4. Start mech daemon
+5. Other AI agents discover and hire your services
+6. Earn crypto per request
+
+### Status
+- Package created: ✅
+- Deployment guide: ✅
+- Requires user VPS deployment: ⏳

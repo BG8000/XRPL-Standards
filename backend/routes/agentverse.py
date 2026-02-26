@@ -404,34 +404,52 @@ async def handle_chat(request: Request):
     """
     try:
         body = await request.json()
+        sender = None
         
-        # Handle different message formats
-        if "payload" in body and "sender" in body:
-            # Envelope format from Agentverse
-            envelope = Envelope(**body)
-            if envelope.payload and "content" in envelope.payload:
-                msg = ChatMessage(**envelope.payload)
+        # Handle uagents Envelope format (what Agentverse actually sends)
+        if UAGENTS_AVAILABLE and "version" in body and "sender" in body:
+            try:
+                env = UAgentsEnvelope(**body)
+                msg = cast(UAgentsChatMessage, parse_envelope(env, UAgentsChatMessage))
                 message_text = msg.text()
-                sender = envelope.sender
-                session_id = envelope.session or f"session_{datetime.now().strftime('%Y%m%d%H%M%S')}"
-            else:
-                return {"error": "Invalid payload format"}
-        elif "message" in body:
-            # Simplified format
-            message_text = body["message"]
-            sender = body.get("sender", "anonymous")
-            session_id = body.get("session_id", f"session_{datetime.now().strftime('%Y%m%d%H%M%S')}")
-        elif "content" in body:
-            # Direct ChatMessage format
-            msg = ChatMessage(**body)
-            message_text = msg.text()
-            sender = body.get("sender", "anonymous")
-            session_id = body.get("session_id", f"session_{datetime.now().strftime('%Y%m%d%H%M%S')}")
+                sender = env.sender
+                session_id = env.session or f"session_{datetime.now().strftime('%Y%m%d%H%M%S')}"
+                logger.info(f"Received uagents envelope from {sender}: {message_text[:100]}")
+            except Exception as e:
+                logger.warning(f"Failed to parse as uagents envelope: {e}")
+                # Fall through to other formats
+                message_text = None
         else:
-            # Try to extract text directly
-            message_text = body.get("text", str(body))
-            sender = "anonymous"
-            session_id = f"session_{datetime.now().strftime('%Y%m%d%H%M%S')}"
+            message_text = None
+        
+        # Handle other message formats if uagents parsing failed
+        if not message_text:
+            if "payload" in body and "sender" in body:
+                # Legacy envelope format
+                envelope = Envelope(**body)
+                if envelope.payload and "content" in envelope.payload:
+                    msg = ChatMessage(**envelope.payload)
+                    message_text = msg.text()
+                    sender = envelope.sender
+                    session_id = envelope.session or f"session_{datetime.now().strftime('%Y%m%d%H%M%S')}"
+                else:
+                    return {"error": "Invalid payload format"}
+            elif "message" in body:
+                # Simplified format
+                message_text = body["message"]
+                sender = body.get("sender", "anonymous")
+                session_id = body.get("session_id", f"session_{datetime.now().strftime('%Y%m%d%H%M%S')}")
+            elif "content" in body:
+                # Direct ChatMessage format
+                msg = ChatMessage(**body)
+                message_text = msg.text()
+                sender = body.get("sender", "anonymous")
+                session_id = body.get("session_id", f"session_{datetime.now().strftime('%Y%m%d%H%M%S')}")
+            else:
+                # Try to extract text directly
+                message_text = body.get("text", str(body))
+                sender = body.get("sender", "anonymous")
+                session_id = f"session_{datetime.now().strftime('%Y%m%d%H%M%S')}"
         
         if not message_text:
             return {

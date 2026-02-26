@@ -438,9 +438,12 @@ async def handle_chat(request: Request):
         else:
             # General AI assistant for unmatched queries
             if EMERGENT_LLM_KEY:
+                import uuid
+                session_id_gen = str(uuid.uuid4())[:8]
                 chat = LlmChat(
                     api_key=EMERGENT_LLM_KEY,
-                    model="anthropic/claude-sonnet-4-20250514"
+                    session_id=session_id_gen,
+                    system_message="You are a helpful AI assistant."
                 )
                 response = await chat.send_message_async(UserMessage(message_text))
                 response_text = response.text if hasattr(response, 'text') else str(response)

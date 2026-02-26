@@ -159,7 +159,6 @@ class MasumiClient:
             payload = {
                 "agentIdentifier": agent_id,
                 "network": self.network,
-                "RequestedFunds": [{"amount": str(amount_lovelace), "unit": "lovelace"}],
                 "paymentType": "Web3CardanoV1",
                 "payByTime": pay_by_str,
                 "submitResultTime": submit_str,

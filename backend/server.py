@@ -335,6 +335,9 @@ app.include_router(compliance_router, prefix="/api")
 # MuleRun Integration router
 app.include_router(mulerun_router, prefix="/api")
 
+# Agentverse Chat Protocol router
+app.include_router(agentverse_router, prefix="/api")
+
 
 # Health check endpoint
 @app.get("/api/health")

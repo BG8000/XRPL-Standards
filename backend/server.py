@@ -775,5 +775,47 @@ async def websocket_all_events(websocket: WebSocket):
     await handle_all_events_feed(websocket)
 
 
+# Migration endpoint to fix ANP global IDs
+@app.post("/api/migrations/fix-anp-global-ids")
+async def fix_anp_global_ids():
+    """
+    Migration endpoint to add ANP global IDs to all services.
+    This is a one-time migration that can be safely re-run.
+    """
+    from config import ANP_NETWORK_ID
+    
+    services = await db.services.find({}).to_list(1000)
+    updated = 0
+    
+    for service in services:
+        if not service.get("anp_global_id"):
+            anp_global_id = f"anp:{ANP_NETWORK_ID}:{service['service_id']}"
+            
+            await db.services.update_one(
+                {"service_id": service["service_id"]},
+                {
+                    "$set": {
+                        "anp_global_id": anp_global_id,
+                        "anp_enabled": True,
+                        "anp_network_id": ANP_NETWORK_ID,
+                        "mcp_compatible": service.get("mcp_compatible", True),
+                        "sandbox_enabled": service.get("sandbox_enabled", True),
+                        "acp_enabled": True,
+                        "acp_health_status": "healthy",
+                        "acp_last_health_check": datetime.now(timezone.utc).isoformat()
+                    }
+                }
+            )
+            updated += 1
+    
+    return {
+        "success": True,
+        "message": f"Updated {updated} services with ANP global IDs",
+        "total_services": len(services),
+        "updated_count": updated,
+        "network_id": ANP_NETWORK_ID
+    }
+
+
 # Export for ASGI servers
 application = app

@@ -1,0 +1,539 @@
+"""
+Agentverse Chat Protocol Adapter
+
+This module provides a bridge between Agentverse/ASI:One and the NEXUS AI Services.
+It implements the Chat Protocol standard to receive messages, route them to the
+appropriate AI service, and return formatted responses.
+
+Supported Services:
+- Grammar Fixer, Code Explainer, Translator, SQL Builder, Error Explainer
+- Email Composer, Regex Generator, Log Analyzer, Summarizer, Sentiment Analyzer
+- Meeting Notes, Documentation Writer, and more...
+"""
+
+import os
+import re
+import logging
+from typing import Optional, Dict, Any, List
+from datetime import datetime, timezone
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, Field
+
+from database import db
+from emergentintegrations.llm.chat import LlmChat, UserMessage
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/agentverse", tags=["Agentverse Integration"])
+
+EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY")
+
+
+# ============== Pydantic Models for Chat Protocol ==============
+
+class TextContent(BaseModel):
+    type: str = "text"
+    text: str
+
+
+class ChatMessage(BaseModel):
+    """Agentverse Chat Protocol message format"""
+    content: List[Dict[str, Any]] = Field(default_factory=list)
+    role: str = "user"
+    
+    def text(self) -> str:
+        """Extract text from content"""
+        for item in self.content:
+            if item.get("type") == "text":
+                return item.get("text", "")
+        return ""
+
+
+class Envelope(BaseModel):
+    """Agentverse message envelope"""
+    sender: str
+    target: Optional[str] = None
+    session: Optional[str] = None
+    schema_digest: Optional[str] = None
+    protocol_digest: Optional[str] = None
+    payload: Optional[Dict[str, Any]] = None
+    expires: Optional[str] = None
+    nonce: Optional[str] = None
+    signature: Optional[str] = None
+
+
+class ChatRequest(BaseModel):
+    """Simplified chat request for direct API calls"""
+    message: str = Field(..., description="The user's message")
+    session_id: Optional[str] = Field(default=None, description="Session ID for conversation tracking")
+    context: Optional[Dict[str, Any]] = Field(default=None, description="Additional context")
+
+
+class ChatResponse(BaseModel):
+    """Chat response format"""
+    message: str
+    service_used: str
+    session_id: str
+    timestamp: str
+    success: bool = True
+
+
+# ============== Service Router Logic ==============
+
+SERVICE_PATTERNS = {
+    "grammar-fixer": {
+        "keywords": ["grammar", "fix", "correct", "writing", "proofread", "spelling", "typo"],
+        "endpoint": "/api/original-services/grammar-fixer",
+        "extract_field": "text",
+        "description": "Fix grammar and improve writing"
+    },
+    "code-explainer": {
+        "keywords": ["explain", "code", "what does", "how does", "understand code", "code explanation"],
+        "endpoint": "/api/original-services/code-explainer",
+        "extract_field": "code",
+        "description": "Explain code snippets in plain English"
+    },
+    "translator": {
+        "keywords": ["translate", "translation", "convert to", "in spanish", "in french", "in german", "in japanese", "in chinese", "language"],
+        "endpoint": "/api/original-services/translator",
+        "extract_field": "text",
+        "extra_fields": {"target_language": "auto"},
+        "description": "Translate text between languages"
+    },
+    "sql-builder": {
+        "keywords": ["sql", "query", "database", "select", "table", "join"],
+        "endpoint": "/api/original-services/sql-builder",
+        "extract_field": "description",
+        "description": "Generate SQL queries from natural language"
+    },
+    "error-explainer": {
+        "keywords": ["error", "exception", "bug", "crash", "traceback", "stack trace", "debug"],
+        "endpoint": "/api/original-services/error-explainer",
+        "extract_field": "error_message",
+        "description": "Explain error messages and suggest fixes"
+    },
+    "email-composer": {
+        "keywords": ["email", "write email", "compose", "professional email", "reply", "message"],
+        "endpoint": "/api/original-services/email-composer",
+        "extract_field": "context",
+        "description": "Compose professional emails"
+    },
+    "regex-generator": {
+        "keywords": ["regex", "regular expression", "pattern", "match", "regexp"],
+        "endpoint": "/api/original-services/regex-generator",
+        "extract_field": "description",
+        "description": "Generate regex patterns from descriptions"
+    },
+    "log-analyzer": {
+        "keywords": ["log", "logs", "analyze log", "parse log", "server log"],
+        "endpoint": "/api/original-services/log-analyzer",
+        "extract_field": "logs",
+        "description": "Analyze and extract insights from logs"
+    },
+    "summarizer": {
+        "keywords": ["summarize", "summary", "tldr", "brief", "shorten", "condense"],
+        "endpoint": "/api/original-services/summarizer",
+        "extract_field": "text",
+        "description": "Summarize long text into key points"
+    },
+    "sentiment-analyzer": {
+        "keywords": ["sentiment", "feeling", "emotion", "positive", "negative", "mood", "tone"],
+        "endpoint": "/api/original-services/sentiment-analyzer",
+        "extract_field": "text",
+        "description": "Analyze sentiment and emotional tone"
+    },
+    "meeting-notes": {
+        "keywords": ["meeting", "notes", "minutes", "action items", "meeting summary"],
+        "endpoint": "/api/original-services/meeting-notes",
+        "extract_field": "transcript",
+        "description": "Generate structured meeting notes"
+    },
+    "documentation-writer": {
+        "keywords": ["documentation", "docs", "readme", "document", "api docs"],
+        "endpoint": "/api/original-services/documentation-writer",
+        "extract_field": "code",
+        "description": "Generate documentation for code"
+    },
+    "research-assistant": {
+        "keywords": ["research", "find information", "learn about", "what is", "tell me about"],
+        "endpoint": "/api/original-services/research",
+        "extract_field": "topic",
+        "description": "Deep research on any topic"
+    },
+    "code-review": {
+        "keywords": ["review", "code review", "check code", "security", "best practices"],
+        "endpoint": "/api/original-services/code-review",
+        "extract_field": "code",
+        "description": "Security and quality code review"
+    }
+}
+
+
+def detect_service(message: str) -> tuple[str, Dict[str, Any]]:
+    """
+    Detect which service to use based on the message content.
+    Returns (service_name, service_config) or ("general", None) if no match.
+    """
+    message_lower = message.lower()
+    
+    # Score each service based on keyword matches
+    scores = {}
+    for service_name, config in SERVICE_PATTERNS.items():
+        score = 0
+        for keyword in config["keywords"]:
+            if keyword in message_lower:
+                score += 1
+                # Bonus for exact phrase match
+                if f" {keyword} " in f" {message_lower} ":
+                    score += 0.5
+        if score > 0:
+            scores[service_name] = score
+    
+    if scores:
+        # Return the highest scoring service
+        best_service = max(scores, key=scores.get)
+        return best_service, SERVICE_PATTERNS[best_service]
+    
+    return "general", None
+
+
+def extract_content_for_service(message: str, service_name: str) -> str:
+    """
+    Extract the relevant content from the message for the service.
+    Tries to remove the command/intent part and keep the actual content.
+    """
+    # Common patterns to remove
+    patterns_to_remove = [
+        r"^(please |can you |could you |i need you to |help me )",
+        r"^(fix|correct|translate|explain|summarize|analyze|review|generate|write|create|build)\s+(the |my |this )?(grammar|code|text|email|sql|regex|log|meeting|docs|documentation)?\s*(for |of |in )?\s*",
+        r"^(what does|how does|what is|tell me about)\s+",
+    ]
+    
+    content = message
+    for pattern in patterns_to_remove:
+        content = re.sub(pattern, "", content, flags=re.IGNORECASE)
+    
+    return content.strip() or message
+
+
+async def detect_target_language(message: str) -> str:
+    """Detect target language from message for translation service"""
+    language_map = {
+        "spanish": "es", "español": "es",
+        "french": "fr", "français": "fr",
+        "german": "de", "deutsch": "de",
+        "italian": "it", "italiano": "it",
+        "portuguese": "pt", "português": "pt",
+        "japanese": "ja", "日本語": "ja",
+        "chinese": "zh", "中文": "zh",
+        "korean": "ko", "한국어": "ko",
+        "russian": "ru", "русский": "ru",
+        "arabic": "ar", "العربية": "ar",
+        "hindi": "hi", "हिन्दी": "hi",
+        "english": "en"
+    }
+    
+    message_lower = message.lower()
+    for lang_name, lang_code in language_map.items():
+        if lang_name in message_lower or f"to {lang_name}" in message_lower or f"in {lang_name}" in message_lower:
+            return lang_code
+    
+    return "en"  # Default to English
+
+
+async def call_ai_service(service_name: str, content: str, config: Dict[str, Any], original_message: str) -> str:
+    """
+    Call the appropriate AI service with the extracted content.
+    """
+    if not EMERGENT_LLM_KEY:
+        return "Error: AI service not configured. Please contact the administrator."
+    
+    try:
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            model="anthropic/claude-sonnet-4-20250514"
+        )
+        
+        # Build service-specific prompts
+        if service_name == "grammar-fixer":
+            prompt = f"Fix the grammar and improve the writing of this text. Return only the corrected text without explanations:\n\n{content}"
+        
+        elif service_name == "code-explainer":
+            prompt = f"Explain this code in simple terms. What does it do and how does it work?\n\n```\n{content}\n```"
+        
+        elif service_name == "translator":
+            target_lang = await detect_target_language(original_message)
+            prompt = f"Translate the following text to {target_lang}. Return only the translation:\n\n{content}"
+        
+        elif service_name == "sql-builder":
+            prompt = f"Generate a SQL query for this requirement. Return only the SQL code:\n\n{content}"
+        
+        elif service_name == "error-explainer":
+            prompt = f"Explain this error message in simple terms and suggest how to fix it:\n\n{content}"
+        
+        elif service_name == "email-composer":
+            prompt = f"Compose a professional email based on this context:\n\n{content}"
+        
+        elif service_name == "regex-generator":
+            prompt = f"Generate a regex pattern for this requirement. Explain the pattern briefly:\n\n{content}"
+        
+        elif service_name == "log-analyzer":
+            prompt = f"Analyze these logs and provide key insights, errors, and recommendations:\n\n{content}"
+        
+        elif service_name == "summarizer":
+            prompt = f"Summarize this text into key points:\n\n{content}"
+        
+        elif service_name == "sentiment-analyzer":
+            prompt = f"Analyze the sentiment and emotional tone of this text:\n\n{content}"
+        
+        elif service_name == "meeting-notes":
+            prompt = f"Generate structured meeting notes with action items from this transcript:\n\n{content}"
+        
+        elif service_name == "documentation-writer":
+            prompt = f"Generate documentation for this code:\n\n{content}"
+        
+        elif service_name == "research-assistant":
+            prompt = f"Provide a comprehensive research summary on this topic:\n\n{content}"
+        
+        elif service_name == "code-review":
+            prompt = f"Review this code for security issues, bugs, and best practices:\n\n```\n{content}\n```"
+        
+        else:
+            # General assistant
+            prompt = content
+        
+        response = await chat.send_message_async(UserMessage(prompt))
+        return response.text if hasattr(response, 'text') else str(response)
+    
+    except Exception as e:
+        logger.error(f"Error calling AI service {service_name}: {e}")
+        return f"Error processing request: {str(e)}"
+
+
+# ============== Endpoints ==============
+
+@router.get("/status")
+async def health_check():
+    """
+    Health check endpoint required by Agentverse.
+    Returns OK if the agent is running and ready.
+    """
+    return {
+        "status": "OK",
+        "agent": "NEXUS AI Services",
+        "version": "1.0.0",
+        "services_available": len(SERVICE_PATTERNS),
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+
+
+@router.get("/")
+async def agent_info():
+    """
+    Agent information endpoint for discovery.
+    """
+    return {
+        "name": "NEXUS AI Services",
+        "description": "Suite of AI-powered services including grammar fixing, code explanation, translation, SQL building, and more.",
+        "version": "1.0.0",
+        "protocols": ["chat"],
+        "services": list(SERVICE_PATTERNS.keys()),
+        "capabilities": [
+            "Grammar and writing improvement",
+            "Code explanation and review",
+            "Multi-language translation",
+            "SQL query generation",
+            "Error message explanation",
+            "Email composition",
+            "Regex pattern generation",
+            "Log analysis",
+            "Text summarization",
+            "Sentiment analysis",
+            "Meeting notes generation",
+            "Documentation writing",
+            "Research assistance"
+        ],
+        "pricing": {
+            "model": "pay-per-use",
+            "currency": "FET",
+            "sandbox_available": True
+        }
+    }
+
+
+@router.post("/chat")
+async def handle_chat(request: Request):
+    """
+    Main Chat Protocol endpoint for Agentverse.
+    
+    Receives messages in Agentverse envelope format or simplified JSON,
+    routes to the appropriate AI service, and returns formatted response.
+    """
+    try:
+        body = await request.json()
+        
+        # Handle different message formats
+        if "payload" in body and "sender" in body:
+            # Envelope format from Agentverse
+            envelope = Envelope(**body)
+            if envelope.payload and "content" in envelope.payload:
+                msg = ChatMessage(**envelope.payload)
+                message_text = msg.text()
+                sender = envelope.sender
+                session_id = envelope.session or f"session_{datetime.now().strftime('%Y%m%d%H%M%S')}"
+            else:
+                return {"error": "Invalid payload format"}
+        elif "message" in body:
+            # Simplified format
+            message_text = body["message"]
+            sender = body.get("sender", "anonymous")
+            session_id = body.get("session_id", f"session_{datetime.now().strftime('%Y%m%d%H%M%S')}")
+        elif "content" in body:
+            # Direct ChatMessage format
+            msg = ChatMessage(**body)
+            message_text = msg.text()
+            sender = body.get("sender", "anonymous")
+            session_id = body.get("session_id", f"session_{datetime.now().strftime('%Y%m%d%H%M%S')}")
+        else:
+            # Try to extract text directly
+            message_text = body.get("text", str(body))
+            sender = "anonymous"
+            session_id = f"session_{datetime.now().strftime('%Y%m%d%H%M%S')}"
+        
+        if not message_text:
+            return {
+                "content": [{"type": "text", "text": "Please provide a message."}],
+                "role": "assistant"
+            }
+        
+        # Detect service and process
+        service_name, service_config = detect_service(message_text)
+        
+        if service_config:
+            # Extract content for the specific service
+            content = extract_content_for_service(message_text, service_name)
+            
+            # Call the AI service
+            result = await call_ai_service(service_name, content, service_config, message_text)
+            
+            response_text = result
+        else:
+            # General AI assistant for unmatched queries
+            if EMERGENT_LLM_KEY:
+                chat = LlmChat(
+                    api_key=EMERGENT_LLM_KEY,
+                    model="anthropic/claude-sonnet-4-20250514"
+                )
+                response = await chat.send_message_async(UserMessage(message_text))
+                response_text = response.text if hasattr(response, 'text') else str(response)
+                service_name = "general-assistant"
+            else:
+                response_text = "I can help with: grammar fixing, code explanation, translation, SQL generation, error explanation, email composition, regex generation, log analysis, summarization, sentiment analysis, meeting notes, documentation, and research. Please try a more specific request."
+                service_name = "help"
+        
+        # Log the interaction
+        await db.agentverse_interactions.insert_one({
+            "sender": sender,
+            "session_id": session_id,
+            "message": message_text,
+            "service_used": service_name,
+            "response_preview": response_text[:200],
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        })
+        
+        # Return in Chat Protocol format
+        return {
+            "content": [{"type": "text", "text": response_text}],
+            "role": "assistant",
+            "metadata": {
+                "service_used": service_name,
+                "session_id": session_id,
+                "timestamp": datetime.now(timezone.utc).isoformat()
+            }
+        }
+    
+    except Exception as e:
+        logger.error(f"Error in chat handler: {e}")
+        return {
+            "content": [{"type": "text", "text": f"Error processing request: {str(e)}"}],
+            "role": "assistant",
+            "error": True
+        }
+
+
+@router.post("/chat/simple")
+async def simple_chat(request: ChatRequest):
+    """
+    Simplified chat endpoint for direct API testing.
+    
+    Use this for easy testing without the full envelope format.
+    """
+    # Detect service
+    service_name, service_config = detect_service(request.message)
+    
+    if service_config:
+        content = extract_content_for_service(request.message, service_name)
+        result = await call_ai_service(service_name, content, service_config, request.message)
+    else:
+        if EMERGENT_LLM_KEY:
+            chat = LlmChat(
+                api_key=EMERGENT_LLM_KEY,
+                model="anthropic/claude-sonnet-4-20250514"
+            )
+            response = await chat.send_message_async(UserMessage(request.message))
+            result = response.text if hasattr(response, 'text') else str(response)
+            service_name = "general-assistant"
+        else:
+            result = "Service not available"
+            service_name = "error"
+    
+    session_id = request.session_id or f"session_{datetime.now().strftime('%Y%m%d%H%M%S')}"
+    
+    return ChatResponse(
+        message=result,
+        service_used=service_name,
+        session_id=session_id,
+        timestamp=datetime.now(timezone.utc).isoformat()
+    )
+
+
+@router.get("/services")
+async def list_services():
+    """
+    List all available AI services with their descriptions and keywords.
+    """
+    services = []
+    for name, config in SERVICE_PATTERNS.items():
+        services.append({
+            "name": name,
+            "description": config["description"],
+            "keywords": config["keywords"],
+            "endpoint": config["endpoint"]
+        })
+    
+    return {
+        "total": len(services),
+        "services": services
+    }
+
+
+@router.get("/stats")
+async def get_stats():
+    """
+    Get usage statistics for the Agentverse integration.
+    """
+    total_interactions = await db.agentverse_interactions.count_documents({})
+    
+    # Get service usage breakdown
+    pipeline = [
+        {"$group": {"_id": "$service_used", "count": {"$sum": 1}}},
+        {"$sort": {"count": -1}}
+    ]
+    service_usage = await db.agentverse_interactions.aggregate(pipeline).to_list(100)
+    
+    return {
+        "total_interactions": total_interactions,
+        "service_usage": {item["_id"]: item["count"] for item in service_usage},
+        "available_services": len(SERVICE_PATTERNS),
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }

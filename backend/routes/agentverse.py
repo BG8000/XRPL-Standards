@@ -14,7 +14,7 @@ Supported Services:
 import os
 import re
 import logging
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any, List, cast
 from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -22,11 +22,26 @@ from pydantic import BaseModel, Field
 from database import db
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 
+# Import uagents_core for proper Chat Protocol handling
+try:
+    from uagents_core.contrib.protocols.chat import ChatMessage as UAgentsChatMessage, TextContent as UAgentsTextContent
+    from uagents_core.envelope import Envelope as UAgentsEnvelope
+    from uagents_core.identity import Identity
+    from uagents_core.utils.messages import parse_envelope, send_message_to_agent
+    UAGENTS_AVAILABLE = True
+except ImportError:
+    UAGENTS_AVAILABLE = False
+
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/agentverse", tags=["Agentverse Integration"])
 
 EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY")
+AGENT_SEED_PHRASE = os.environ.get("AGENT_SEED_PHRASE", "nexus-ai-services-marketplace-2024")
+
+# Initialize agent identity for responses
+if UAGENTS_AVAILABLE:
+    agent_identity = Identity.from_seed(AGENT_SEED_PHRASE, 0)
 
 
 # ============== Pydantic Models for Chat Protocol ==============

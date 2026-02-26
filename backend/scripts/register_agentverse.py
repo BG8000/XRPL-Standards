@@ -112,7 +112,7 @@ def main():
             agentverse_token=AGENTVERSE_KEY,
             agent_title=AGENT_NAME,
             readme=README,
-            agent_type="custom",
+            agent_type="a2a",
             is_public=True
         )
         

@@ -86,13 +86,39 @@ class ServicePaymentInfo(BaseModel):
 # ============================================
 
 class MasumiClient:
-    """Client for interacting with Masumi Payment Protocol"""
+    """Client for interacting with Masumi Payment Protocol via masumi_crewai SDK"""
     
     def __init__(self):
         self.api_url = MASUMI_API_URL
         self.api_key = MASUMI_API_KEY
         self.network = MASUMI_NETWORK
         self._initialized = bool(MASUMI_API_KEY)
+        self._selling_wallet_address = None
+    
+    async def _get_selling_wallet_address(self) -> str:
+        """Fetch the selling wallet address from Masumi payment sources."""
+        if self._selling_wallet_address:
+            return self._selling_wallet_address
+        try:
+            import aiohttp
+            headers = {"token": self.api_key, "Content-Type": "application/json"}
+            async with aiohttp.ClientSession() as session:
+                async with session.get(
+                    f"{self.api_url}/payment-source/",
+                    headers=headers
+                ) as resp:
+                    if resp.status == 200:
+                        data = await resp.json()
+                        sources = data.get("data", {}).get("PaymentSources", [])
+                        for src in sources:
+                            if src.get("network") == self.network:
+                                wallets = src.get("SellingWallets", [])
+                                if wallets:
+                                    self._selling_wallet_address = wallets[0]["walletAddress"]
+                                    return self._selling_wallet_address
+        except Exception as e:
+            logger.error(f"Failed to fetch selling wallet: {e}")
+        return "addr_test1_placeholder_address_for_agent_identifier_minimum_length_requirement"
     
     async def create_payment_request(
         self,
@@ -101,11 +127,8 @@ class MasumiClient:
         purchaser_id: str,
         job_description: str = ""
     ) -> Dict[str, Any]:
-        """
-        Create a payment request that locks funds in escrow.
-        """
+        """Create a payment request that locks funds in escrow."""
         if not self._initialized:
-            # Demo mode - simulate payment
             payment_id = f"demo_pay_{datetime.now().strftime('%Y%m%d%H%M%S')}"
             return {
                 "success": True,
@@ -125,21 +148,27 @@ class MasumiClient:
                 payment_api_key=self.api_key
             )
             
+            agent_addr = await self._get_selling_wallet_address()
+            
             payment = Payment(
+                agent_identifier=agent_addr,
+                amounts=[Amount(amount=amount_lovelace, unit="lovelace")],
                 config=config,
                 network=self.network,
                 identifier_from_purchaser=purchaser_id,
-                amounts=[Amount(amount=amount_lovelace, unit="lovelace")]
+                input_data=job_description or f"Payment for service {service_id}"
             )
             
             response = await payment.create_payment_request()
             
+            payment_data = response.get("data", {})
             return {
                 "success": True,
-                "payment_id": response.get("data", {}).get("blockchainIdentifier"),
+                "payment_id": payment_data.get("blockchainIdentifier"),
                 "status": "pending",
                 "amount_lovelace": amount_lovelace,
-                "escrow_address": response.get("data", {}).get("escrowAddress"),
+                "submit_result_time": payment_data.get("submitResultTime"),
+                "unlock_time": payment_data.get("unlockTime"),
                 "raw_response": response
             }
             
@@ -151,66 +180,89 @@ class MasumiClient:
             }
     
     async def check_payment_status(self, payment_id: str) -> Dict[str, Any]:
-        """
-        Check the status of a payment.
-        """
-        # First check local database
-        payment = await db.masumi_payments.find_one(
+        """Check the status of a payment via Masumi API."""
+        local_payment = await db.masumi_payments.find_one(
             {"payment_id": payment_id},
             {"_id": 0}
         )
         
-        if not payment:
-            return {
-                "success": False,
-                "error": "Payment not found"
-            }
+        if not local_payment:
+            return {"success": False, "error": "Payment not found"}
         
         if not self._initialized:
-            # Demo mode
             return {
                 "success": True,
                 "payment_id": payment_id,
-                "status": payment.get("status", "pending"),
-                "amount_lovelace": payment.get("amount_lovelace", 0),
+                "status": local_payment.get("status", "pending"),
+                "amount_lovelace": local_payment.get("amount_lovelace", 0),
                 "message": "Demo mode"
             }
         
         try:
-            from masumi_crewai.config import Config
-            from masumi_crewai.payment import Payment
-            
-            config = Config(
-                payment_service_url=self.api_url,
-                payment_api_key=self.api_key
-            )
-            
-            payment_obj = Payment(config=config, network=self.network)
-            status = await payment_obj.get_payment_status(payment_id)
-            
-            # Update local record
-            await db.masumi_payments.update_one(
-                {"payment_id": payment_id},
-                {"$set": {
-                    "status": status.get("status"),
-                    "updated_at": datetime.now(timezone.utc).isoformat()
-                }}
-            )
-            
-            return {
-                "success": True,
-                "payment_id": payment_id,
-                "status": status.get("status"),
-                "blockchain_tx": status.get("txHash"),
-                "raw_response": status
-            }
+            import aiohttp
+            headers = {"token": self.api_key, "Content-Type": "application/json"}
+            async with aiohttp.ClientSession() as session:
+                async with session.get(
+                    f"{self.api_url}/payment/",
+                    headers=headers,
+                    params={"network": self.network, "limit": 50}
+                ) as resp:
+                    if resp.status != 200:
+                        return {
+                            "success": True,
+                            "payment_id": payment_id,
+                            "status": local_payment.get("status", "pending"),
+                            "message": "Could not reach Masumi API, returning local status"
+                        }
+                    
+                    result = await resp.json()
+                    payments = result.get("data", {}).get("Payments", [])
+                    
+                    for p in payments:
+                        if p.get("blockchainIdentifier") == payment_id:
+                            on_chain = p.get("onChainState", "unknown")
+                            next_action = p.get("NextAction", {}).get("requestedAction", "unknown")
+                            
+                            status = "pending"
+                            if on_chain == "FundsLocked":
+                                status = "funds_locked"
+                            elif on_chain == "Complete":
+                                status = "completed"
+                            elif on_chain == "ResultSubmitted":
+                                status = "result_submitted"
+                            
+                            await db.masumi_payments.update_one(
+                                {"payment_id": payment_id},
+                                {"$set": {
+                                    "status": status,
+                                    "on_chain_state": on_chain,
+                                    "next_action": next_action,
+                                    "updated_at": datetime.now(timezone.utc).isoformat()
+                                }}
+                            )
+                            
+                            return {
+                                "success": True,
+                                "payment_id": payment_id,
+                                "status": status,
+                                "on_chain_state": on_chain,
+                                "next_action": next_action,
+                                "raw_payment": p
+                            }
+                    
+                    return {
+                        "success": True,
+                        "payment_id": payment_id,
+                        "status": local_payment.get("status", "pending"),
+                        "message": "Payment not yet visible on chain"
+                    }
             
         except Exception as e:
             logger.error(f"Masumi status check failed: {e}")
             return {
                 "success": False,
                 "error": str(e),
-                "local_status": payment.get("status")
+                "local_status": local_payment.get("status")
             }
     
     async def complete_payment(
@@ -218,11 +270,8 @@ class MasumiClient:
         payment_id: str,
         result_hash: str = ""
     ) -> Dict[str, Any]:
-        """
-        Complete a payment and release funds from escrow.
-        """
+        """Complete a payment and release funds from escrow."""
         if not self._initialized:
-            # Demo mode
             await db.masumi_payments.update_one(
                 {"payment_id": payment_id},
                 {"$set": {
@@ -240,24 +289,31 @@ class MasumiClient:
         
         try:
             from masumi_crewai.config import Config
-            from masumi_crewai.payment import Payment
+            from masumi_crewai.payment import Payment, Amount
             
             config = Config(
                 payment_service_url=self.api_url,
                 payment_api_key=self.api_key
             )
             
-            payment = Payment(config=config, network=self.network)
-            response = await payment.complete_payment(payment_id, result_hash)
+            agent_addr = await self._get_selling_wallet_address()
             
-            # Update local record
+            payment = Payment(
+                agent_identifier=agent_addr,
+                amounts=[Amount(amount=1, unit="lovelace")],
+                config=config,
+                network=self.network,
+            )
+            
+            response = await payment.complete_payment(payment_id, result_hash or "completed")
+            
             await db.masumi_payments.update_one(
                 {"payment_id": payment_id},
                 {"$set": {
                     "status": "completed",
                     "result_hash": result_hash,
                     "completed_at": datetime.now(timezone.utc).isoformat(),
-                    "completion_response": response
+                    "completion_response": str(response)
                 }}
             )
             

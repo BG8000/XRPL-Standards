@@ -140,44 +140,54 @@ class MasumiClient:
             }
         
         try:
-            from masumi_crewai.config import Config
-            from masumi_crewai.payment import Payment, Amount
-            
-            config = Config(
-                payment_service_url=self.api_url,
-                payment_api_key=self.api_key
-            )
+            import aiohttp
+            import hashlib
             
             agent_addr = await self._get_selling_wallet_address()
+            input_hash = hashlib.sha256(
+                (job_description or f"Payment for service {service_id}").encode()
+            ).hexdigest()
             
-            payment = Payment(
-                agent_identifier=agent_addr,
-                amounts=[Amount(amount=amount_lovelace, unit="lovelace")],
-                config=config,
-                network=self.network,
-                identifier_from_purchaser=purchaser_id,
-                input_data=job_description or f"Payment for service {service_id}"
-            )
+            future_time = datetime.now(timezone.utc) + timedelta(hours=12)
+            formatted_time = future_time.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
             
-            response = await payment.create_payment_request()
-            
-            payment_data = response.get("data", {})
-            return {
-                "success": True,
-                "payment_id": payment_data.get("blockchainIdentifier"),
-                "status": "pending",
-                "amount_lovelace": amount_lovelace,
-                "submit_result_time": payment_data.get("submitResultTime"),
-                "unlock_time": payment_data.get("unlockTime"),
-                "raw_response": response
+            payload = {
+                "agentIdentifier": agent_addr,
+                "network": self.network,
+                "RequestedFunds": [{"amount": str(amount_lovelace), "unit": "lovelace"}],
+                "paymentType": "Web3CardanoV1",
+                "submitResultTime": formatted_time,
+                "identifierFromPurchaser": purchaser_id,
+                "inputHash": input_hash
             }
+            
+            headers = {"token": self.api_key, "Content-Type": "application/json"}
+            
+            async with aiohttp.ClientSession() as session:
+                async with session.post(
+                    f"{self.api_url}/payment/",
+                    headers=headers,
+                    json=payload
+                ) as resp:
+                    if resp.status != 200:
+                        error_text = await resp.text()
+                        return {"success": False, "error": f"Masumi API error ({resp.status}): {error_text}"}
+                    
+                    result = await resp.json()
+                    payment_data = result.get("data", {})
+                    return {
+                        "success": True,
+                        "payment_id": payment_data.get("blockchainIdentifier"),
+                        "status": "pending",
+                        "amount_lovelace": amount_lovelace,
+                        "submit_result_time": payment_data.get("submitResultTime"),
+                        "unlock_time": payment_data.get("unlockTime"),
+                        "raw_response": result
+                    }
             
         except Exception as e:
             logger.error(f"Masumi payment creation failed: {e}")
-            return {
-                "success": False,
-                "error": str(e)
-            }
+            return {"success": False, "error": str(e)}
     
     async def check_payment_status(self, payment_id: str) -> Dict[str, Any]:
         """Check the status of a payment via Masumi API."""

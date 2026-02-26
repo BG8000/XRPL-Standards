@@ -46,7 +46,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://agent-marketplace-26.preview.emergentagent.com/api/mulerun/email-compose",
+        "url": "https://ai-service-hub-15.preview.emergentagent.com/api/mulerun/email-compose",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,

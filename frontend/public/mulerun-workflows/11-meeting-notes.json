@@ -41,7 +41,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://agent-marketplace-26.preview.emergentagent.com/api/mulerun/meeting-notes",
+        "url": "https://ai-service-hub-15.preview.emergentagent.com/api/mulerun/meeting-notes",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,

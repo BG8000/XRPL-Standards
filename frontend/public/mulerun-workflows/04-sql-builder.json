@@ -41,7 +41,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://agent-marketplace-26.preview.emergentagent.com/api/mulerun/sql-builder",
+        "url": "https://ai-service-hub-15.preview.emergentagent.com/api/mulerun/sql-builder",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,

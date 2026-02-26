@@ -45,7 +45,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://agent-marketplace-26.preview.emergentagent.com/api/mulerun/code-explain",
+        "url": "https://ai-service-hub-15.preview.emergentagent.com/api/mulerun/code-explain",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,

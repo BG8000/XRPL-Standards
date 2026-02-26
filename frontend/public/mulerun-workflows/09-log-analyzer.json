@@ -40,7 +40,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://agent-marketplace-26.preview.emergentagent.com/api/mulerun/log-analyzer",
+        "url": "https://ai-service-hub-15.preview.emergentagent.com/api/mulerun/log-analyzer",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,

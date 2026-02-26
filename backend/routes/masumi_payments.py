@@ -95,30 +95,28 @@ class MasumiClient:
         self._initialized = bool(MASUMI_API_KEY)
         self._selling_wallet_address = None
     
-    async def _get_selling_wallet_address(self) -> str:
-        """Fetch the selling wallet address from Masumi payment sources."""
-        if self._selling_wallet_address:
-            return self._selling_wallet_address
+    async def _get_agent_identifier(self) -> str:
+        """Fetch the registered agent identifier from Masumi registry."""
+        if hasattr(self, '_agent_identifier') and self._agent_identifier:
+            return self._agent_identifier
         try:
             import aiohttp
             headers = {"token": self.api_key, "Content-Type": "application/json"}
             async with aiohttp.ClientSession() as session:
                 async with session.get(
-                    f"{self.api_url}/payment-source/",
+                    f"{self.api_url}/registry/?network={self.network}",
                     headers=headers
                 ) as resp:
                     if resp.status == 200:
                         data = await resp.json()
-                        sources = data.get("data", {}).get("PaymentSources", [])
-                        for src in sources:
-                            if src.get("network") == self.network:
-                                wallets = src.get("SellingWallets", [])
-                                if wallets:
-                                    self._selling_wallet_address = wallets[0]["walletAddress"]
-                                    return self._selling_wallet_address
+                        assets = data.get("data", {}).get("Assets", [])
+                        for a in assets:
+                            if a.get("state") == "RegistrationConfirmed" and a.get("agentIdentifier"):
+                                self._agent_identifier = a["agentIdentifier"]
+                                return self._agent_identifier
         except Exception as e:
-            logger.error(f"Failed to fetch selling wallet: {e}")
-        return "addr_test1_placeholder_address_for_agent_identifier_minimum_length_requirement"
+            logger.error(f"Failed to fetch agent identifier: {e}")
+        return None
     
     async def create_payment_request(
         self,

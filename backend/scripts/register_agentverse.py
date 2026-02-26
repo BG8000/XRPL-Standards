@@ -24,12 +24,12 @@ if not AGENTVERSE_KEY:
 
 try:
     from fetchai.registration import register_with_agentverse
-    from uagents_core.crypto import Identity
+    from uagents_core.identity import Identity
 except ImportError:
     print("Installing required packages...")
     os.system("pip install fetchai uagents-core")
     from fetchai.registration import register_with_agentverse
-    from uagents_core.crypto import Identity
+    from uagents_core.identity import Identity
 
 # Agent Configuration
 AGENT_NAME = "NEXUS AI Services"

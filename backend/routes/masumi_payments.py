@@ -597,6 +597,165 @@ async def get_payment_information(service_id: str):
     )
 
 
+# ============================================
+# Masumi Wallet & Registration Management
+# ============================================
+
+@router.get("/wallets")
+async def get_masumi_wallets():
+    """Get wallet addresses and funding status from the Masumi payment service."""
+    if not masumi_client._initialized:
+        return {"configured": False, "message": "Masumi API not configured"}
+    
+    try:
+        import aiohttp
+        headers = {"token": masumi_client.api_key, "Content-Type": "application/json"}
+        
+        async with aiohttp.ClientSession() as session:
+            async with session.get(
+                f"{masumi_client.api_url}/payment-source/",
+                headers=headers
+            ) as resp:
+                if resp.status != 200:
+                    raise HTTPException(status_code=502, detail="Failed to reach Masumi service")
+                data = await resp.json()
+                sources = data.get("data", {}).get("PaymentSources", [])
+                
+                result = []
+                for src in sources:
+                    if src.get("network") == MASUMI_NETWORK:
+                        selling = [{"id": w["id"], "address": w["walletAddress"], "vkey": w["walletVkey"], "type": "selling"} for w in src.get("SellingWallets", [])]
+                        purchasing = [{"id": w["id"], "address": w["walletAddress"], "vkey": w["walletVkey"], "type": "purchasing"} for w in src.get("PurchasingWallets", [])]
+                        result.append({
+                            "network": src["network"],
+                            "selling_wallets": selling,
+                            "purchasing_wallets": purchasing,
+                            "faucet_url": "https://docs.cardano.org/cardano-testnets/tools/faucet/"
+                        })
+                
+                return {"configured": True, "payment_sources": result}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/register-agent")
+async def register_agent_on_chain():
+    """
+    Register NEXUS as an agent on the Masumi on-chain registry.
+    Requires the selling wallet to be funded with test ADA first.
+    """
+    if not masumi_client._initialized:
+        raise HTTPException(status_code=400, detail="Masumi API not configured")
+    
+    try:
+        import aiohttp
+        headers = {"token": masumi_client.api_key, "Content-Type": "application/json"}
+        
+        # Get selling wallet vkey
+        selling_vkey = None
+        async with aiohttp.ClientSession() as session:
+            async with session.get(
+                f"{masumi_client.api_url}/payment-source/",
+                headers=headers
+            ) as resp:
+                data = await resp.json()
+                sources = data.get("data", {}).get("PaymentSources", [])
+                for src in sources:
+                    if src.get("network") == MASUMI_NETWORK:
+                        wallets = src.get("SellingWallets", [])
+                        if wallets:
+                            selling_vkey = wallets[0]["walletVkey"]
+                            break
+        
+        if not selling_vkey:
+            raise HTTPException(status_code=400, detail="No selling wallet found")
+        
+        api_base = os.environ.get("REACT_APP_BACKEND_URL", "https://agent-marketplace-38.preview.emergentagent.com")
+        
+        payload = {
+            "network": MASUMI_NETWORK,
+            "sellingWalletVkey": selling_vkey,
+            "name": "NEXUS AI Services",
+            "apiBaseUrl": f"{api_base}/api/masumi",
+            "description": "AI-powered services marketplace with 29+ tools",
+            "Tags": ["ai", "marketplace"],
+            "ExampleOutputs": [
+                {"name": "AI Analysis Output", "url": "https://example.com/output.txt", "mimeType": "text/plain"}
+            ],
+            "Capability": {"name": "MultiAIService", "version": "1.0"},
+            "AgentPricing": {
+                "pricingType": "Fixed",
+                "Pricing": [{"unit": "", "amount": "2000000"}]
+            },
+            "Author": {
+                "name": "NEXUS Marketplace",
+                "contactEmail": "admin@nexus.ai",
+                "organization": "NEXUS AI"
+            }
+        }
+        
+        async with aiohttp.ClientSession() as session:
+            async with session.post(
+                f"{masumi_client.api_url}/registry/",
+                headers=headers,
+                json=payload
+            ) as resp:
+                result = await resp.json()
+                if result.get("status") != "success":
+                    raise HTTPException(status_code=400, detail=result.get("error", {}).get("message", "Registration failed"))
+                return {
+                    "success": True,
+                    "registration": result.get("data", {}),
+                    "message": "Agent registration requested. The monitoring service will submit the on-chain transaction. Ensure the selling wallet is funded with test ADA."
+                }
+                
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/registry-status")
+async def get_registry_status():
+    """Check the on-chain registration status of the NEXUS agent."""
+    if not masumi_client._initialized:
+        return {"configured": False, "message": "Masumi API not configured"}
+    
+    try:
+        import aiohttp
+        headers = {"token": masumi_client.api_key, "Content-Type": "application/json"}
+        
+        async with aiohttp.ClientSession() as session:
+            async with session.get(
+                f"{masumi_client.api_url}/registry/?network={MASUMI_NETWORK}",
+                headers=headers
+            ) as resp:
+                data = await resp.json()
+                assets = data.get("data", {}).get("Assets", [])
+                
+                return {
+                    "configured": True,
+                    "registered_agents": len(assets),
+                    "agents": [
+                        {
+                            "id": a.get("id"),
+                            "name": a.get("name"),
+                            "state": a.get("state"),
+                            "agent_identifier": a.get("agentIdentifier"),
+                            "error": a.get("error"),
+                            "wallet": a.get("SmartContractWallet", {}).get("walletAddress"),
+                            "pricing": a.get("AgentPricing"),
+                            "transaction": a.get("CurrentTransaction")
+                        }
+                        for a in assets
+                    ]
+                }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.post("/start_job")
 async def start_job(request: Request):
     """

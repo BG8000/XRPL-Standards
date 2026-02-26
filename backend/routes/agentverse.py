@@ -440,15 +440,32 @@ async def handle_chat(request: Request):
         # Handle other message formats if uagents parsing failed
         if not message_text:
             if "payload" in body and "sender" in body:
-                # Legacy envelope format
+                # Envelope format - payload might be string or dict
                 envelope = Envelope(**body)
-                if envelope.payload and "content" in envelope.payload:
-                    msg = ChatMessage(**envelope.payload)
+                payload = envelope.payload
+                
+                # Parse payload if it's a JSON string
+                if isinstance(payload, str):
+                    import json
+                    try:
+                        payload = json.loads(payload)
+                    except json.JSONDecodeError:
+                        logger.warning(f"Failed to parse payload as JSON: {payload[:100]}")
+                        payload = None
+                
+                if payload and isinstance(payload, dict) and "content" in payload:
+                    msg = ChatMessage(**payload)
                     message_text = msg.text()
                     sender = envelope.sender
                     session_id = envelope.session or f"session_{datetime.now().strftime('%Y%m%d%H%M%S')}"
+                    logger.info(f"Parsed envelope from {sender}: {message_text[:100] if message_text else 'empty'}")
+                elif payload and isinstance(payload, dict) and "text" in payload:
+                    message_text = payload.get("text", "")
+                    sender = envelope.sender
+                    session_id = envelope.session or f"session_{datetime.now().strftime('%Y%m%d%H%M%S')}"
                 else:
-                    return {"error": "Invalid payload format"}
+                    logger.warning(f"Invalid payload format: {payload}")
+                    return {"error": "Invalid payload format", "received": str(payload)[:200]}
             elif "message" in body:
                 # Simplified format
                 message_text = body["message"]

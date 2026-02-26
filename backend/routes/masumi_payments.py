@@ -298,48 +298,45 @@ class MasumiClient:
             }
         
         try:
-            from masumi_crewai.config import Config
-            from masumi_crewai.payment import Payment, Amount
-            
-            config = Config(
-                payment_service_url=self.api_url,
-                payment_api_key=self.api_key
-            )
-            
-            agent_addr = await self._get_selling_wallet_address()
-            
-            payment = Payment(
-                agent_identifier=agent_addr,
-                amounts=[Amount(amount=1, unit="lovelace")],
-                config=config,
-                network=self.network,
-            )
-            
-            response = await payment.complete_payment(payment_id, result_hash or "completed")
-            
-            await db.masumi_payments.update_one(
-                {"payment_id": payment_id},
-                {"$set": {
-                    "status": "completed",
-                    "result_hash": result_hash,
-                    "completed_at": datetime.now(timezone.utc).isoformat(),
-                    "completion_response": str(response)
-                }}
-            )
-            
-            return {
-                "success": True,
-                "payment_id": payment_id,
-                "status": "completed",
-                "raw_response": response
+            import aiohttp
+            headers = {"token": self.api_key, "Content-Type": "application/json"}
+            payload = {
+                "network": self.network,
+                "blockchainIdentifier": payment_id,
+                "submitResultHash": result_hash or "completed"
             }
+            
+            async with aiohttp.ClientSession() as session:
+                async with session.post(
+                    f"{self.api_url}/payment/submit-result",
+                    headers=headers,
+                    json=payload
+                ) as resp:
+                    result = await resp.json()
+                    
+                    if resp.status != 200:
+                        return {"success": False, "error": f"Masumi API error: {result}"}
+                    
+                    await db.masumi_payments.update_one(
+                        {"payment_id": payment_id},
+                        {"$set": {
+                            "status": "completed",
+                            "result_hash": result_hash,
+                            "completed_at": datetime.now(timezone.utc).isoformat(),
+                            "completion_response": str(result)
+                        }}
+                    )
+                    
+                    return {
+                        "success": True,
+                        "payment_id": payment_id,
+                        "status": "completed",
+                        "raw_response": result
+                    }
             
         except Exception as e:
             logger.error(f"Masumi payment completion failed: {e}")
-            return {
-                "success": False,
-                "error": str(e)
-            }
+            return {"success": False, "error": str(e)}
 
 
 # Initialize client

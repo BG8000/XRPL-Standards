@@ -1,0 +1,24 @@
+[tool.poetry]
+name = "nexus-olas-mech"
+version = "1.0.0"
+description = "NEXUS AI Services - Olas Mech Package with 29 AI-powered tools"
+authors = ["NEXUS AI <contact@nexus-ai.com>"]
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = ">=3.10,<3.12"
+mech-client = "^0.3.0"
+open-autonomy = "^0.15.0"
+requests = "^2.31.0"
+pydantic = "^2.0.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^7.4.0"
+black = "^23.0.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry.scripts]
+nexus-mech = "nexus_mech.cli:main"

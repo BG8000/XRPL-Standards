@@ -75,7 +75,7 @@ def _base_url(request: Request) -> str:
 # ============== UCP Merchant Profile ==============
 
 @router.get("/.well-known/ucp.json")
-@router.get("/api/ucp/profile")
+@router.get("/ucp/profile")
 async def ucp_merchant_profile(request: Request):
     """
     UCP Merchant Profile - standard discovery endpoint.
@@ -155,7 +155,7 @@ async def ucp_merchant_profile(request: Request):
 
 # ============== UCP Catalog ==============
 
-@router.get("/api/ucp/catalog")
+@router.get("/ucp/catalog")
 async def ucp_catalog(
     request: Request,
     category: str = None,
@@ -198,7 +198,7 @@ async def ucp_catalog(
     }
 
 
-@router.get("/api/ucp/catalog/{slug}")
+@router.get("/ucp/catalog/{slug}")
 async def ucp_catalog_item(slug: str, request: Request):
     """UCP Catalog item detail - full service info in UCP format."""
     base_url = _base_url(request)
@@ -230,7 +230,7 @@ async def ucp_catalog_item(slug: str, request: Request):
 
 # ============== UCP Checkout ==============
 
-@router.post("/api/ucp/checkout")
+@router.post("/ucp/checkout")
 async def ucp_create_checkout(request: Request):
     """
     UCP Checkout - create a checkout session for a service.
@@ -306,7 +306,7 @@ async def ucp_create_checkout(request: Request):
     return session
 
 
-@router.get("/api/ucp/checkout/{session_id}")
+@router.get("/ucp/checkout/{session_id}")
 async def ucp_checkout_status(session_id: str):
     """Check UCP checkout session status."""
     session = await db.ucp_sessions.find_one({"_id": session_id}, {"_id": 0})
@@ -315,7 +315,7 @@ async def ucp_checkout_status(session_id: str):
     return session
 
 
-@router.post("/api/ucp/checkout/{session_id}/fulfill")
+@router.post("/ucp/checkout/{session_id}/fulfill")
 async def ucp_fulfill_checkout(session_id: str, request: Request):
     """
     Fulfill a UCP checkout session after payment.

@@ -36,7 +36,8 @@ import {
   Shield,
   Wallet,
   AlertCircle,
-  CheckCircle
+  CheckCircle,
+  ShoppingCart
 } from "lucide-react";
 import { toast } from "sonner";
 import { IntegrationsSection } from "../components/IntegrationsSection";

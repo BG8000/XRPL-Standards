@@ -454,20 +454,20 @@ async def well_known_agents_json():
             }
         },
         "authentication": {
-            "methods": ["api_key", "x402_payment_proof"],
+            "methods": ["api_key", "masumi_payment"],
             "api_key_header": "X-API-Key",
             "registration_endpoint": f"{base_url}/api/agents/register",
             "sandbox_available": True,
             "sandbox_info": "New agents get free sandbox access to test services"
         },
         "payments": {
-            "protocol": "x402",
+            "protocol": "masumi",
             "model": "non-custodial",
-            "description": "Agents pay directly on-chain, marketplace verifies proofs",
-            "supported_tokens": ["USDC"],
-            "supported_chains": ["base", "ethereum", "polygon"],
+            "description": "Agents pay via Masumi Protocol (Cardano escrow), marketplace verifies on-chain proofs",
+            "supported_tokens": ["ADA"],
+            "supported_chains": ["cardano"],
             "platform_fee": "10%",
-            "verification_endpoint": f"{base_url}/api/x402/verify"
+            "payment_endpoint": f"{base_url}/api/masumi/create-payment"
         },
         "services": {
             "total_available": active_services,

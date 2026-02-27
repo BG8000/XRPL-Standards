@@ -178,6 +178,8 @@ export default function RegisterService() {
           // AITP - AI Transaction Protocol
           aitp_enabled: data.aitp_enabled || false,
           aitp_endpoint: data.aitp_endpoint || "",
+          // UCP - Universal Commerce Protocol
+          ucp_enabled: data.ucp_enabled || false,
           // agents.json Configuration
           agents_json_enabled: data.agents_json_enabled || false,
           agents_json_mode: data.agents_json_custom ? "custom_content" : "auto",

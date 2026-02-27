@@ -374,7 +374,7 @@ async def a2a_invoke_service(service_slug: str, request: Request):
 
     # Forward to the actual original service endpoint internally
     import aiohttp
-    base_url = _get_base_url()
+    base_url = str(request.base_url).rstrip("/").replace("http://", "https://") if "localhost" not in str(request.base_url) else str(request.base_url).rstrip("/")
     service_url = f"{base_url}/api/original-services/{service_slug}"
 
     headers = {"Content-Type": "application/json"}

@@ -119,7 +119,7 @@ async def list_mcp_tools():
             # Protocol Compatibility
             "protocols": {
                 "mcp": svc.get("mcp_compatible", False),
-                "x402": svc.get("x402_enabled", False),
+                "masumi": True,
                 "acp": svc.get("acp_enabled", False),
                 "a2a": svc.get("a2a_enabled", False),
                 "anp": svc.get("anp_enabled", False),
@@ -158,7 +158,7 @@ async def list_mcp_tools():
         "protocol": "MCP",
         "version": "1.0",
         "payment_required": True,
-        "payment_method": "x402",
+        "payment_method": "masumi",
         "sandbox_available": any(svc.get("sandbox_enabled") for svc in services),
         "protocols_available": {
             "acp": any(svc.get("acp_enabled") for svc in services),

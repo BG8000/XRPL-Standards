@@ -200,10 +200,8 @@ export default function RegisterService() {
           huggingface_model_id: data.huggingface_model_id || "",
           huggingface_space_id: data.huggingface_space_id || "",
           huggingface_metadata: data.huggingface_metadata || null,
-          // x402 Non-Custodial Payments
-          x402_enabled: data.x402_enabled || false,
-          provider_wallet_address: data.provider_wallet_address || "",
-          preferred_chain: data.preferred_chain || "base"
+          // Masumi Payment
+          masumi_enabled: data.masumi_enabled !== false,
         });
       }
     } catch (error) {
@@ -416,10 +414,8 @@ export default function RegisterService() {
         huggingface_model_id: formData.huggingface_model_id || null,
         huggingface_space_id: formData.huggingface_space_id || null,
         huggingface_metadata: formData.huggingface_metadata || null,
-        // x402 Non-Custodial Payments
-        x402_enabled: formData.x402_enabled || false,
-        provider_wallet_address: formData.provider_wallet_address || null,
-        preferred_chain: formData.preferred_chain || "base"
+        // Masumi Payment
+        masumi_enabled: formData.masumi_enabled !== false,
       };
 
       const url = isEditing ? `${API}/services/${serviceId}` : `${API}/services/`;

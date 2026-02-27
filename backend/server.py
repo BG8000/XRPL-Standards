@@ -153,6 +153,28 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Masumi auto-completion middleware
+@app.middleware("http")
+async def masumi_auto_complete_middleware(request: Request, call_next):
+    """After successful service execution with Masumi payment, auto-submit result to release escrow."""
+    response = await call_next(request)
+    
+    # Only process successful responses to service endpoints
+    if (response.status_code == 200 
+        and "/api/original-services/" in request.url.path
+        and request.method == "POST"):
+        
+        payment_proof = request.headers.get("x-payment-proof", "")
+        # Check if it's a Masumi payment (long hex string)
+        if len(payment_proof) > 100 and all(c in '0123456789abcdef' for c in payment_proof.lower()):
+            import asyncio
+            from routes.payment_verification import complete_masumi_payment
+            asyncio.create_task(
+                complete_masumi_payment(payment_proof, f"Service completed: {request.url.path}")
+            )
+    
+    return response
+
 # Import routers
 from routes.auth import router as auth_router
 from routes.services import router as services_router

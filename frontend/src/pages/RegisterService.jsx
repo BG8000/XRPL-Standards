@@ -124,8 +124,8 @@ export default function RegisterService() {
     huggingface_model_id: "",
     huggingface_space_id: "",
     huggingface_metadata: null,
-    // x402 Non-Custodial Payments
-    x402_enabled: false,
+    // Payment via Masumi
+    masumi_enabled: true,
     provider_wallet_address: "",
     preferred_chain: "base"
   });

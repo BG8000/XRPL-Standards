@@ -173,7 +173,7 @@ if response.status_code == 200:
     result = response.json()
     print(f"Success: {result}")
 elif response.status_code == 402:
-    # Payment required - x402 flow
+    # Payment required - Masumi flow
     payment_info = response.json()
     print(f"Payment required: {payment_info['payment_details']}")
 

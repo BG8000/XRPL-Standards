@@ -23,7 +23,7 @@ router = APIRouter(prefix="/mcp", tags=["MCP Gateway"])
 
 
 def generate_payment_proof(agent_id: str, amount: float) -> str:
-    """Generate a mock x402 payment proof"""
+    """Generate a mock payment proof for sandbox mode"""
     proof_data = {
         "proof_id": f"proof_{uuid.uuid4().hex[:16]}",
         "agent_id": agent_id,
@@ -35,7 +35,7 @@ def generate_payment_proof(agent_id: str, amount: float) -> str:
 
 
 def verify_payment_proof(proof_str: str, expected_amount: float) -> tuple:
-    """Verify a mock x402 payment proof"""
+    """Verify a mock payment proof for sandbox mode"""
     try:
         proof_data = json.loads(proof_str)
         if proof_data.get("amount", 0) >= expected_amount:

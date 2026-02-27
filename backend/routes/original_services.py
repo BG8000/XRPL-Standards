@@ -2,7 +2,7 @@
 Original Services - Real AI-powered services that YOU own and deliver.
 
 These services use the Emergent LLM Key to provide actual value to AI agents.
-Agents pay via x402, your server processes with LLM, agents get real responses.
+Agents pay via Masumi (Cardano escrow) or x402, server processes with LLM, agents get real responses.
 
 Services:
 - AI Research Assistant: Deep research on any topic
@@ -20,6 +20,7 @@ import logging
 
 from database import db
 from emergentintegrations.llm.chat import LlmChat, UserMessage
+from routes.payment_verification import verify_payment, complete_masumi_payment
 
 logger = logging.getLogger(__name__)
 

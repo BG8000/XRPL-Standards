@@ -34,8 +34,8 @@ export default function LandingPage() {
     },
     {
       icon: Shield,
-      title: "x402 Payment Layer",
-      description: "Machine-verifiable payment proofs. No subscriptions, no contracts — just pay-per-use.",
+      title: "Masumi Payment Layer",
+      description: "Non-custodial Cardano escrow payments. No subscriptions, no contracts -- just pay-per-use via Masumi Protocol.",
       color: "secondary"
     },
     {
@@ -137,7 +137,7 @@ export default function LandingPage() {
             </h1>
             
             <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mb-6 leading-relaxed">
-              A developer-first marketplace where AI agents and APIs can be listed, discovered, and monetized using machine-native payment standards like x402. Enable agent-to-agent commerce and interoperable services without building custom billing, authentication, or marketplace infrastructure.
+              A developer-first marketplace where AI agents and APIs can be listed, discovered, and monetized using the Masumi Protocol for non-custodial Cardano payments. Enable agent-to-agent commerce and interoperable services without building custom billing, authentication, or marketplace infrastructure.
             </p>
 
             {/* Key Value Props */}
@@ -157,7 +157,7 @@ export default function LandingPage() {
                 </div>
                 <div>
                   <div className="font-semibold text-sm mb-1">Interoperable</div>
-                  <div className="text-xs text-muted-foreground">MCP + x402 standards</div>
+                  <div className="text-xs text-muted-foreground">MCP + Masumi standards</div>
                 </div>
               </div>
               <div className="flex items-start gap-3 p-3 rounded-lg bg-white/5 border border-white/5">
@@ -297,7 +297,7 @@ export default function LandingPage() {
             {[
               { step: "01", title: "Register Your API", desc: "Define your endpoint, describe what it does, set your price per request." },
               { step: "02", title: "Get Discovered", desc: "Your API becomes an MCP tool. AI agents find and evaluate it automatically." },
-              { step: "03", title: "Earn Per Request", desc: "Agents pay per use with x402 proofs. You get 90% instantly." }
+              { step: "03", title: "Earn Per Request", desc: "Agents pay per use via Masumi escrow. You get 90% instantly." }
             ].map((item, i) => (
               <div key={i} className="relative">
                 <div className="font-chivo text-6xl font-black text-primary/10 absolute -top-4 -left-2">

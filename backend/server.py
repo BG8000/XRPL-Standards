@@ -368,6 +368,7 @@ app.include_router(agentverse_router, prefix="/api")
 
 # Masumi Payment Protocol router
 app.include_router(masumi_router, prefix="/api")
+app.include_router(revenue_router, prefix="/api")
 
 
 # Health check endpoint

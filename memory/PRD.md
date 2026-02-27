@@ -1,7 +1,7 @@
 # NEXUS - AI Agent Marketplace
 
 ## Original Problem Statement
-Build a marketplace where businesses can offer APIs, data services, and AI tools for autonomous AI agents to discover, pay for, and use on demand. The platform must be strictly non-custodial — it verifies on-chain payment proofs but never holds user funds.
+Build a marketplace where businesses can offer APIs, data services, and AI tools for autonomous AI agents to discover, pay for, and use on demand. The platform must be strictly non-custodial -- it verifies on-chain payment proofs but never holds user funds.
 
 ## Core Architecture
 - **Frontend**: React (port 3000)
@@ -9,7 +9,7 @@ Build a marketplace where businesses can offer APIs, data services, and AI tools
 - **Database**: MongoDB
 - **Authentication**: Emergent-managed Google social login
 - **AI**: Multi-provider LLM via Emergent LLM Key (GPT-5.2)
-- **Payments**: Masumi Protocol (Cardano blockchain, non-custodial escrow) — **MAINNET LIVE**
+- **Payments**: Masumi Protocol (Cardano blockchain, non-custodial escrow) -- **MAINNET LIVE**
 
 ## MAINNET DEPLOYMENT (Feb 27, 2026)
 
@@ -29,13 +29,13 @@ Build a marketplace where businesses can offer APIs, data services, and AI tools
 
 ## Full Agent Flow (Production)
 ```
-1. Agent discovers services → GET /api/mcp/tools (29 services)
-2. Agent creates payment → POST /api/masumi/create-payment
-3. Buyer locks funds in escrow → POST /purchase/ (Masumi API)
-4. Agent calls service → POST /api/original-services/{service}
+1. Agent discovers services -> GET /api/mcp/tools (29 services)
+2. Agent creates payment -> POST /api/masumi/create-payment
+3. Buyer locks funds in escrow -> POST /purchase/ (Masumi API)
+4. Agent calls service -> POST /api/original-services/{service}
    with X-Payment-Proof: {masumi_payment_id}
-5. Service verifies on-chain FundsLocked → executes AI service
-6. Auto-completion middleware submits result hash → escrow releases
+5. Service verifies on-chain FundsLocked -> executes AI service
+6. Auto-completion middleware submits result hash -> escrow releases
 ```
 
 ## Key API Endpoints
@@ -52,6 +52,11 @@ Build a marketplace where businesses can offer APIs, data services, and AI tools
 - `POST /api/masumi/create-payment` - Create escrow payment
 - `GET /api/masumi/payment/{id}` - Check payment status
 
+### Revenue Dashboard
+- `GET /api/revenue/dashboard` - Main revenue metrics (Mainnet)
+- `GET /api/revenue/payments` - Payment history from Masumi
+- `GET /api/revenue/services` - Per-service revenue breakdown
+
 ### AI Services (require X-Payment-Proof header)
 - 29+ services under /api/original-services/
 
@@ -64,14 +69,15 @@ Build a marketplace where businesses can offer APIs, data services, and AI tools
 - [x] Mainnet deployment - agent registered on Cardano mainnet
 - [x] Auto-completion middleware for escrow release
 - [x] Replay protection
+- [x] Revenue Dashboard - route /revenue, nav links, backend APIs
+- [x] x402 payment logic fully removed - replaced with Masumi references
 
 ### P1 - Next
 - [ ] Deploy to production (user needs to click deploy)
-- [ ] Complete Agentverse Hosted Agent (user action)
-- [ ] Remove deprecated x402 logic
+- [ ] Complete Agentverse Hosted Agent (user action required)
+- [ ] Clean up dead x402 page files from disk (X402EcosystemPage.jsx, X402PaymentsPage.jsx, X402AdminPage.jsx)
 
 ### P2 - Future
-- [ ] Provider Analytics Dashboard
 - [ ] SingularityNET / Autonolas integration
 - [ ] AG-UI Protocol streaming
 - [ ] Service Reviews & Ratings
@@ -82,3 +88,4 @@ Build a marketplace where businesses can offer APIs, data services, and AI tools
 - SEED_ONLY_IF_EMPTY set to false (allows re-seeding)
 - Mainnet smart contracts are still in audit (low risk for sellers, small amounts)
 - Registration used ~0.25 ADA in fees
+- x402 dead files still on disk but NOT imported/routed (safe to delete)

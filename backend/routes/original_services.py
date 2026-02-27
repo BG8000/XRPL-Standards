@@ -2,7 +2,7 @@
 Original Services - Real AI-powered services that YOU own and deliver.
 
 These services use the Emergent LLM Key to provide actual value to AI agents.
-Agents pay via Masumi (Cardano escrow) or x402, server processes with LLM, agents get real responses.
+Agents pay via Masumi (Cardano escrow), server processes with LLM, agents get real responses.
 
 Services:
 - AI Research Assistant: Deep research on any topic

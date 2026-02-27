@@ -27,7 +27,7 @@ EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY")
 
 # ============== Payment Verification ==============
 
-async def verify_x402_payment(tx_hash: Optional[str], service_name: str) -> bool:
+async def verify_service_payment(tx_hash: Optional[str], service_name: str) -> bool:
     """Unified payment verification - supports x402, Masumi, and sandbox."""
     return await verify_payment(tx_hash, service_name)
 
@@ -64,7 +64,7 @@ async def email_compose_service(
     """
     request_id = f"email_{uuid.uuid4().hex[:12]}"
     
-    if not await verify_x402_payment(x_payment_proof, "email_compose"):
+    if not await verify_service_payment(x_payment_proof, "email_compose"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -173,7 +173,7 @@ async def sql_builder_service(
     """
     request_id = f"sql_{uuid.uuid4().hex[:12]}"
     
-    if not await verify_x402_payment(x_payment_proof, "sql_builder"):
+    if not await verify_service_payment(x_payment_proof, "sql_builder"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -301,7 +301,7 @@ async def regex_generator_service(
     """
     request_id = f"regex_{uuid.uuid4().hex[:12]}"
     
-    if not await verify_x402_payment(x_payment_proof, "regex_generator"):
+    if not await verify_service_payment(x_payment_proof, "regex_generator"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -439,7 +439,7 @@ async def log_analyzer_service(
     """
     request_id = f"log_{uuid.uuid4().hex[:12]}"
     
-    if not await verify_x402_payment(x_payment_proof, "log_analyzer"):
+    if not await verify_service_payment(x_payment_proof, "log_analyzer"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -539,7 +539,7 @@ async def data_transform_service(
     """
     request_id = f"transform_{uuid.uuid4().hex[:12]}"
     
-    if not await verify_x402_payment(x_payment_proof, "data_transform"):
+    if not await verify_service_payment(x_payment_proof, "data_transform"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -654,7 +654,7 @@ async def data_profile_service(
     """
     request_id = f"profile_{uuid.uuid4().hex[:12]}"
     
-    if not await verify_x402_payment(x_payment_proof, "data_profile"):
+    if not await verify_service_payment(x_payment_proof, "data_profile"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -756,7 +756,7 @@ async def meeting_notes_service(
     """
     request_id = f"meeting_{uuid.uuid4().hex[:12]}"
     
-    if not await verify_x402_payment(x_payment_proof, "meeting_notes"):
+    if not await verify_service_payment(x_payment_proof, "meeting_notes"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -855,7 +855,7 @@ async def doc_writer_service(
     """
     request_id = f"doc_{uuid.uuid4().hex[:12]}"
     
-    if not await verify_x402_payment(x_payment_proof, "doc_writer"):
+    if not await verify_service_payment(x_payment_proof, "doc_writer"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -953,7 +953,7 @@ async def changelog_service(
     """
     request_id = f"changelog_{uuid.uuid4().hex[:12]}"
     
-    if not await verify_x402_payment(x_payment_proof, "changelog"):
+    if not await verify_service_payment(x_payment_proof, "changelog"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -1058,7 +1058,7 @@ async def error_explain_service(
     """
     request_id = f"error_{uuid.uuid4().hex[:12]}"
     
-    if not await verify_x402_payment(x_payment_proof, "error_explain"):
+    if not await verify_service_payment(x_payment_proof, "error_explain"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -1161,7 +1161,7 @@ async def commit_message_service(
     """
     request_id = f"commit_{uuid.uuid4().hex[:12]}"
     
-    if not await verify_x402_payment(x_payment_proof, "commit_message"):
+    if not await verify_service_payment(x_payment_proof, "commit_message"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -1260,7 +1260,7 @@ async def cron_builder_service(
     """
     request_id = f"cron_{uuid.uuid4().hex[:12]}"
     
-    if not await verify_x402_payment(x_payment_proof, "cron_builder"):
+    if not await verify_service_payment(x_payment_proof, "cron_builder"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -1367,7 +1367,7 @@ async def grammar_fix_service(
     """
     request_id = f"grammar_{uuid.uuid4().hex[:12]}"
     
-    if not await verify_x402_payment(x_payment_proof, "grammar_fix"):
+    if not await verify_service_payment(x_payment_proof, "grammar_fix"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -1483,7 +1483,7 @@ async def code_explain_service(
     """
     request_id = f"explain_{uuid.uuid4().hex[:12]}"
     
-    if not await verify_x402_payment(x_payment_proof, "code_explain"):
+    if not await verify_service_payment(x_payment_proof, "code_explain"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -1606,7 +1606,7 @@ async def quick_translate_service(
     """
     request_id = f"translate_{uuid.uuid4().hex[:12]}"
     
-    if not await verify_x402_payment(x_payment_proof, "quick_translate"):
+    if not await verify_service_payment(x_payment_proof, "quick_translate"):
         raise HTTPException(
             status_code=402,
             detail={

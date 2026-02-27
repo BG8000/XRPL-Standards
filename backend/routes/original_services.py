@@ -87,7 +87,7 @@ class DocumentExtractResponse(BaseModel):
 
 # ============== Payment Verification ==============
 
-async def verify_x402_payment(tx_hash: Optional[str], service_name: str) -> bool:
+async def verify_service_payment(tx_hash: Optional[str], service_name: str) -> bool:
     """Unified payment verification - supports x402, Masumi, and sandbox."""
     return await verify_payment(tx_hash, service_name)
 
@@ -113,7 +113,7 @@ async def ai_research_service(
     request_id = f"research_{uuid.uuid4().hex[:12]}"
     
     # Verify payment (skip for sandbox)
-    if not await verify_x402_payment(x_payment_proof, "ai_research"):
+    if not await verify_service_payment(x_payment_proof, "ai_research"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -274,7 +274,7 @@ async def code_review_service(
     request_id = f"codereview_{uuid.uuid4().hex[:12]}"
     
     # Verify payment
-    if not await verify_x402_payment(x_payment_proof, "code_review"):
+    if not await verify_service_payment(x_payment_proof, "code_review"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -377,7 +377,7 @@ async def document_extract_service(
     request_id = f"docextract_{uuid.uuid4().hex[:12]}"
     
     # Verify payment
-    if not await verify_x402_payment(x_payment_proof, "document_extract"):
+    if not await verify_service_payment(x_payment_proof, "document_extract"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -508,7 +508,7 @@ async def multi_model_router_service(
     request_id = f"multimodel_{uuid.uuid4().hex[:12]}"
     
     # Verify payment
-    if not await verify_x402_payment(x_payment_proof, "multi_model"):
+    if not await verify_service_payment(x_payment_proof, "multi_model"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -633,7 +633,7 @@ async def content_generator_service(
     request_id = f"content_{uuid.uuid4().hex[:12]}"
     
     # Verify payment
-    if not await verify_x402_payment(x_payment_proof, "content_generator"):
+    if not await verify_service_payment(x_payment_proof, "content_generator"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -775,7 +775,7 @@ async def text_to_sql_service(
     request_id = f"sql_{uuid.uuid4().hex[:12]}"
     
     # Verify payment
-    if not await verify_x402_payment(x_payment_proof, "text_to_sql"):
+    if not await verify_service_payment(x_payment_proof, "text_to_sql"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -894,7 +894,7 @@ async def sentiment_analysis_service(
     request_id = f"sentiment_{uuid.uuid4().hex[:12]}"
     
     # Verify payment
-    if not await verify_x402_payment(x_payment_proof, "sentiment_analysis"):
+    if not await verify_service_payment(x_payment_proof, "sentiment_analysis"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -1013,7 +1013,7 @@ async def data_summarizer_service(
     request_id = f"summary_{uuid.uuid4().hex[:12]}"
     
     # Verify payment
-    if not await verify_x402_payment(x_payment_proof, "summarizer"):
+    if not await verify_service_payment(x_payment_proof, "summarizer"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -1136,7 +1136,7 @@ async def translation_service(
     request_id = f"translate_{uuid.uuid4().hex[:12]}"
     
     # Verify payment
-    if not await verify_x402_payment(x_payment_proof, "translation"):
+    if not await verify_service_payment(x_payment_proof, "translation"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -1253,7 +1253,7 @@ async def image_analysis_service(
     """
     request_id = f"imganalysis_{uuid.uuid4().hex[:12]}"
     
-    if not await verify_x402_payment(x_payment_proof, "image_analysis"):
+    if not await verify_service_payment(x_payment_proof, "image_analysis"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -1378,7 +1378,7 @@ async def data_validation_service(
     """
     request_id = f"dataval_{uuid.uuid4().hex[:12]}"
     
-    if not await verify_x402_payment(x_payment_proof, "data_validation"):
+    if not await verify_service_payment(x_payment_proof, "data_validation"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -1526,7 +1526,7 @@ async def ai_teammate_service(
     request_id = f"teammate_{uuid.uuid4().hex[:12]}"
     session_id = request.session_id or f"session_{uuid.uuid4().hex[:8]}"
     
-    if not await verify_x402_payment(x_payment_proof, "ai_teammate"):
+    if not await verify_service_payment(x_payment_proof, "ai_teammate"):
         raise HTTPException(
             status_code=402,
             detail={
@@ -1773,7 +1773,7 @@ async def mcp_bridge_service(
     """
     request_id = f"mcpbridge_{uuid.uuid4().hex[:12]}"
     
-    if not await verify_x402_payment(x_payment_proof, "mcp_bridge"):
+    if not await verify_service_payment(x_payment_proof, "mcp_bridge"):
         raise HTTPException(
             status_code=402,
             detail={

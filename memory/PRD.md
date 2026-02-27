@@ -83,3 +83,6 @@ Build a marketplace where businesses can offer APIs, data services, and AI tools
 - [ ] SingularityNET / Autonolas integration
 - [ ] AG-UI Protocol streaming
 - [ ] Service Reviews & Ratings
+- [ ] UCP Profile Generator AI Service (generate /.well-known/ucp.json for other merchants — builds network effect)
+- [ ] ElizaOS plugin for NEXUS services
+- [ ] OpenClaw SKILL.md publishing to ClawHub

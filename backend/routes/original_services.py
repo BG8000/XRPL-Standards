@@ -88,36 +88,8 @@ class DocumentExtractResponse(BaseModel):
 # ============== Payment Verification ==============
 
 async def verify_x402_payment(tx_hash: Optional[str], service_name: str) -> bool:
-    """
-    Verify x402 payment proof.
-    In production, this checks the blockchain for the actual transaction.
-    """
-    if not tx_hash:
-        return False
-    
-    # Check if this tx_hash was already used
-    existing = await db.verified_payments.find_one({"tx_hash": tx_hash})
-    if existing:
-        logger.warning(f"Replay attack attempt: {tx_hash}")
-        return False
-    
-    # For demo/sandbox: Accept any valid-looking tx hash
-    # In production: Verify on-chain via block explorer API
-    if tx_hash.startswith("0x") and len(tx_hash) == 66:
-        # Record the payment
-        await db.verified_payments.insert_one({
-            "tx_hash": tx_hash,
-            "service_name": service_name,
-            "verified_at": datetime.now(timezone.utc),
-            "status": "verified"
-        })
-        return True
-    
-    # For testing: Accept "sandbox_" prefixed tokens
-    if tx_hash.startswith("sandbox_"):
-        return True
-    
-    return False
+    """Unified payment verification - supports x402, Masumi, and sandbox."""
+    return await verify_payment(tx_hash, service_name)
 
 
 # ============== AI Research Service ==============

@@ -39,9 +39,9 @@ Build a marketplace where businesses can offer APIs, data services, and AI tools
 - `POST /api/a2a/invoke/{slug}` - Execute service via A2A protocol
 - `POST /api/a2a/seed-services` - Seed/update services in DB with A2A endpoints
 
-### Service Discovery
-- `GET /api/mcp/tools` - Discover all services (MCP format)
-- `GET /api/health` - Health check
+### Machine-First Discovery
+- `GET /api/discover` - Query services by capability, price, input type, free-text search (public, no auth)
+- `GET /api/discover/tags` - List all filterable capability tags
 
 ### Masumi Payment
 - `POST /api/masumi/create-payment` - Create escrow payment
@@ -63,7 +63,7 @@ Build a marketplace where businesses can offer APIs, data services, and AI tools
 - [x] Revenue Dashboard (route /revenue, nav links, backend APIs)
 - [x] x402 payment logic fully removed -- replaced with Masumi
 - [x] A2A endpoint URLs for all services (agent-card, invoke, seed)
-- [x] ACP endpoints populated for all services
+- [x] Machine-first `/api/discover` endpoint with filtering (capability, price, input_type, free-text, sort, pagination)
 
 ### P1 - Next
 - [ ] Deploy to production

@@ -219,6 +219,9 @@ from routes.agent_economy import router as agent_economy_router
 # Leaderboard router
 from routes.leaderboard import router as leaderboard_router
 
+# Discovery router (machine-first agent discovery)
+from routes.discover import router as discover_router
+
 # Workflow Marketplace router
 from routes.workflow_marketplace import router as workflow_marketplace_router
 

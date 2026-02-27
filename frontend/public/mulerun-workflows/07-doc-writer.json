@@ -45,7 +45,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://agent-marketplace-38.preview.emergentagent.com/api/mulerun/doc-writer",
+        "url": "https://masumi-payments.preview.emergentagent.com/api/mulerun/doc-writer",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,

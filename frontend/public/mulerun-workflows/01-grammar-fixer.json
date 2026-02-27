@@ -40,7 +40,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://agent-marketplace-38.preview.emergentagent.com/api/mulerun/grammar-fix",
+        "url": "https://masumi-payments.preview.emergentagent.com/api/mulerun/grammar-fix",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,

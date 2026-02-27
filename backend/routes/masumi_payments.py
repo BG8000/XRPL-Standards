@@ -677,7 +677,7 @@ async def register_agent_on_chain():
         if not selling_vkey:
             raise HTTPException(status_code=400, detail="No selling wallet found")
         
-        api_base = os.environ.get("REACT_APP_BACKEND_URL", "https://agent-marketplace-38.preview.emergentagent.com")
+        api_base = os.environ.get("REACT_APP_BACKEND_URL", "https://masumi-payments.preview.emergentagent.com")
         
         payload = {
             "network": MASUMI_NETWORK,

@@ -46,7 +46,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://agent-marketplace-38.preview.emergentagent.com/api/mulerun/email-compose",
+        "url": "https://masumi-payments.preview.emergentagent.com/api/mulerun/email-compose",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,

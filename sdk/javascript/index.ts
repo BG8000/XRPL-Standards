@@ -161,7 +161,7 @@ export class NexusClient {
   private timeout: number;
 
   constructor(config: NexusConfig = {}) {
-    this.baseUrl = config.baseUrl || 'https://agent-marketplace-38.preview.emergentagent.com';
+    this.baseUrl = config.baseUrl || 'https://masumi-payments.preview.emergentagent.com';
     this.apiKey = config.apiKey;
     this.timeout = config.timeout || 30000;
   }

@@ -271,11 +271,14 @@ A2A_SERVICE_CATALOG = [
 
 def _get_base_url():
     import os
-    return os.environ.get("REACT_APP_BACKEND_URL", "")
+    url = os.environ.get("REACT_APP_BACKEND_URL", "")
+    if not url:
+        url = os.environ.get("BASE_URL", "")
+    return url.rstrip("/")
 
 
 @router.get("/agent-card/{service_slug}")
-async def get_a2a_agent_card(service_slug: str):
+async def get_a2a_agent_card(service_slug: str, request: Request):
     """
     A2A Agent Card for a specific service.
     Returns the service's capabilities, input schema, and invocation endpoint
@@ -285,7 +288,7 @@ async def get_a2a_agent_card(service_slug: str):
     if not svc:
         raise HTTPException(status_code=404, detail="Service not found")
 
-    base_url = _get_base_url()
+    base_url = str(request.base_url).rstrip("/").replace("http://", "https://") if "localhost" not in str(request.base_url) else str(request.base_url).rstrip("/")
 
     return {
         "name": svc["name"],

@@ -45,6 +45,8 @@ class ServiceCreate(BaseModel):
     agui_endpoint: Optional[str] = None
     agui_requires_approval: bool = False
     agui_preview_url: Optional[str] = None
+    # UCP - Universal Commerce Protocol
+    ucp_enabled: bool = False
     # Developer Integrations
     github_repo_url: Optional[str] = None
     github_metadata: Optional[Dict[str, Any]] = None

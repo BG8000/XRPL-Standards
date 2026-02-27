@@ -627,7 +627,7 @@ Allow: /
 # Agent Network Protocol Info
 # Protocol: ANP v1.0
 # Federation: Enabled
-# Payment: x402 (non-custodial)
+# Payment: Masumi Protocol (Cardano non-custodial escrow)
 # Contact: support@nexus.ai
 """
     

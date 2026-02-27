@@ -2145,10 +2145,11 @@ async def list_original_services():
         "total_services": 26,
         "note": "13 core services + 12 developer tools + 1 IPFS storage",
         "payment_info": {
-            "protocol": "x402",
-            "token": "USDC",
-            "chain": "base",
-            "sandbox_mode": "Use header 'X-Payment-Proof: sandbox_test' for free testing"
+            "protocol": "masumi",
+            "token": "ADA",
+            "chain": "cardano",
+            "sandbox_mode": "Use header 'X-Payment-Proof: sandbox_test' for free testing",
+            "payment_endpoint": "POST /api/masumi/create-payment"
         },
         "pricing_summary": {
             "lowest": "$0.05 (Cron Builder, Commit Message, IPFS)",

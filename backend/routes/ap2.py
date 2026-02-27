@@ -44,7 +44,7 @@ logger = logging.getLogger(__name__)
 
 @router.get("/.well-known/agent.json")
 @router.get("/api/well-known/agent.json")
-async def get_agent_card():
+async def get_agent_card(request: Request):
     """
     Standard A2A Agent Card per Google Agent2Agent protocol spec.
     
@@ -55,7 +55,9 @@ async def get_agent_card():
     Note: This is /.well-known/agent.json (SINGULAR) for A2A discovery,
     distinct from /.well-known/agents.json (PLURAL) for ANP marketplace discovery.
     """
-    base_url = os.environ.get("REACT_APP_BACKEND_URL", "")
+    base_url = str(request.base_url).rstrip("/")
+    if "localhost" not in base_url:
+        base_url = base_url.replace("http://", "https://")
 
     # Import the service catalog
     from routes.protocols.a2a import A2A_SERVICE_CATALOG

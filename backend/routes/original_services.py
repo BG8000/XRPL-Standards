@@ -119,13 +119,12 @@ async def ai_research_service(
             detail={
                 "error": "Payment Required",
                 "service": "AI Research Assistant",
-                "price": "0.50 USDC",
+                "price": "0.50 USDC equivalent in ADA",
                 "instructions": [
-                    "1. Send 0.45 USDC to provider wallet",
-                    "2. Send 0.05 USDC to platform wallet", 
-                    "3. Include tx hash in X-Payment-Proof header",
-                    "4. For sandbox testing, use: X-Payment-Proof: sandbox_test",
-                    "5. For Masumi (Cardano): Use payment_id from POST /api/masumi/create-payment"
+                    "1. Create a payment via POST /api/masumi/create-payment",
+                    "2. Lock funds in escrow via Masumi",
+                    "3. Include payment_id in X-Payment-Proof header",
+                    "4. For sandbox testing, use: X-Payment-Proof: sandbox_test"
                 ]
             }
         )

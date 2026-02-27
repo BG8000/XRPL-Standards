@@ -479,20 +479,100 @@ async def well_known_agents_json():
                     "category": s.get("category", "general"),
                     "price_per_call": s.get("price_per_request", 0),
                     "mcp_compatible": s.get("mcp_compatible", False),
-                    "x402_enabled": s.get("x402_enabled", False)
+                    "masumi_enabled": s.get("masumi_enabled", True)
                 }
                 for s in top_services[:10]
             ]
         },
         "agent_quickstart": {
-            "step_1": "Query /api/anp/discover to find available services",
-            "step_2": "Register your agent at /api/agents/register (optional)",
-            "step_3": "Get an API key or use x402 payment proofs",
-            "step_4": "Call services via /api/aitp/call/{service_id} or /api/mcp/execute",
+            "step_1": "Discover services at /api/a2a/agent-cards",
+            "step_2": "Read agent card at /api/a2a/agent-card/{slug}",
+            "step_3": "Create payment at /api/masumi/create-payment (or use sandbox: X-Payment-Proof: sandbox_test)",
+            "step_4": "Invoke via /api/a2a/invoke/{slug} with X-Payment-Proof header",
             "documentation": f"{base_url}/sdk",
-            "example_code": f"{base_url}/api/docs/x402/agents"
+            "a2a_discovery": f"{base_url}/.well-known/agent.json"
         },
         "generated_at": datetime.now(timezone.utc).isoformat()
+    }
+
+
+# /.well-known/agent.json - Google A2A Standard Discovery (RFC 8615)
+# This is the standard path that A2A-compatible agents check for discovery
+@app.get("/.well-known/agent.json")
+@app.get("/api/well-known/agent.json")
+async def well_known_a2a_agent_json(request: Request):
+    """
+    Standard A2A Agent Card per Google Agent2Agent protocol spec.
+    
+    A2A-compatible agents (LangChain, CrewAI, AutoGPT, etc.) automatically
+    fetch this at /.well-known/agent.json to discover capabilities.
+    Follows the Agent Card specification from github.com/a2aproject/A2A.
+    """
+    base_url = str(request.base_url).rstrip("/")
+    if "localhost" not in base_url:
+        base_url = base_url.replace("http://", "https://")
+
+    # Import the service catalog from a2a routes
+    from routes.protocols.a2a import A2A_SERVICE_CATALOG
+
+    return {
+        "name": "NEXUS AI Agent Marketplace",
+        "description": "A marketplace of 28 AI-powered services available for autonomous agents. Pay-per-use via Masumi Protocol (Cardano escrow). Services include research, code review, translation, sentiment analysis, content generation, and more.",
+        "url": f"{base_url}/api/a2a",
+        "version": "1.0.0",
+        "protocol": "a2a",
+        "provider": {
+            "organization": "NEXUS Protocol",
+            "url": base_url
+        },
+        "capabilities": {
+            "streaming": False,
+            "pushNotifications": False,
+            "stateTransitionHistory": False
+        },
+        "authentication": {
+            "schemes": ["masumi_payment", "api_key"],
+            "credentials": [
+                {
+                    "type": "header",
+                    "name": "X-Payment-Proof",
+                    "description": "Masumi payment_id for paid access, or 'sandbox_test' for free sandbox"
+                },
+                {
+                    "type": "header",
+                    "name": "X-API-Key",
+                    "description": "API key from /api/agents/register"
+                }
+            ]
+        },
+        "defaultInputModes": ["application/json"],
+        "defaultOutputModes": ["application/json"],
+        "skills": [
+            {
+                "id": svc["id"],
+                "name": svc["name"],
+                "description": svc["desc"],
+                "inputSchema": svc["input"],
+                "invokeUrl": f"{base_url}/api/a2a/invoke/{svc['slug']}",
+                "agentCardUrl": f"{base_url}/api/a2a/agent-card/{svc['slug']}",
+                "price": f"{svc['price']} USDC equivalent in ADA"
+            }
+            for svc in A2A_SERVICE_CATALOG
+        ],
+        "payment": {
+            "protocol": "masumi",
+            "chain": "cardano",
+            "network": "mainnet",
+            "model": "non-custodial escrow",
+            "createPaymentUrl": f"{base_url}/api/masumi/create-payment",
+            "sandbox": "Set header X-Payment-Proof: sandbox_test for free testing"
+        },
+        "links": {
+            "agentCards": f"{base_url}/api/a2a/agent-cards",
+            "health": f"{base_url}/api/health",
+            "openapi": f"{base_url}/api/openapi.json",
+            "mcpTools": f"{base_url}/api/mcp/tools"
+        }
     }
 
 

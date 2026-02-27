@@ -28,7 +28,7 @@ EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY")
 # ============== Payment Verification ==============
 
 async def verify_service_payment(tx_hash: Optional[str], service_name: str) -> bool:
-    """Unified payment verification - supports x402, Masumi, and sandbox."""
+    """Unified payment verification - supports Masumi (Cardano) and sandbox."""
     return await verify_payment(tx_hash, service_name)
 
 

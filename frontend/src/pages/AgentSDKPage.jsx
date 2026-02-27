@@ -25,7 +25,8 @@ import {
   BookOpen,
   Rocket,
   ExternalLink,
-  Play
+  Play,
+  DollarSign
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";

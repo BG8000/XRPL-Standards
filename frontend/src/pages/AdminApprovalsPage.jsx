@@ -48,7 +48,8 @@ import {
   History,
   Network,
   Bot,
-  Activity
+  Activity,
+  DollarSign
 } from "lucide-react";
 import { toast } from "sonner";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";

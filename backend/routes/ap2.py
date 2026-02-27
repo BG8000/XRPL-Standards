@@ -1,11 +1,12 @@
 """
-AP2 (Agent Payments Protocol) Routes
+AP2 (Agent Payments Protocol) / A2A Agent Card Routes
 
-Google's Agent Payments Protocol integration for the AI Agent Marketplace.
+Serves the standard /.well-known/agent.json (singular) Agent Card
+per the Google A2A protocol spec (RFC 8615).
 Provides:
-- Agent Card at /.well-known/agent.json
-- Mandate verification endpoint
-- AP2 payment settlement integration with x402
+- Agent Card at /.well-known/agent.json for A2A discovery
+- Mandate verification endpoint (legacy AP2)
+- Payment integration via Masumi Protocol (Cardano)
 """
 
 from fastapi import APIRouter, HTTPException, status

@@ -257,14 +257,6 @@ const AppRouter = () => {
           </ProtectedRoute>
         }
       />
-      <Route 
-        path="/admin/x402" 
-        element={
-          <ProtectedRoute>
-            <X402AdminPage />
-          </ProtectedRoute>
-        }
-      />
     </Routes>
   );
 };

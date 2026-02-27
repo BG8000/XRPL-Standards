@@ -1,9 +1,9 @@
 """
 Unified Payment Verification Module
-Supports both legacy x402 and Masumi (Cardano) payment proofs.
+Supports Masumi (Cardano) escrowed payments and sandbox mode.
 
 Flow for Masumi:
-1. Agent calls POST /api/masumi/create-payment → gets payment_id
+1. Agent calls POST /api/masumi/create-payment -> gets payment_id
 2. Agent locks funds in escrow via Masumi purchase API
 3. Agent calls service with X-Payment-Proof: {payment_id}
 4. This module verifies on-chain FundsLocked status
@@ -33,9 +33,8 @@ async def verify_payment(tx_hash: Optional[str], service_name: str) -> bool:
     """
     Unified payment verification.
     Accepts:
-      - "sandbox_test" or "sandbox_*" → sandbox mode (always passes)
-      - "0x..." (66 chars) → legacy x402 verification
-      - Long hex string (>100 chars) → Masumi blockchain identifier
+      - "sandbox_test" or "sandbox_*" -> sandbox mode (always passes)
+      - Long hex string (>100 chars) -> Masumi blockchain identifier
     """
     if not tx_hash:
         return False
@@ -44,31 +43,11 @@ async def verify_payment(tx_hash: Optional[str], service_name: str) -> bool:
     if tx_hash.startswith("sandbox_"):
         return True
 
-    # Legacy x402 format
-    if tx_hash.startswith("0x") and len(tx_hash) == 66:
-        return await _verify_x402(tx_hash, service_name)
-
     # Masumi payment (long blockchain identifier)
     if len(tx_hash) > 100 and all(c in '0123456789abcdef' for c in tx_hash.lower()):
         return await _verify_masumi(tx_hash, service_name)
 
     return False
-
-
-async def _verify_x402(tx_hash: str, service_name: str) -> bool:
-    """Legacy x402 payment verification."""
-    existing = await db.verified_payments.find_one({"tx_hash": tx_hash})
-    if existing:
-        return False
-
-    await db.verified_payments.insert_one({
-        "tx_hash": tx_hash,
-        "service_name": service_name,
-        "verified_at": datetime.now(timezone.utc),
-        "status": "verified",
-        "payment_type": "x402"
-    })
-    return True
 
 
 async def _verify_masumi(payment_id: str, service_name: str) -> bool:

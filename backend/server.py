@@ -222,6 +222,9 @@ from routes.leaderboard import router as leaderboard_router
 # Discovery router (machine-first agent discovery)
 from routes.discover import router as discover_router
 
+# UCP - Universal Commerce Protocol
+from routes.ucp import router as ucp_router
+
 # Workflow Marketplace router
 from routes.workflow_marketplace import router as workflow_marketplace_router
 
@@ -315,6 +318,7 @@ app.include_router(agent_economy_router, prefix="/api")
 # Leaderboard router
 app.include_router(leaderboard_router, prefix="/api")
 app.include_router(discover_router, prefix="/api")
+app.include_router(ucp_router, prefix="/api")
 
 # Workflow Marketplace router
 app.include_router(workflow_marketplace_router, prefix="/api")

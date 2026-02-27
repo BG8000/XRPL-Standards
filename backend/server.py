@@ -258,6 +258,9 @@ from routes.ipfs_service import router as ipfs_router
 # AP2 (Agent Payments Protocol) router
 from routes.ap2 import router as ap2_router
 
+# Revenue Analytics router
+from routes.revenue import router as revenue_router
+
 # OFAC Compliance Screening router
 from routes.compliance import router as compliance_router
 

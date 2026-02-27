@@ -330,9 +330,9 @@ async def get_a2a_agent_card(service_slug: str, request: Request):
 
 
 @router.get("/agent-cards")
-async def list_all_agent_cards():
+async def list_all_agent_cards(request: Request):
     """List A2A agent cards for all 29 original services."""
-    base_url = _get_base_url()
+    base_url = str(request.base_url).rstrip("/").replace("http://", "https://") if "localhost" not in str(request.base_url) else str(request.base_url).rstrip("/")
     return {
         "agents": [
             {

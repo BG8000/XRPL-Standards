@@ -742,140 +742,28 @@ export default function RegisterService() {
               </CardContent>
             </Card>
 
-            {/* x402 Non-Custodial Payments */}
+            {/* Masumi Payment Info */}
             <Card className="glass border-white/5">
               <CardHeader>
                 <CardTitle className="font-chivo text-lg uppercase tracking-tight flex items-center gap-2">
-                  <Wallet className="w-5 h-5 text-purple-500" />
-                  x402 Payment Configuration
+                  <Wallet className="w-5 h-5 text-emerald-500" />
+                  Payment Configuration
                 </CardTitle>
                 <CardDescription>
-                  Enable real on-chain payments. Agents pay directly to your wallet - we never hold your funds.
+                  All services are monetized via the Masumi Protocol on Cardano. Payments are non-custodial and escrowed on-chain.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center justify-between p-4 rounded-lg bg-purple-500/10 border border-purple-500/20">
-                  <div className="flex items-center gap-3">
-                    <Switch
-                      id="x402_enabled"
-                      checked={formData.x402_enabled}
-                      onCheckedChange={(checked) => setFormData({ ...formData, x402_enabled: checked })}
-                      data-testid="x402-enable-switch"
-                    />
-                    <div>
-                      <Label htmlFor="x402_enabled" className="text-base font-medium cursor-pointer">
-                        Enable x402 Payments
-                      </Label>
-                      <p className="text-xs text-muted-foreground">
-                        Accept USDC payments directly on-chain
-                      </p>
-                    </div>
+              <CardContent>
+                <div className="p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+                  <div className="flex items-center gap-3 mb-2">
+                    <CheckCircle className="w-5 h-5 text-emerald-400" />
+                    <span className="font-medium text-emerald-300">Masumi Protocol (Cardano Mainnet)</span>
                   </div>
-                  <div className="text-right">
-                    <span className="text-xs text-purple-400">Non-Custodial</span>
-                  </div>
+                  <p className="text-xs text-muted-foreground ml-8">
+                    Agents pay via escrowed ADA transactions. Funds are released to your selling wallet after service delivery. 
+                    The platform takes a 10% fee. Configure your Masumi wallets from the Revenue dashboard.
+                  </p>
                 </div>
-
-                {formData.x402_enabled && (
-                  <div className="space-y-4 pt-2">
-                    <div className="p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/20 flex items-start gap-2">
-                      <AlertCircle className="w-4 h-4 text-yellow-500 mt-0.5 flex-shrink-0" />
-                      <p className="text-xs text-yellow-200">
-                        Your wallet address will receive 90% of each payment. The remaining 10% goes to the platform as a fee.
-                        Make sure you control this wallet address!
-                      </p>
-                    </div>
-
-                    <div className="grid md:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="provider_wallet">Your Wallet Address</Label>
-                        <Input
-                          id="provider_wallet"
-                          value={formData.provider_wallet_address}
-                          onChange={(e) => setFormData({ ...formData, provider_wallet_address: e.target.value })}
-                          placeholder="0x..."
-                          className="terminal-input font-mono text-sm bg-black/30 border-white/10 focus:border-primary"
-                          data-testid="input-wallet-address"
-                        />
-                        <p className="text-xs text-muted-foreground">
-                          EVM-compatible address (Ethereum, Base, Polygon)
-                        </p>
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="preferred_chain">Preferred Chain</Label>
-                        <Select
-                          value={formData.preferred_chain}
-                          onValueChange={(value) => setFormData({ ...formData, preferred_chain: value })}
-                        >
-                          <SelectTrigger 
-                            className="bg-black/30 border-white/10"
-                            data-testid="select-chain"
-                          >
-                            <SelectValue placeholder="Select chain" />
-                          </SelectTrigger>
-                          <SelectContent className="glass border-white/10">
-                            <SelectItem value="base">
-                              <div className="flex items-center gap-2">
-                                <span className="w-2 h-2 rounded-full bg-blue-500"></span>
-                                Base (Recommended - Low fees)
-                              </div>
-                            </SelectItem>
-                            <SelectItem value="ethereum">
-                              <div className="flex items-center gap-2">
-                                <span className="w-2 h-2 rounded-full bg-purple-500"></span>
-                                Ethereum Mainnet
-                              </div>
-                            </SelectItem>
-                            <SelectItem value="polygon">
-                              <div className="flex items-center gap-2">
-                                <span className="w-2 h-2 rounded-full bg-violet-500"></span>
-                                Polygon
-                              </div>
-                            </SelectItem>
-                            <SelectItem value="base-sepolia">
-                              <div className="flex items-center gap-2">
-                                <span className="w-2 h-2 rounded-full bg-gray-500"></span>
-                                Base Sepolia (Testnet)
-                              </div>
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <p className="text-xs text-muted-foreground">
-                          Chain where you prefer to receive payments
-                        </p>
-                      </div>
-                    </div>
-
-                    {formData.provider_wallet_address && formData.provider_wallet_address.startsWith("0x") && (
-                      <div className="p-4 rounded-lg bg-green-500/10 border border-green-500/20">
-                        <h4 className="text-sm font-medium text-green-400 mb-2">Payment Preview</h4>
-                        <div className="grid grid-cols-2 gap-4 text-sm">
-                          <div>
-                            <span className="text-muted-foreground">Price per request:</span>
-                            <span className="ml-2 font-mono">{formData.price_per_request} USDC</span>
-                          </div>
-                          <div>
-                            <span className="text-muted-foreground">You receive:</span>
-                            <span className="ml-2 font-mono text-green-400">
-                              {(parseFloat(formData.price_per_request || 0) * 0.9).toFixed(4)} USDC
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-muted-foreground">Platform fee (10%):</span>
-                            <span className="ml-2 font-mono">
-                              {(parseFloat(formData.price_per_request || 0) * 0.1).toFixed(4)} USDC
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-muted-foreground">Chain:</span>
-                            <span className="ml-2 capitalize">{formData.preferred_chain}</span>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
               </CardContent>
             </Card>
 

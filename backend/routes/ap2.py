@@ -42,102 +42,82 @@ logger = logging.getLogger(__name__)
 
 # ============== Agent Card Endpoint ==============
 
-@router.get("/.well-known/agent.json", response_model=AgentCard)
-@router.get("/api/well-known/agent.json", response_model=AgentCard)
+@router.get("/.well-known/agent.json")
+@router.get("/api/well-known/agent.json")
 async def get_agent_card():
     """
-    AP2 Agent Card - Describes marketplace payment capabilities.
+    Standard A2A Agent Card per Google Agent2Agent protocol spec.
     
-    This endpoint serves the AP2-compatible agent card that tells
-    AI agents how to interact with this marketplace for payments.
+    A2A-compatible agents (LangChain, CrewAI, AutoGPT, etc.) automatically
+    fetch this at /.well-known/agent.json to discover capabilities.
+    Follows the Agent Card specification from github.com/a2aproject/A2A.
     
-    Note: This is /.well-known/agent.json (SINGULAR) for AP2,
-    distinct from /.well-known/agents.json (PLURAL) for ANP discovery.
-    
-    Returns:
-        AgentCard: JSON describing payment capabilities and mandate support
+    Note: This is /.well-known/agent.json (SINGULAR) for A2A discovery,
+    distinct from /.well-known/agents.json (PLURAL) for ANP marketplace discovery.
     """
-    base_url = os.environ.get("REACT_APP_BACKEND_URL", "https://your-marketplace.com")
-    merchant_address = os.environ.get("PLATFORM_FEE_ADDRESS", "0x0000000000000000000000000000000000000000")
-    
-    payment_capabilities = AgentPaymentCapabilities(
-        supported_payment_methods=[
-            PaymentMethod(
-                type="usdc",
-                networks=["base", "ethereum", "polygon"],
-                settlement_time_seconds=30,
-                requires_3ds2=False
-            ),
-            PaymentMethod(
-                type="x402",
-                networks=["base"],
-                settlement_time_seconds=60,
-                requires_3ds2=False
-            )
+    base_url = os.environ.get("REACT_APP_BACKEND_URL", "")
+
+    # Import the service catalog
+    from routes.protocols.a2a import A2A_SERVICE_CATALOG
+
+    return {
+        "name": "NEXUS AI Agent Marketplace",
+        "description": "A marketplace of 28 AI-powered services available for autonomous agents. Pay-per-use via Masumi Protocol (Cardano escrow). Services include research, code review, translation, sentiment analysis, content generation, and more.",
+        "url": f"{base_url}/api/a2a",
+        "version": "1.0.0",
+        "protocol": "a2a",
+        "provider": {
+            "organization": "NEXUS Protocol",
+            "url": base_url
+        },
+        "capabilities": {
+            "streaming": False,
+            "pushNotifications": False,
+            "stateTransitionHistory": False
+        },
+        "authentication": {
+            "schemes": ["masumi_payment", "api_key"],
+            "credentials": [
+                {
+                    "type": "header",
+                    "name": "X-Payment-Proof",
+                    "description": "Masumi payment_id for paid access, or 'sandbox_test' for free sandbox"
+                },
+                {
+                    "type": "header",
+                    "name": "X-API-Key",
+                    "description": "API key from /api/agents/register"
+                }
+            ]
+        },
+        "defaultInputModes": ["application/json"],
+        "defaultOutputModes": ["application/json"],
+        "skills": [
+            {
+                "id": svc["id"],
+                "name": svc["name"],
+                "description": svc["desc"],
+                "inputSchema": svc["input"],
+                "invokeUrl": f"{base_url}/api/a2a/invoke/{svc['slug']}",
+                "agentCardUrl": f"{base_url}/api/a2a/agent-card/{svc['slug']}"
+            }
+            for svc in A2A_SERVICE_CATALOG
         ],
-        supported_mandates=[
-            MandateSupport(
-                type="cart",
-                human_present_required=True,
-                requires_merchant_confirmation=False,
-                maximum_ttl_seconds=3600,  # 1 hour
-                signature_algorithms=["ECDSA"]
-            ),
-            MandateSupport(
-                type="intent",
-                human_present_required=False,
-                requires_merchant_confirmation=False,
-                maximum_ttl_seconds=604800,  # 7 days
-                signature_algorithms=["ECDSA"]
-            )
-        ],
-        verification_endpoint=f"{base_url}/api/ap2/mandates/verify",
-        payment_endpoint=f"{base_url}/api/ap2/payments/settle",
-        mandate_storage_duration_days=90,
-        dispute_resolution_url=f"{base_url}/disputes"
-    )
-    
-    agent_card = AgentCard(
-        name="NEXUS AI Agent Marketplace",
-        description="Non-custodial marketplace for AI agents to discover, pay for, and use API services with AP2 mandate verification",
-        url=base_url,
-        version="1.0",
-        supports_ap2_mandates=True,
-        payment_capabilities=payment_capabilities,
-        supported_currencies=["USD", "USDC"],
-        merchant_id=merchant_address,
-        actions=[
-            AgentAction(
-                name="verify_mandate",
-                description="Verify AP2 payment mandate signature and contents",
-                endpoint="/api/ap2/mandates/verify",
-                method="POST"
-            ),
-            AgentAction(
-                name="settle_payment",
-                description="Settle verified mandate via x402 protocol",
-                endpoint="/api/ap2/payments/settle",
-                method="POST"
-            ),
-            AgentAction(
-                name="check_payment_status",
-                description="Check status of mandate-backed payment",
-                endpoint="/api/ap2/payments/{mandate_id}/status",
-                method="GET"
-            ),
-            AgentAction(
-                name="discover_services",
-                description="Discover available AI services",
-                endpoint="/api/anp/discover",
-                method="GET"
-            )
-        ],
-        created_at=datetime.now(timezone.utc),
-        updated_at=datetime.now(timezone.utc),
-        protocols=["AP2", "x402", "ANP", "AITP", "MCP"]
-    )
-    
-    return agent_card
+        "payment": {
+            "protocol": "masumi",
+            "chain": "cardano",
+            "network": "mainnet",
+            "model": "non-custodial escrow",
+            "createPaymentUrl": f"{base_url}/api/masumi/create-payment",
+            "sandbox": "Set header X-Payment-Proof: sandbox_test for free testing"
+        },
+        "links": {
+            "agentCards": f"{base_url}/api/a2a/agent-cards",
+            "health": f"{base_url}/api/health",
+            "openapi": f"{base_url}/api/openapi.json",
+            "mcpTools": f"{base_url}/api/mcp/tools"
+        }
+    }
 
 
 # ============== Mandate Verification ==============

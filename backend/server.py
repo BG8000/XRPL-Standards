@@ -188,7 +188,7 @@ from routes.tiers import router as tiers_router
 from routes.analytics import router as analytics_router
 from routes.alerts import router as alerts_router
 from routes.sandbox import router as sandbox_router
-from routes.x402 import router as x402_router
+from routes.integrations import router as integrations_router
 from routes.mcp_registry import router as mcp_registry_router
 from routes.agent_services import router as agent_services_router
 from routes.trending import router as trending_router
@@ -233,11 +233,6 @@ from routes.anp_subscriptions import router as anp_subscriptions_router
 
 # ANP Federation router
 from routes.anp_federation import router as anp_federation_router
-
-# x402 Payment Verification router (non-custodial)
-from routes.x402_payments import router as x402_payments_router
-from routes.x402_docs import router as x402_docs_router
-from routes.x402_admin import router as x402_admin_router
 
 # AI Services router
 from routes.ai_routes import router as ai_routes_router

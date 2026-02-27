@@ -651,7 +651,7 @@ async def ai_metadata():
         "@context": "https://schema.org",
         "@type": "WebAPI",
         "name": "NEXUS AI Agent Marketplace",
-        "description": "A marketplace where AI agents can discover, pay for, and use APIs, data services, and AI tools on demand. Supports ANP, AITP, MCP, A2A, ACP protocols with x402 non-custodial payments.",
+        "description": "A marketplace where AI agents can discover, pay for, and use APIs, data services, and AI tools on demand. Supports ANP, AITP, MCP, A2A, ACP protocols with Masumi non-custodial payments on Cardano.",
         "url": base_url,
         "documentation": f"{base_url}/api/openapi.json",
         "termsOfService": f"{base_url}/terms",
@@ -682,7 +682,7 @@ async def ai_metadata():
             {
                 "@type": "PropertyValue",
                 "name": "protocols",
-                "value": ["ANP", "AITP", "MCP", "A2A", "ACP", "x402"]
+                "value": ["ANP", "AITP", "MCP", "A2A", "ACP", "Masumi"]
             },
             {
                 "@type": "PropertyValue",
@@ -697,7 +697,7 @@ async def ai_metadata():
             {
                 "@type": "PropertyValue",
                 "name": "payment_model",
-                "value": "x402 non-custodial"
+                "value": "Masumi non-custodial (Cardano)"
             }
         ]
     }

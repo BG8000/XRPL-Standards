@@ -71,7 +71,8 @@ async def email_compose_service(
                 "error": "Payment Required",
                 "service": "Email/Message Composer",
                 "price": "0.10 USDC",
-                "sandbox": "X-Payment-Proof: sandbox_test"
+                "sandbox": "X-Payment-Proof: sandbox_test",
+                    "masumi": "Use payment_id from POST /api/masumi/create-payment as X-Payment-Proof"
             }
         )
     
@@ -179,7 +180,8 @@ async def sql_builder_service(
                 "error": "Payment Required",
                 "service": "SQL Query Builder",
                 "price": "0.15 USDC",
-                "sandbox": "X-Payment-Proof: sandbox_test"
+                "sandbox": "X-Payment-Proof: sandbox_test",
+                    "masumi": "Use payment_id from POST /api/masumi/create-payment as X-Payment-Proof"
             }
         )
     
@@ -306,7 +308,8 @@ async def regex_generator_service(
                 "error": "Payment Required",
                 "service": "Regex Generator",
                 "price": "0.10 USDC",
-                "sandbox": "X-Payment-Proof: sandbox_test"
+                "sandbox": "X-Payment-Proof: sandbox_test",
+                    "masumi": "Use payment_id from POST /api/masumi/create-payment as X-Payment-Proof"
             }
         )
     
@@ -443,7 +446,8 @@ async def log_analyzer_service(
                 "error": "Payment Required",
                 "service": "Log Analyzer",
                 "price": "0.25 USDC",
-                "sandbox": "X-Payment-Proof: sandbox_test"
+                "sandbox": "X-Payment-Proof: sandbox_test",
+                    "masumi": "Use payment_id from POST /api/masumi/create-payment as X-Payment-Proof"
             }
         )
     
@@ -542,7 +546,8 @@ async def data_transform_service(
                 "error": "Payment Required",
                 "service": "Data Transformer",
                 "price": "0.10 USDC",
-                "sandbox": "X-Payment-Proof: sandbox_test"
+                "sandbox": "X-Payment-Proof: sandbox_test",
+                    "masumi": "Use payment_id from POST /api/masumi/create-payment as X-Payment-Proof"
             }
         )
     
@@ -656,7 +661,8 @@ async def data_profile_service(
                 "error": "Payment Required",
                 "service": "Data Profiler",
                 "price": "0.20 USDC",
-                "sandbox": "X-Payment-Proof: sandbox_test"
+                "sandbox": "X-Payment-Proof: sandbox_test",
+                    "masumi": "Use payment_id from POST /api/masumi/create-payment as X-Payment-Proof"
             }
         )
     
@@ -757,7 +763,8 @@ async def meeting_notes_service(
                 "error": "Payment Required",
                 "service": "Meeting Notes Summarizer",
                 "price": "0.20 USDC",
-                "sandbox": "X-Payment-Proof: sandbox_test"
+                "sandbox": "X-Payment-Proof: sandbox_test",
+                    "masumi": "Use payment_id from POST /api/masumi/create-payment as X-Payment-Proof"
             }
         )
     
@@ -855,7 +862,8 @@ async def doc_writer_service(
                 "error": "Payment Required",
                 "service": "Documentation Writer",
                 "price": "0.25 USDC",
-                "sandbox": "X-Payment-Proof: sandbox_test"
+                "sandbox": "X-Payment-Proof: sandbox_test",
+                    "masumi": "Use payment_id from POST /api/masumi/create-payment as X-Payment-Proof"
             }
         )
     
@@ -952,7 +960,8 @@ async def changelog_service(
                 "error": "Payment Required",
                 "service": "Changelog Generator",
                 "price": "0.15 USDC",
-                "sandbox": "X-Payment-Proof: sandbox_test"
+                "sandbox": "X-Payment-Proof: sandbox_test",
+                    "masumi": "Use payment_id from POST /api/masumi/create-payment as X-Payment-Proof"
             }
         )
     
@@ -1056,7 +1065,8 @@ async def error_explain_service(
                 "error": "Payment Required",
                 "service": "Error Explainer",
                 "price": "0.15 USDC",
-                "sandbox": "X-Payment-Proof: sandbox_test"
+                "sandbox": "X-Payment-Proof: sandbox_test",
+                    "masumi": "Use payment_id from POST /api/masumi/create-payment as X-Payment-Proof"
             }
         )
     
@@ -1158,7 +1168,8 @@ async def commit_message_service(
                 "error": "Payment Required",
                 "service": "Commit Message Writer",
                 "price": "0.05 USDC",
-                "sandbox": "X-Payment-Proof: sandbox_test"
+                "sandbox": "X-Payment-Proof: sandbox_test",
+                    "masumi": "Use payment_id from POST /api/masumi/create-payment as X-Payment-Proof"
             }
         )
     
@@ -1256,7 +1267,8 @@ async def cron_builder_service(
                 "error": "Payment Required",
                 "service": "Cron Expression Builder",
                 "price": "0.05 USDC",
-                "sandbox": "X-Payment-Proof: sandbox_test"
+                "sandbox": "X-Payment-Proof: sandbox_test",
+                    "masumi": "Use payment_id from POST /api/masumi/create-payment as X-Payment-Proof"
             }
         )
     
@@ -1362,7 +1374,8 @@ async def grammar_fix_service(
                 "error": "Payment Required",
                 "service": "Grammar/Tone Fixer",
                 "price": "0.02 USDC",
-                "sandbox": "X-Payment-Proof: sandbox_test"
+                "sandbox": "X-Payment-Proof: sandbox_test",
+                    "masumi": "Use payment_id from POST /api/masumi/create-payment as X-Payment-Proof"
             }
         )
     
@@ -1477,7 +1490,8 @@ async def code_explain_service(
                 "error": "Payment Required",
                 "service": "Code Snippet Explainer",
                 "price": "0.05 USDC",
-                "sandbox": "X-Payment-Proof: sandbox_test"
+                "sandbox": "X-Payment-Proof: sandbox_test",
+                    "masumi": "Use payment_id from POST /api/masumi/create-payment as X-Payment-Proof"
             }
         )
     
@@ -1599,7 +1613,8 @@ async def quick_translate_service(
                 "error": "Payment Required",
                 "service": "Quick Translator",
                 "price": "0.03 USDC",
-                "sandbox": "X-Payment-Proof: sandbox_test"
+                "sandbox": "X-Payment-Proof: sandbox_test",
+                    "masumi": "Use payment_id from POST /api/masumi/create-payment as X-Payment-Proof"
             }
         )
     

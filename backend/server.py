@@ -314,6 +314,7 @@ app.include_router(agent_economy_router, prefix="/api")
 
 # Leaderboard router
 app.include_router(leaderboard_router, prefix="/api")
+app.include_router(discover_router, prefix="/api")
 
 # Workflow Marketplace router
 app.include_router(workflow_marketplace_router, prefix="/api")

@@ -23,19 +23,31 @@ Build a marketplace where businesses can offer APIs, data services, and AI tools
 - Agentverse integration (adapter endpoint + hosted agent script)
 - Production deployment with DB migration workflow
 
-### Masumi Payment Protocol - FULLY INTEGRATED (Feb 26, 2026)
+### Masumi Payment Protocol - FULLY TESTED E2E (Feb 26, 2026)
+**On-chain registration:**
 - Agent registered on Cardano Preprod blockchain
-  - Agent ID: `7e8bdaf2b2b919a3a4b94002cafb50086c0c845fe535d07a77ab7f77...`
-  - TX Hash: `d7db924c64f247fc7ed19afff1ee6d5652cc154fbe5a28f25dfe90eaa02f298a`
-  - Block Height: 4459788
-- Payment creation working end-to-end (real on-chain escrow)
-- Fixed masumi_crewai library bugs (amount format, missing agent_identifier)
+- Agent ID: `7e8bdaf2b2b919a3a4b94002cafb50086c0c845fe535d07a77ab7f77...`
+- Registration TX: `d7db924c64f247fc7ed19afff1ee6d5652cc154fbe5a28f25dfe90eaa02f298a` (Block 4459788)
+
+**Full E2E payment flow verified:**
+1. Seller creates payment request → escrow created
+2. Buyer locks 2 ADA in smart contract → TX `eb3a4085...` (Block 4459838, Confirmed 6+)
+3. Seller submits result → TX `890072a3...` (Block 4459875, Confirmed)
+4. Funds in `ResultSubmitted` state → will release to seller after unlock period
+
+**Technical fixes applied:**
+- Fixed masumi_crewai library bugs (amount format as string, missing agent_identifier)
 - Rewrote payment flow with direct HTTP calls to Masumi API
-- Reverse-engineered exact Masumi registry schema from source code
-- New endpoints added:
-  - `GET /api/masumi/wallets` - wallet info & funding status
-  - `POST /api/masumi/register-agent` - on-chain agent registration
-  - `GET /api/masumi/registry-status` - registration status check
+- Reverse-engineered exact Masumi registry API schema from source code
+- Agent identifier (from registry) required for payments, not wallet address
+- identifierFromPurchaser must be hex string, max 26 chars
+- payByTime must be before submitResultTime with 5min+ gap
+- For Fixed pricing agents, RequestedFunds must be null
+
+**New endpoints:**
+- `GET /api/masumi/wallets` - wallet info & funding status
+- `POST /api/masumi/register-agent` - on-chain agent registration
+- `GET /api/masumi/registry-status` - registration status check
 
 ## Key API Endpoints
 - `GET /api/masumi/status` - System status
@@ -53,6 +65,7 @@ Build a marketplace where businesses can offer APIs, data services, and AI tools
 ### P0 - Done
 - [x] Masumi payment integration (on-chain, testnet)
 - [x] Agent registration on Cardano blockchain
+- [x] Full E2E buyer→escrow→seller flow tested
 
 ### P1 - Next
 - [ ] Build Masumi payment UI on frontend
@@ -69,10 +82,8 @@ Build a marketplace where businesses can offer APIs, data services, and AI tools
 
 ## Technical Notes
 - Masumi service is self-hosted on Railway by user
-- Selling wallet must be funded with test ADA for on-chain operations
-- Selling wallet address: `addr_test1qpp6s4dj8ydjxs73qkkrwl6n2t3fd3kuz0r8tdzcsfwp5mk6xzaqmzjmxxcs00vnhlyd6qygle74z3unkt6c8t4k5k2qf63pnd`
+- Selling wallet: `addr_test1qpp6s4dj8ydjxs73qkkrwl6n2t3fd3kuz0r8tdzcsfwp5mk6xzaqmzjmxxcs00vnhlyd6qygle74z3unkt6c8t4k5k2qf63pnd`
+- Purchasing wallet: `addr_test1qqlfh3j3sv2tjkucuduzy9r30ad830ue77jde5z35889296rslcwe392vnn2rd2uncsanpsurvm62zg387f490dpv3jsjswen3`
 - Production vs Preview are separate environments requiring re-deploy
-- Masumi registry requires Fixed pricing with `Pricing` array (not `fixedPricing`)
-- `identifierFromPurchaser` must be hex string, max 26 chars
-- `payByTime` must be before `submitResultTime` with 5min+ gap
-- For Fixed pricing agents, `RequestedFunds` must be null in payment creation
+- Masumi monitoring service must be running for transaction processing
+- Eternl wallet (preprod mode) used for managing test ADA

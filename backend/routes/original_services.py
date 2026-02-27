@@ -105,7 +105,7 @@ async def ai_research_service(
     Pricing: $0.50 per request
     
     Headers:
-        X-Payment-Proof: Transaction hash proving x402 payment
+        X-Payment-Proof: Masumi payment_id or sandbox_test
         
     For sandbox testing, use: X-Payment-Proof: sandbox_test
     """
@@ -266,7 +266,7 @@ async def code_review_service(
     Pricing: $0.25 per request
     
     Headers:
-        X-Payment-Proof: Transaction hash proving x402 payment
+        X-Payment-Proof: Masumi payment_id or sandbox_test
         
     For sandbox testing, use: X-Payment-Proof: sandbox_test
     """
@@ -281,7 +281,7 @@ async def code_review_service(
                 "service": "Code Review API",
                 "price": "0.25 USDC",
                 "instructions": [
-                    "1. Send payment via x402",
+                    "1. Create payment via POST /api/masumi/create-payment",
                     "2. Include tx hash in X-Payment-Proof header",
                     "3. For sandbox testing, use: X-Payment-Proof: sandbox_test"
                 ]
@@ -369,7 +369,7 @@ async def document_extract_service(
     Pricing: $0.30 per request
     
     Headers:
-        X-Payment-Proof: Transaction hash proving x402 payment
+        X-Payment-Proof: Masumi payment_id or sandbox_test
         
     For sandbox testing, use: X-Payment-Proof: sandbox_test
     """
@@ -384,7 +384,7 @@ async def document_extract_service(
                 "service": "Document Extractor",
                 "price": "0.30 USDC",
                 "instructions": [
-                    "1. Send payment via x402",
+                    "1. Create payment via POST /api/masumi/create-payment",
                     "2. Include tx hash in X-Payment-Proof header",
                     "3. For sandbox testing, use: X-Payment-Proof: sandbox_test"
                 ]
@@ -499,7 +499,7 @@ async def multi_model_router_service(
     Pricing: $0.15 per request (includes routing intelligence + model call)
     
     Headers:
-        X-Payment-Proof: Transaction hash proving x402 payment
+        X-Payment-Proof: Masumi payment_id or sandbox_test
         
     For sandbox testing, use: X-Payment-Proof: sandbox_test
     """
@@ -515,7 +515,7 @@ async def multi_model_router_service(
                 "service": "Multi-Model AI Router",
                 "price": "0.15 USDC",
                 "instructions": [
-                    "1. Send payment via x402",
+                    "1. Create payment via POST /api/masumi/create-payment",
                     "2. Include tx hash in X-Payment-Proof header",
                     "3. For sandbox testing, use: X-Payment-Proof: sandbox_test"
                 ]
@@ -625,7 +625,7 @@ async def content_generator_service(
     Pricing: $0.40 per request
     
     Headers:
-        X-Payment-Proof: Transaction hash proving x402 payment
+        X-Payment-Proof: Masumi payment_id or sandbox_test
         
     For sandbox testing, use: X-Payment-Proof: sandbox_test
     """
@@ -640,7 +640,7 @@ async def content_generator_service(
                 "service": "AI Content Generator",
                 "price": "0.40 USDC",
                 "instructions": [
-                    "1. Send payment via x402",
+                    "1. Create payment via POST /api/masumi/create-payment",
                     "2. Include tx hash in X-Payment-Proof header",
                     "3. For sandbox testing, use: X-Payment-Proof: sandbox_test"
                 ]
@@ -767,7 +767,7 @@ async def text_to_sql_service(
     Pricing: $0.20 per request
     
     Headers:
-        X-Payment-Proof: Transaction hash proving x402 payment
+        X-Payment-Proof: Masumi payment_id or sandbox_test
         
     For sandbox testing, use: X-Payment-Proof: sandbox_test
     """
@@ -782,7 +782,7 @@ async def text_to_sql_service(
                 "service": "Text-to-SQL Converter",
                 "price": "0.20 USDC",
                 "instructions": [
-                    "1. Send payment via x402",
+                    "1. Create payment via POST /api/masumi/create-payment",
                     "2. Include tx hash in X-Payment-Proof header",
                     "3. For sandbox testing, use: X-Payment-Proof: sandbox_test"
                 ]
@@ -886,7 +886,7 @@ async def sentiment_analysis_service(
     Pricing: $0.10 per request
     
     Headers:
-        X-Payment-Proof: Transaction hash proving x402 payment
+        X-Payment-Proof: Masumi payment_id or sandbox_test
         
     For sandbox testing, use: X-Payment-Proof: sandbox_test
     """
@@ -901,7 +901,7 @@ async def sentiment_analysis_service(
                 "service": "Sentiment Analysis API",
                 "price": "0.10 USDC",
                 "instructions": [
-                    "1. Send payment via x402",
+                    "1. Create payment via POST /api/masumi/create-payment",
                     "2. Include tx hash in X-Payment-Proof header",
                     "3. For sandbox testing, use: X-Payment-Proof: sandbox_test"
                 ]
@@ -1005,7 +1005,7 @@ async def data_summarizer_service(
     Pricing: $0.15 per request
     
     Headers:
-        X-Payment-Proof: Transaction hash proving x402 payment
+        X-Payment-Proof: Masumi payment_id or sandbox_test
         
     For sandbox testing, use: X-Payment-Proof: sandbox_test
     """
@@ -1020,7 +1020,7 @@ async def data_summarizer_service(
                 "service": "AI Data Summarizer",
                 "price": "0.15 USDC",
                 "instructions": [
-                    "1. Send payment via x402",
+                    "1. Create payment via POST /api/masumi/create-payment",
                     "2. Include tx hash in X-Payment-Proof header",
                     "3. For sandbox testing, use: X-Payment-Proof: sandbox_test"
                 ]
@@ -1128,7 +1128,7 @@ async def translation_service(
     Pricing: $0.12 per request
     
     Headers:
-        X-Payment-Proof: Transaction hash proving x402 payment
+        X-Payment-Proof: Masumi payment_id or sandbox_test
         
     For sandbox testing, use: X-Payment-Proof: sandbox_test
     """
@@ -1143,7 +1143,7 @@ async def translation_service(
                 "service": "AI Translation Service",
                 "price": "0.12 USDC",
                 "instructions": [
-                    "1. Send payment via x402",
+                    "1. Create payment via POST /api/masumi/create-payment",
                     "2. Include tx hash in X-Payment-Proof header",
                     "3. For sandbox testing, use: X-Payment-Proof: sandbox_test"
                 ]
@@ -1260,7 +1260,7 @@ async def image_analysis_service(
                 "service": "Image Analysis API",
                 "price": "0.35 USDC",
                 "instructions": [
-                    "1. Send payment via x402",
+                    "1. Create payment via POST /api/masumi/create-payment",
                     "2. Include tx hash in X-Payment-Proof header",
                     "3. For sandbox testing, use: X-Payment-Proof: sandbox_test"
                 ]
@@ -1385,7 +1385,7 @@ async def data_validation_service(
                 "service": "Data Validation API",
                 "price": "0.18 USDC",
                 "instructions": [
-                    "1. Send payment via x402",
+                    "1. Create payment via POST /api/masumi/create-payment",
                     "2. Include tx hash in X-Payment-Proof header",
                     "3. For sandbox testing, use: X-Payment-Proof: sandbox_test"
                 ]
@@ -1533,7 +1533,7 @@ async def ai_teammate_service(
                 "service": "AI Teammate Agent",
                 "price": "0.60 USDC",
                 "instructions": [
-                    "1. Send payment via x402",
+                    "1. Create payment via POST /api/masumi/create-payment",
                     "2. Include tx hash in X-Payment-Proof header",
                     "3. For sandbox testing, use: X-Payment-Proof: sandbox_test"
                 ]
@@ -1780,7 +1780,7 @@ async def mcp_bridge_service(
                 "service": "MCP Bridge Agent",
                 "price": "0.25 USDC",
                 "instructions": [
-                    "1. Send payment via x402",
+                    "1. Create payment via POST /api/masumi/create-payment",
                     "2. Include tx hash in X-Payment-Proof header",
                     "3. For sandbox testing, use: X-Payment-Proof: sandbox_test"
                 ]

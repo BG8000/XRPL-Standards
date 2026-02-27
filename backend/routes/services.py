@@ -88,6 +88,8 @@ async def create_service(service: ServiceCreate, request: Request):
         "agui_requires_approval": service.agui_requires_approval,
         "agui_preview_url": service.agui_preview_url,
         "agui_interaction_count": 0,
+        # UCP - Universal Commerce Protocol
+        "ucp_enabled": service.ucp_enabled,
         # Developer Integrations
         "github_repo_url": service.github_repo_url,
         "github_metadata": service.github_metadata,

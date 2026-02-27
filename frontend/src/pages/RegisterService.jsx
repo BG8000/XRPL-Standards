@@ -1168,7 +1168,7 @@ export default function RegisterService() {
                           <span className="text-xs text-muted-foreground">AI Transaction Protocol</span>
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          Unified endpoint combining MCP + x402 for seamless transactions
+                          Unified endpoint combining MCP + Masumi for seamless transactions
                         </p>
                       </div>
                     </div>
@@ -1186,7 +1186,7 @@ export default function RegisterService() {
                         <code className="font-mono text-[10px] bg-black/30 px-2 py-1 rounded block">
                           POST /api/aitp/call/{"{service_id}"}
                         </code>
-                        <p className="text-cyan-300/70 mt-2">Supports: credits, x402, sandbox payment methods</p>
+                        <p className="text-cyan-300/70 mt-2">Supports: credits, Masumi, sandbox payment methods</p>
                       </div>
                     </div>
                   )}

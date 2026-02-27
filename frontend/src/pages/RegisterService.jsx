@@ -1199,6 +1199,49 @@ export default function RegisterService() {
                   )}
                 </div>
 
+                {/* UCP - Universal Commerce Protocol */}
+                <div className="p-4 rounded-lg bg-black/30 border border-white/5 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-rose-500/20 flex items-center justify-center">
+                        <ShoppingCart className="w-5 h-5 text-rose-400" />
+                      </div>
+                      <div>
+                        <p className="font-medium flex items-center gap-2">
+                          UCP
+                          <span className="text-xs text-muted-foreground">Universal Commerce Protocol</span>
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Google-backed standard for agent-to-merchant commerce (Gemini, Search AI Mode)
+                        </p>
+                      </div>
+                    </div>
+                    <Switch
+                      checked={formData.ucp_enabled}
+                      onCheckedChange={(checked) => setFormData(prev => ({ ...prev, ucp_enabled: checked }))}
+                      data-testid="ucp-enabled-toggle"
+                    />
+                  </div>
+                  
+                  {formData.ucp_enabled && (
+                    <div className="space-y-3 pt-3 border-t border-white/5 animate-in fade-in">
+                      <div className="text-xs text-rose-400/80 bg-rose-400/10 p-3 rounded space-y-2">
+                        <p className="font-medium">UCP Endpoints Active:</p>
+                        <code className="font-mono text-[10px] bg-black/30 px-2 py-1 rounded block">
+                          GET /.well-known/ucp.json (Merchant Profile)
+                        </code>
+                        <code className="font-mono text-[10px] bg-black/30 px-2 py-1 rounded block">
+                          GET /api/ucp/catalog (Service Catalog)
+                        </code>
+                        <code className="font-mono text-[10px] bg-black/30 px-2 py-1 rounded block">
+                          POST /api/ucp/checkout (Create Checkout)
+                        </code>
+                        <p className="text-rose-300/70 mt-2">Discoverable by Google Gemini, Search AI Mode, and all UCP-compatible agents. Payments via Masumi escrow.</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 {/* agents.json Configuration */}
                 <div className="p-4 rounded-lg bg-black/30 border border-white/5 space-y-4">
                   <div className="flex items-center justify-between">

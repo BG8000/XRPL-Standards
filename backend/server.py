@@ -281,7 +281,6 @@ app.include_router(tiers_router, prefix="/api")
 app.include_router(analytics_router, prefix="/api")
 app.include_router(alerts_router, prefix="/api")
 app.include_router(sandbox_router, prefix="/api")
-app.include_router(x402_router, prefix="/api")
 app.include_router(integrations_router, prefix="/api")
 app.include_router(mcp_registry_router, prefix="/api")
 app.include_router(agent_services_router, prefix="/api")
@@ -327,11 +326,6 @@ app.include_router(anp_subscriptions_router, prefix="/api")
 
 # ANP Federation router
 app.include_router(anp_federation_router, prefix="/api")
-
-# x402 Payment Verification router (non-custodial)
-app.include_router(x402_payments_router, prefix="/api")
-app.include_router(x402_docs_router, prefix="/api")
-app.include_router(x402_admin_router, prefix="/api")
 
 # AI Services router
 app.include_router(ai_routes_router, prefix="/api")

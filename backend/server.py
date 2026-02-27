@@ -447,10 +447,10 @@ async def well_known_agents_json():
                 "endpoint": f"{base_url}/api/acp",
                 "description": "Agent Communication Protocol for messaging"
             },
-            "x402": {
+            "masumi": {
                 "enabled": True,
-                "endpoint": f"{base_url}/api/x402",
-                "description": "Non-custodial payment verification (HTTP 402)"
+                "endpoint": f"{base_url}/api/masumi",
+                "description": "Non-custodial Cardano escrow payments via Masumi Protocol"
             }
         },
         "authentication": {

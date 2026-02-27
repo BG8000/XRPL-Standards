@@ -196,8 +196,15 @@ const AppRouter = () => {
         }
       />
       <Route path="/registry" element={<ToolRegistry />} />
-      <Route path="/x402" element={<X402EcosystemPage />} />
       <Route path="/alerts" element={<AlertPreferencesPage />} />
+      <Route 
+        path="/revenue" 
+        element={
+          <ProtectedRoute>
+            <RevenueDashboard />
+          </ProtectedRoute>
+        }
+      />
       <Route 
         path="/mcp-registry" 
         element={
@@ -238,7 +245,6 @@ const AppRouter = () => {
         }
       />
       <Route path="/sdk" element={<SDKDocumentationPage />} />
-      <Route path="/payments" element={<X402PaymentsPage />} />
       <Route path="/developers" element={<DeveloperPortalPage />} />
       <Route path="/original-services" element={<OriginalServicesPage />} />
       <Route path="/terms" element={<TermsOfServicePage />} />

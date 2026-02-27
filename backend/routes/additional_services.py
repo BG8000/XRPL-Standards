@@ -16,6 +16,7 @@ import json
 
 from database import db
 from emergentintegrations.llm.chat import LlmChat, UserMessage
+from routes.payment_verification import verify_payment, complete_masumi_payment
 
 logger = logging.getLogger(__name__)
 
@@ -27,27 +28,8 @@ EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY")
 # ============== Payment Verification ==============
 
 async def verify_x402_payment(tx_hash: Optional[str], service_name: str) -> bool:
-    """Verify x402 payment proof."""
-    if not tx_hash:
-        return False
-    
-    existing = await db.verified_payments.find_one({"tx_hash": tx_hash})
-    if existing:
-        return False
-    
-    if tx_hash.startswith("0x") and len(tx_hash) == 66:
-        await db.verified_payments.insert_one({
-            "tx_hash": tx_hash,
-            "service_name": service_name,
-            "verified_at": datetime.now(timezone.utc),
-            "status": "verified"
-        })
-        return True
-    
-    if tx_hash.startswith("sandbox_"):
-        return True
-    
-    return False
+    """Unified payment verification - supports x402, Masumi, and sandbox."""
+    return await verify_payment(tx_hash, service_name)
 
 
 # ============== 1. Email/Message Composer ==============

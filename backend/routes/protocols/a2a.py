@@ -372,10 +372,10 @@ async def a2a_invoke_service(service_slug: str, request: Request):
     task_id = f"a2a_task_{uuid.uuid4().hex[:16]}"
     now = datetime.now(timezone.utc).isoformat()
 
-    # Forward to the actual original service endpoint internally
+    # Forward to the actual original service endpoint internally via localhost
     import aiohttp
+    internal_url = f"http://localhost:8001/api/original-services/{service_slug}"
     base_url = str(request.base_url).rstrip("/").replace("http://", "https://") if "localhost" not in str(request.base_url) else str(request.base_url).rstrip("/")
-    service_url = f"{base_url}/api/original-services/{service_slug}"
 
     headers = {"Content-Type": "application/json"}
     if payment_proof:
@@ -383,7 +383,7 @@ async def a2a_invoke_service(service_slug: str, request: Request):
 
     try:
         async with aiohttp.ClientSession() as session:
-            async with session.post(service_url, json=task_input, headers=headers) as resp:
+            async with session.post(internal_url, json=task_input, headers=headers) as resp:
                 status = resp.status
                 result = await resp.json()
     except Exception as e:

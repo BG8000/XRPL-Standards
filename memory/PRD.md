@@ -22,7 +22,7 @@ Build a marketplace where businesses can offer APIs, data services, and AI tools
 
 ## Full Agent Flow (Production)
 ```
-1. Agent discovers services -> GET /api/a2a/agent-cards (28 services with A2A endpoints)
+1. Agent fetches /.well-known/agent.json -> discovers 28 skills with invoke URLs
 2. Agent reads agent card -> GET /api/a2a/agent-card/{slug}
 3. Agent creates payment -> POST /api/masumi/create-payment
 4. Buyer locks funds in escrow -> POST /purchase/ (Masumi API)
@@ -32,9 +32,10 @@ Build a marketplace where businesses can offer APIs, data services, and AI tools
 
 ## Key API Endpoints
 
-### A2A Protocol (NEW)
+### A2A Discovery (Standard)
+- `GET /.well-known/agent.json` - **A2A Agent Card** (RFC 8615 standard) - served via `/api/well-known/agent.json`
 - `GET /api/a2a/agent-cards` - Discover all 28 services with A2A URLs
-- `GET /api/a2a/agent-card/{slug}` - Full agent card (skills, auth, payment info)
+- `GET /api/a2a/agent-card/{slug}` - Full agent card per service
 - `POST /api/a2a/invoke/{slug}` - Execute service via A2A protocol
 - `POST /api/a2a/seed-services` - Seed/update services in DB with A2A endpoints
 

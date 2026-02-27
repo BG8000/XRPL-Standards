@@ -120,7 +120,7 @@ export default function ANPReadinessPage() {
     { icon: BarChart3, label: t("nav.analytics"), path: "/analytics" },
     { icon: Webhook, label: t("nav.webhooks"), path: "/webhooks" },
     { icon: Key, label: t("nav.apiKeys"), path: "/api-keys" },
-    { icon: Globe, label: t("nav.x402Ecosystem"), path: "/x402" },
+    { icon: DollarSign, label: "Revenue", path: "/revenue" },
     { icon: Bell, label: t("nav.alertSettings"), path: "/alerts" },
     { icon: Network, label: t("anpReadiness.title"), path: "/anp-readiness", active: true },
     { icon: Settings, label: t("nav.admin"), path: "/admin" },

@@ -138,7 +138,7 @@ export default function AlertPreferencesPage() {
     { icon: BarChart3, label: t("nav.analytics"), path: "/analytics" },
     { icon: Webhook, label: t("nav.webhooks"), path: "/webhooks" },
     { icon: Key, label: t("nav.apiKeys"), path: "/api-keys" },
-    { icon: Globe, label: "x402 Ecosystem", path: "/x402" },
+    { icon: DollarSign, label: "Revenue", path: "/revenue" },
     { icon: Bell, label: "Alert Settings", path: "/alerts", active: true },
   ];
 

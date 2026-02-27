@@ -34,7 +34,8 @@ import {
   ChevronRight,
   Shield,
   Zap,
-  Network
+  Network,
+  DollarSign
 } from "lucide-react";
 import { toast } from "sonner";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";

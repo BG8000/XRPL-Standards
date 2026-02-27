@@ -28,7 +28,8 @@ import {
   EyeOff,
   Loader2,
   AlertCircle,
-  Activity
+  Activity,
+  DollarSign
 } from "lucide-react";
 import {
   Dialog,

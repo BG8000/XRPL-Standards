@@ -30,7 +30,8 @@ import {
   BarChart3,
   Globe,
   Bell,
-  Database
+  Database,
+  DollarSign
 } from "lucide-react";
 import {
   Dialog,

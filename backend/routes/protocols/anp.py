@@ -39,8 +39,8 @@ async def get_anp_config():
         "federation": {
             "accepts_external_agents": True,
             "cross_network_discovery": True,
-            "payment_protocol": "x402",
-            "supported_auth": ["api_key", "x402_payment_proof", "oauth2"]
+            "payment_protocol": "masumi",
+            "supported_auth": ["api_key", "masumi_payment", "oauth2"]
         },
         "well_known_endpoint": "/.well-known/agents.json",
         "note": "ANP is running in federated mode. External agents can discover and use services."

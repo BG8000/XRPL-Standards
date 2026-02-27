@@ -71,7 +71,7 @@ async def list_anp_services():
                     "mcp": s.get("mcp_compatible", False),
                     "acp": s.get("acp_enabled", False),
                     "a2a": s.get("a2a_enabled", False),
-                    "x402": True
+                    "masumi": True
                 },
                 "price_per_request": s.get("price_per_request", 0)
             }
@@ -216,7 +216,7 @@ async def discover_anp_services(
                         "mcp": s.get("mcp_compatible"),
                         "acp": s.get("acp_enabled"),
                         "a2a": s.get("a2a_enabled"),
-                        "x402": True
+                        "masumi": True
                     }.items() if enabled
                 ]
             }

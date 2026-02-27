@@ -432,12 +432,12 @@ async def a2a_invoke_service(service_slug: str, request: Request):
 
 
 @router.post("/seed-services")
-async def seed_a2a_services():
+async def seed_a2a_services(request: Request):
     """
     Seed/update all 29 original services in the DB with proper A2A endpoint URLs.
     Safe to re-run — uses upsert.
     """
-    base_url = _get_base_url()
+    base_url = str(request.base_url).rstrip("/").replace("http://", "https://") if "localhost" not in str(request.base_url) else str(request.base_url).rstrip("/")
     updated = 0
 
     for svc in A2A_SERVICE_CATALOG:

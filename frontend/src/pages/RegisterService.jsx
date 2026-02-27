@@ -1403,7 +1403,10 @@ export default function RegisterService() {
                     {formData.agui_enabled && (
                       <span className="px-2 py-1 rounded-full text-xs bg-green-500/20 text-green-400 border border-green-500/30">AG-UI</span>
                     )}
-                    {!formData.mcp_compatible && !formData.sandbox_enabled && !formData.acp_enabled && !formData.a2a_enabled && !formData.anp_enabled && !formData.aitp_enabled && !formData.agents_json_enabled && !formData.agui_enabled && (
+                    {formData.ucp_enabled && (
+                      <span className="px-2 py-1 rounded-full text-xs bg-rose-500/20 text-rose-400 border border-rose-500/30">UCP</span>
+                    )}
+                    {!formData.mcp_compatible && !formData.sandbox_enabled && !formData.acp_enabled && !formData.a2a_enabled && !formData.anp_enabled && !formData.aitp_enabled && !formData.agents_json_enabled && !formData.agui_enabled && !formData.ucp_enabled && (
                       <span className="text-xs text-muted-foreground">No protocols enabled</span>
                     )}
                   </div>

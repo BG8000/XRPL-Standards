@@ -266,6 +266,8 @@ A2A_SERVICE_CATALOG = [
     {"slug": "grammar-fix", "id": "grammar_fix", "name": "Grammar Fixer", "desc": "Fix grammar, spelling, and improve writing", "input": {"text": "string", "style": "string"}, "price": "0.02"},
     {"slug": "code-explain", "id": "code_explain", "name": "Code Explainer", "desc": "Explain code in plain language with complexity analysis", "input": {"code": "string", "language": "string", "detail_level": "string"}, "price": "0.05"},
     {"slug": "quick-translate", "id": "quick_translate", "name": "Quick Translate", "desc": "Fast lightweight translation for short texts", "input": {"text": "string", "to": "string"}, "price": "0.03"},
+    {"slug": "orchestrator", "id": "orchestrator", "name": "Orchestrator Agent", "desc": "Chain multiple AI services into automated workflows - describe a goal and the orchestrator plans, executes, and summarizes", "input": {"goal": "string", "steps": "array (optional)", "context": "object (optional)", "max_steps": "number (1-10)"}, "price": "1.00"},
+    {"slug": "trust-score", "id": "trust_score", "name": "Trust & Reputation Agent", "desc": "Generate on-chain trust scores for wallets and agents using Masumi transaction data on Cardano", "input": {"wallet_address": "string (optional)", "agent_id": "string (optional)", "include_details": "boolean", "context": "string"}, "price": "0.75"},
 ]
 
 

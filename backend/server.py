@@ -378,11 +378,11 @@ app.include_router(revenue_router, prefix="/api")
 # Orchestrator & Trust Agent Services
 app.include_router(orchestrator_trust_router, prefix="/api")
 
+# Skill Hosting as a Service (third-party registration) — must come before skills_router for route priority
+app.include_router(skills_hosting_router, prefix="/api")
+
 # Skills Registry (SKILL.md standard)
 app.include_router(skills_router, prefix="/api")
-
-# Skill Hosting as a Service (third-party registration)
-app.include_router(skills_hosting_router, prefix="/api")
 
 
 # Health check endpoint

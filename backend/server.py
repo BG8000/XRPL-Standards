@@ -521,12 +521,15 @@ async def well_known_agents_json():
             ]
         },
         "agent_quickstart": {
-            "step_1": "Discover services at /api/a2a/agent-cards",
-            "step_2": "Read agent card at /api/a2a/agent-card/{slug}",
+            "step_1": "Read master SKILL.md at /api/well-known/skill.md OR discover services at /api/a2a/agent-cards",
+            "step_2": "Get individual skill at /api/skills/{slug}/raw OR agent card at /api/a2a/agent-card/{slug}",
             "step_3": "Create payment at /api/masumi/create-payment (or use sandbox: X-Payment-Proof: sandbox_test)",
             "step_4": "Invoke via /api/a2a/invoke/{slug} with X-Payment-Proof header",
             "documentation": f"{base_url}/sdk",
-            "a2a_discovery": f"{base_url}/.well-known/agent.json"
+            "a2a_discovery": f"{base_url}/.well-known/agent.json",
+            "skills_registry": f"{base_url}/api/skills",
+            "skills_search": f"{base_url}/api/skills/search",
+            "skill_md": f"{base_url}/api/well-known/skill.md"
         },
         "generated_at": datetime.now(timezone.utc).isoformat()
     }

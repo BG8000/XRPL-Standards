@@ -391,6 +391,22 @@ async def health_check():
     }
 
 
+# /.well-known/skill.md - AgentSkills Standard Discovery Endpoint
+@app.get("/.well-known/skill.md")
+@app.get("/api/well-known/skill.md")
+async def well_known_skill_md(request: Request):
+    """
+    Standard SKILL.md discovery endpoint (AgentSkills specification).
+    Agents check this URL to discover all capabilities of this platform.
+    Like a .torrent file — contains metadata for 30 AI services.
+    """
+    from fastapi.responses import PlainTextResponse
+    from routes.skills import _generate_master_skill_md, _base_url
+    base_url = _base_url(request)
+    md = _generate_master_skill_md(base_url)
+    return PlainTextResponse(content=md, media_type="text/markdown")
+
+
 # /.well-known/agents.json - Standard Discovery Endpoint
 # Note: Also available at /api/well-known/agents.json for environments
 # where /.well-known/ routes to frontend

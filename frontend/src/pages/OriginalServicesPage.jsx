@@ -501,18 +501,18 @@ export default function OriginalServicesPage() {
             </Badge>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight">
               <span className="bg-gradient-to-r from-purple-400 via-pink-400 to-cyan-400 bg-clip-text text-transparent">
-                Original AI Services
+                AI Services Catalog
               </span>
             </h1>
             <p className="mt-4 text-lg sm:text-xl text-muted-foreground max-w-3xl mx-auto">
-              29 production-ready AI services that deliver real value. 
-              Pay with USDC, receive instant AI-powered results.
+              31 production-ready AI services for autonomous agents. 
+              Pay with ADA via Masumi Protocol on Cardano. Non-custodial escrow.
             </p>
             
             {/* Stats */}
             <div className="mt-8 flex flex-wrap justify-center gap-8">
               <div className="text-center">
-                <div className="text-3xl font-bold text-purple-400">29</div>
+                <div className="text-3xl font-bold text-purple-400">31</div>
                 <div className="text-sm text-muted-foreground">Services</div>
               </div>
               <div className="text-center">
@@ -520,12 +520,12 @@ export default function OriginalServicesPage() {
                 <div className="text-sm text-muted-foreground">Starting Price</div>
               </div>
               <div className="text-center">
-                <div className="text-3xl font-bold text-cyan-400">2</div>
+                <div className="text-3xl font-bold text-cyan-400">4</div>
                 <div className="text-sm text-muted-foreground">AI Agents</div>
               </div>
               <div className="text-center">
-                <div className="text-3xl font-bold text-pink-400">x402</div>
-                <div className="text-sm text-muted-foreground">Payment Protocol</div>
+                <div className="text-3xl font-bold text-pink-400">Masumi</div>
+                <div className="text-sm text-muted-foreground">Cardano Escrow</div>
               </div>
             </div>
 

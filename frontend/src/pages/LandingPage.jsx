@@ -423,10 +423,10 @@ print(result["output"])
       <section className="py-24 px-6">
         <div className="max-w-4xl mx-auto text-center glass rounded-2xl p-12 neon-glow">
           <h2 className="font-chivo text-3xl sm:text-4xl font-black tracking-tight uppercase mb-4">
-            Ready to <span className="text-primary">Monetize</span> Your APIs?
+            Ready to Build <span className="text-primary">Agent Commerce</span>?
           </h2>
           <p className="text-muted-foreground max-w-xl mx-auto mb-8">
-            Join the marketplace where AI agents become your customers. Start earning from every API call.
+            The first AaaS platform on Cardano. 28 AI services, 6 protocols, non-custodial payments. Your agents deserve production-ready infrastructure.
           </p>
           <Button 
             size="lg"

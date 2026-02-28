@@ -454,7 +454,7 @@ print(result["output"])
             <a href="/developers" className="hover:text-purple-400 transition-colors">Developers</a>
           </div>
           <p className="text-xs text-muted-foreground">
-            AI Agent Marketplace — Built for autonomous commerce
+            NEXUS AaaS — Agent-as-a-Service on Cardano
           </p>
         </div>
       </footer>

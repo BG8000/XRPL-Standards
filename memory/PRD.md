@@ -4,7 +4,7 @@
 Build a marketplace where businesses can offer APIs, data services, and AI tools for autonomous AI agents to discover, pay for, and use on demand. The platform must be strictly non-custodial -- it verifies on-chain payment proofs but never holds user funds.
 
 ## Brand Positioning
-**NEXUS AaaS** — The First Non-Custodial Agent-as-a-Service Platform on Cardano. 30 AI services, 7 protocols, zero custody.
+**NEXUS AaaS** — The First Non-Custodial Agent-as-a-Service Platform + Skills Registry on Cardano.
 
 ## Core Architecture
 - **Frontend**: React (port 3000)
@@ -14,78 +14,65 @@ Build a marketplace where businesses can offer APIs, data services, and AI tools
 - **AI**: Multi-provider LLM via Emergent LLM Key (GPT-5.2)
 - **Payments**: Masumi Protocol (Cardano blockchain, non-custodial escrow) -- **MAINNET LIVE**
 
-## MAINNET DEPLOYMENT (Feb 27, 2026)
-
-### On-Chain Registration
-- **Network**: Cardano Mainnet
-- **Agent ID**: `ad6424e3ce9e47bbd8364984bd731b41de591f1d11f6d7d43d0da9b93cde9366...`
-- **Registration TX**: `e84d5258ddfa2295fa742e656805dfaf40a9dd782d77d0aa6064ff3bdf705143`
-- **Selling Wallet**: `addr1qx9an958ggledheyjkqctjh99tzxx7an06tuccx883lwanwquwzf3z3al2sap22qszlg9rcn2wlvdawe5rrcje5ej0ls0resat`
-
-## Full Agent Flow (Production)
-```
-1. Agent reads /.well-known/skill.md OR /.well-known/agent.json → discovers 30 skills
-2. Agent queries /api/skills/search?q=translate → finds matching skills
-3. Agent reads /api/skills/{slug}/raw → gets full SKILL.md with schema + payment info
-4. Agent creates payment → POST /api/masumi/create-payment
-5. Agent invokes via A2A → POST /api/a2a/invoke/{slug} with X-Payment-Proof header
-6. Service executes AI → escrow releases to selling wallet
-```
-
 ## Protocol Stack (7 Protocols)
 
 | Protocol | Purpose | Status |
 |----------|---------|--------|
-| **AgentSkills (SKILL.md)** | Skill discovery & progressive disclosure | LIVE |
-| **A2A** | Agent-to-Agent invocation | LIVE |
-| **MCP** | Tool execution | LIVE |
-| **UCP** | Agent-driven commerce | LIVE |
-| **ANP** | Network federation | LIVE |
-| **Masumi** | Non-custodial Cardano payments | LIVE (Mainnet) |
-| **AITP** | Service invocation | LIVE |
+| AgentSkills (SKILL.md) | Skill discovery & progressive disclosure | LIVE |
+| A2A | Agent-to-Agent invocation | LIVE |
+| MCP | Tool execution | LIVE |
+| UCP | Agent-driven commerce | LIVE |
+| ANP | Network federation | LIVE |
+| Masumi | Non-custodial Cardano payments | LIVE (Mainnet) |
+| AITP | Service invocation | LIVE |
 
 ## Key API Endpoints
 
-### SKILL.md Registry (NEW)
-- `GET /api/well-known/skill.md` - Master SKILL.md for entire platform
-- `GET /api/skills` - Skills registry (list all 30 skills with URLs)
-- `GET /api/skills/search?q=...` - Semantic skill search
-- `GET /api/skills/{slug}` - Individual skill metadata (JSON)
-- `GET /api/skills/{slug}/raw` - Raw SKILL.md (markdown, agent-consumable)
+### Skill Hosting as a Service (NEW)
+- `POST /api/skills/register` - Register a third-party skill on the registry
+- `GET /api/skills/hosted` - List all hosted skills (filter by status, tag, price)
+- `GET /api/skills/hosted/{id}` - Get hosted skill metadata (JSON)
+- `GET /api/skills/hosted/{id}/raw` - Get hosted skill SKILL.md (markdown)
+- `PUT /api/skills/hosted/{id}` - Update a hosted skill (api_key auth)
+- `DELETE /api/skills/hosted/{id}` - Remove a hosted skill (api_key auth)
+- `POST /api/skills/hosted/{id}/verify` - Admin: approve/reject a skill
+- `GET /api/skills/stats` - Registry statistics
 
-### High-Value Agent Services (NEW)
+### SKILL.md Registry
+- `GET /api/well-known/skill.md` - Master SKILL.md for entire platform
+- `GET /api/skills` - Unified registry (NEXUS + hosted skills)
+- `GET /api/skills/search` - Unified search (supports source=nexus|hosted filter)
+- `GET /api/skills/{slug}` - Individual NEXUS skill metadata (JSON)
+- `GET /api/skills/{slug}/raw` - Raw NEXUS SKILL.md (markdown)
+
+### High-Value Agent Services
 - `POST /api/original-services/orchestrator` - Chain services into workflows ($1.00)
 - `POST /api/original-services/trust-score` - On-chain trust scores ($0.75)
-- `GET /api/original-services/orchestrator/info` - Orchestrator details
-- `GET /api/original-services/trust-score/info` - Trust agent details
 
-### A2A Discovery
-- `GET /.well-known/agent.json` - A2A Agent Card (RFC 8615)
-- `GET /api/a2a/agent-cards` - All 30 services
-- `POST /api/a2a/invoke/{slug}` - Execute service via A2A
-
-### UCP / Discovery / Masumi / Revenue
-- `GET /api/ucp/catalog` - UCP catalog (30 services)
-- `GET /api/discover` - Filterable discovery for agents
+### A2A / UCP / Discovery / Masumi / Revenue
+- `GET /.well-known/agent.json`, `/api/a2a/agent-cards`, `POST /api/a2a/invoke/{slug}`
+- `GET /api/ucp/catalog`, `POST /api/ucp/checkout`
+- `GET /api/discover` - Filterable discovery
 - `POST /api/masumi/create-payment` - Create escrow payment
 - `GET /api/revenue/dashboard` - Revenue metrics (admin only)
 
 ## Completed Features
 
 ### Done
-- [x] 30 AI services with LLM execution
-- [x] **Orchestrator Agent** — Chains multiple services into automated workflows with LLM planning
-- [x] **Trust/Reputation Agent** — On-chain trust scores from Masumi/Cardano transaction data
-- [x] **SKILL.md Registry** — Master skill, per-service skills, search, registry (AgentSkills standard)
+- [x] 30 native AI services with LLM execution
+- [x] Orchestrator Agent — chains services into workflows
+- [x] Trust/Reputation Agent — on-chain trust scores
+- [x] SKILL.md Registry — master skill, per-service skills, search
+- [x] **Skill Hosting as a Service** — third-party providers register skills on NEXUS registry
+- [x] Unified search merges NEXUS + hosted skills
 - [x] Masumi payment integration (mainnet live)
 - [x] A2A, UCP, MCP, ANP, AITP protocol integrations
-- [x] Machine-first `/api/discover` endpoint with filtering
 - [x] Admin RBAC on wallet/revenue endpoints
-- [x] AaaS rebranding across frontend and backend
+- [x] AaaS rebranding
 
 ### P1 - Next
 - [ ] Build ElizaOS plugin for NEXUS services
-- [ ] Publish/announce SKILL.md to OpenClaw/ClawHub registry
+- [ ] Publish/announce SKILL.md to OpenClaw/ClawHub
 - [ ] Complete Agentverse Hosted Agent (user action)
 
 ### P2 - Future

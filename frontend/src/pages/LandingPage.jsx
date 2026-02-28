@@ -295,9 +295,9 @@ export default function LandingPage() {
           
           <div className="grid md:grid-cols-3 gap-8">
             {[
-              { step: "01", title: "Register Your API", desc: "Define your endpoint, describe what it does, set your price per request." },
-              { step: "02", title: "Get Discovered", desc: "Your API becomes an MCP tool. AI agents find and evaluate it automatically." },
-              { step: "03", title: "Earn Per Request", desc: "Agents pay per use via Masumi escrow. You get 90% instantly." }
+              { step: "01", title: "Agent Discovers", desc: "Your agent fetches /.well-known/agent.json or calls /api/discover to find the right service." },
+              { step: "02", title: "Agent Pays", desc: "Creates a Masumi escrow payment on Cardano. ADA locked on-chain, zero custody." },
+              { step: "03", title: "Agent Receives", desc: "Service executes, result delivered, escrow releases. 90% to provider, instant." }
             ].map((item, i) => (
               <div key={i} className="relative">
                 <div className="font-chivo text-6xl font-black text-primary/10 absolute -top-4 -left-2">

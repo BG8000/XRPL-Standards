@@ -128,10 +128,15 @@ export default function RevenueDashboard() {
   const fetchData = useCallback(async (showRefresh = false) => {
     if (showRefresh) setRefreshing(true);
     try {
+      const opts = { credentials: "include" };
       const [dashRes, payRes] = await Promise.all([
-        fetch(`${API}/revenue/dashboard`),
-        fetch(`${API}/revenue/payments`),
+        fetch(`${API}/revenue/dashboard`, opts),
+        fetch(`${API}/revenue/payments`, opts),
       ]);
+      if (dashRes.status === 401 || dashRes.status === 403) {
+        setData({ unauthorized: true });
+        return;
+      }
       if (dashRes.ok) setData(await dashRes.json());
       if (payRes.ok) setPayments(await payRes.json());
     } catch (err) {

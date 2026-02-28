@@ -1088,7 +1088,7 @@ curl -X POST "${API_URL}${selectedService.isIPFS ? `/api/ipfs${selectedService.e
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-purple-400" />
-              <span>NEXUS AI Agent Marketplace</span>
+              <span>NEXUS AaaS on Cardano</span>
             </div>
             <div className="flex items-center gap-6">
               <a href="/terms" className="hover:text-purple-400 transition-colors">Terms of Service</a>
@@ -1096,7 +1096,7 @@ curl -X POST "${API_URL}${selectedService.isIPFS ? `/api/ipfs${selectedService.e
               <a href="/developers" className="hover:text-purple-400 transition-colors">Developers</a>
             </div>
             <div className="text-xs">
-              AP2 Protocol licensed under Apache 2.0
+              Masumi Protocol on Cardano Mainnet
             </div>
           </div>
         </div>

@@ -28,35 +28,35 @@ export default function LandingPage() {
   const features = [
     {
       icon: Code2,
-      title: "MCP-Compatible Tools",
-      description: "Expose your APIs as AI-native tools. Agents discover, understand, and use your services automatically.",
+      title: "Multi-Protocol Access",
+      description: "MCP, A2A, UCP, ACP, ANP — agents choose their preferred protocol. One platform, every standard.",
       color: "primary"
     },
     {
       icon: Shield,
-      title: "Masumi Payment Layer",
-      description: "Non-custodial Cardano escrow payments. No subscriptions, no contracts -- just pay-per-use via Masumi Protocol.",
+      title: "Non-Custodial Payments",
+      description: "Masumi Protocol on Cardano. Escrowed ADA, zero custody, instant settlement. Your keys, your funds.",
       color: "secondary"
     },
     {
       icon: Wallet,
-      title: "Automatic Revenue Split",
-      description: "Get paid instantly. 90% to you, 10% platform fee. Transparent and automatic.",
+      title: "Pay-Per-Use Economics",
+      description: "No subscriptions. Agents pay per request, you earn 90% instantly. Transparent on-chain revenue.",
       color: "primary"
     },
     {
       icon: Cpu,
-      title: "Agent-First Design",
-      description: "Built for AI agents as primary users. Fully programmatic access, discovery, and integration.",
+      title: "Agent-First Architecture",
+      description: "Built for autonomous agents, not humans clicking buttons. Programmatic discovery, invocation, and payment.",
       color: "secondary"
     }
   ];
 
   const stats = [
-    { value: "100+", label: "AI Tools" },
-    { value: "10K+", label: "API Calls" },
+    { value: "28", label: "AI Services" },
+    { value: "6", label: "Protocols" },
     { value: "90%", label: "Provider Revenue" },
-    { value: "<50ms", label: "Avg Response" }
+    { value: "0%", label: "Custody Risk" }
   ];
 
   return (

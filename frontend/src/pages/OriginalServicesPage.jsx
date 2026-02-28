@@ -379,6 +379,31 @@ const SERVICES = [
     category: "content",
     isHighVolume: true,
     testInput: { text: "Hello, how are you today?", target_language: "Spanish", source_language: "auto" }
+  },
+  // === HIGH-VALUE AGENTS ===
+  {
+    id: "orchestrator",
+    name: "Orchestrator Agent",
+    description: "Chain multiple AI services into automated workflows. Describe a goal, it plans and executes.",
+    icon: Sparkles,
+    color: "from-amber-500 to-orange-500",
+    price: "1.00",
+    endpoint: "/orchestrator",
+    category: "agent",
+    isAgent: true,
+    testInput: { goal: "Research AI safety, then summarize the findings", max_steps: 2 }
+  },
+  {
+    id: "trust_score",
+    name: "Trust & Reputation Agent",
+    description: "Generate on-chain trust scores for Cardano wallets and agents using Masumi transaction data",
+    icon: Shield,
+    color: "from-emerald-500 to-teal-500",
+    price: "0.75",
+    endpoint: "/trust-score",
+    category: "agent",
+    isAgent: true,
+    testInput: { wallet_address: "addr1qx9an958ggledheyjkqctjh99tzxx7an06tuccx883lwanwquwzf3z3al2sap22qszlg9rcn2wlvdawe5rrcje5ej0ls0resat", include_details: true }
   }
 ];
 

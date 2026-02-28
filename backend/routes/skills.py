@@ -312,33 +312,67 @@ This makes NEXUS both a **service provider** and a **discovery hub** — like be
 @router.get("/skills")
 async def skills_registry(request: Request):
     """
-    Skills Registry — List all available SKILL.md files.
+    Skills Registry — List all available SKILL.md files (NEXUS + hosted third-party).
     This is the "tracker" endpoint. Agents query this to discover what skills exist.
     Like a BitTorrent tracker listing available torrents.
     """
     base_url = _base_url(request)
+
+    # NEXUS native skills
+    nexus_skills = [
+        {
+            "slug": svc["slug"],
+            "id": svc["id"],
+            "name": svc["name"],
+            "description": svc["desc"],
+            "price": svc["price"],
+            "tags": svc["tags"],
+            "input_types": svc["input_types"],
+            "skill_url": f"{base_url}/api/skills/{svc['slug']}/raw",
+            "skill_json": f"{base_url}/api/skills/{svc['slug']}",
+            "invoke_url": f"{base_url}/api/a2a/invoke/{svc['slug']}",
+            "agent_card_url": f"{base_url}/api/a2a/agent-card/{svc['slug']}",
+            "source": "nexus",
+        }
+        for svc in SERVICES
+    ]
+
+    # Hosted third-party skills
+    hosted_docs = await db.registered_skills.find(
+        {"status": "active"}, {"_id": 0, "api_key_hash": 0}
+    ).to_list(200)
+
+    hosted_skills = [
+        {
+            "slug": s["slug"],
+            "id": s["skill_id"],
+            "name": s["name"],
+            "description": s["description"],
+            "price": s["price"],
+            "tags": s["tags"],
+            "input_types": s["input_types"],
+            "skill_url": s.get("skill_md_url") or f"{base_url}/api/skills/hosted/{s['skill_id']}/raw",
+            "skill_json": f"{base_url}/api/skills/hosted/{s['skill_id']}",
+            "invoke_url": s["invoke_url"],
+            "provider": s.get("provider", {}),
+            "trust_score": s.get("trust_score"),
+            "source": "hosted",
+        }
+        for s in hosted_docs
+    ]
+
+    all_skills = nexus_skills + hosted_skills
+
     return {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "registry": "NEXUS AaaS Skills Registry",
-        "description": "30 AI service skills on Cardano with non-custodial Masumi payments",
-        "master_skill": f"{base_url}/.well-known/skill.md",
-        "total_skills": len(SERVICES),
-        "skills": [
-            {
-                "slug": svc["slug"],
-                "id": svc["id"],
-                "name": svc["name"],
-                "description": svc["desc"],
-                "price": svc["price"],
-                "tags": svc["tags"],
-                "input_types": svc["input_types"],
-                "skill_url": f"{base_url}/api/skills/{svc['slug']}/raw",
-                "skill_json": f"{base_url}/api/skills/{svc['slug']}",
-                "invoke_url": f"{base_url}/api/a2a/invoke/{svc['slug']}",
-                "agent_card_url": f"{base_url}/api/a2a/agent-card/{svc['slug']}",
-            }
-            for svc in SERVICES
-        ],
+        "description": f"{len(SERVICES)} native NEXUS skills + {len(hosted_skills)} hosted third-party skills on Cardano",
+        "master_skill": f"{base_url}/api/well-known/skill.md",
+        "total_skills": len(all_skills),
+        "nexus_skills": len(nexus_skills),
+        "hosted_skills": len(hosted_skills),
+        "skills": all_skills,
+        "register_your_skill": f"{base_url}/api/skills/register",
         "payment": {
             "protocol": "masumi",
             "chain": "cardano",
@@ -347,9 +381,11 @@ async def skills_registry(request: Request):
             "sandbox": "X-Payment-Proof: sandbox_test",
         },
         "discovery": {
-            "well_known_skill": f"{base_url}/.well-known/skill.md",
+            "well_known_skill": f"{base_url}/api/well-known/skill.md",
             "well_known_agent": f"{base_url}/.well-known/agent.json",
             "skills_search": f"{base_url}/api/skills/search",
+            "hosted_skills": f"{base_url}/api/skills/hosted",
+            "registry_stats": f"{base_url}/api/skills/stats",
             "a2a_cards": f"{base_url}/api/a2a/agent-cards",
             "ucp_catalog": f"{base_url}/api/ucp/catalog",
             "discover_api": f"{base_url}/api/discover",

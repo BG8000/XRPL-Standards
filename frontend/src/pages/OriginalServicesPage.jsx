@@ -733,9 +733,9 @@ export default function OriginalServicesPage() {
                           <Shield className="w-4 h-4 text-purple-400" />
                           Payment
                         </h4>
-                        <p className="text-sm">x402 Protocol</p>
+                        <p className="text-sm">Masumi Protocol</p>
                         <p className="text-xs text-muted-foreground mt-1">
-                          Header: X-Payment-Proof: [tx_hash]
+                          Non-custodial escrow on Cardano
                         </p>
                       </div>
                     </div>

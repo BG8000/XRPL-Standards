@@ -157,7 +157,7 @@ async def discover_services(
         "filters_available": {
             "tags": ALL_TAGS,
             "input_types": ALL_INPUT_TYPES,
-            "price_range": {"min": 0.02, "max": 0.60},
+            "price_range": {"min": 0.02, "max": 1.00},
             "sort_options": ["relevance", "price_asc", "price_desc", "name"]
         }
     }

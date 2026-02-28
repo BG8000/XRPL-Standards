@@ -60,6 +60,8 @@ UCP_CATALOG = [
     {"slug": "grammar-fix", "id": "grammar_fix", "name": "Grammar Fixer", "desc": "Fix grammar, spelling, improve writing", "category": "language", "price_usd": 0.02, "fulfillment": "instant"},
     {"slug": "code-explain", "id": "code_explain", "name": "Code Explainer", "desc": "Explain code in plain language", "category": "development", "price_usd": 0.05, "fulfillment": "instant"},
     {"slug": "quick-translate", "id": "quick_translate", "name": "Quick Translate", "desc": "Fast translation for short texts", "category": "language", "price_usd": 0.03, "fulfillment": "instant"},
+    {"slug": "orchestrator", "id": "orchestrator", "name": "Orchestrator Agent", "desc": "Chain multiple AI services into automated workflows", "category": "orchestration", "price_usd": 1.00, "fulfillment": "instant"},
+    {"slug": "trust-score", "id": "trust_score", "name": "Trust & Reputation Agent", "desc": "On-chain trust scores for wallets and agents on Cardano", "category": "blockchain", "price_usd": 0.75, "fulfillment": "instant"},
 ]
 
 UCP_CATEGORIES = sorted(set(s["category"] for s in UCP_CATALOG))

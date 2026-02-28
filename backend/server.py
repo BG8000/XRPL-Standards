@@ -659,7 +659,7 @@ async def ai_metadata():
         "@context": "https://schema.org",
         "@type": "WebAPI",
         "name": "NEXUS AI Agent Marketplace",
-        "description": "A marketplace where AI agents can discover, pay for, and use APIs, data services, and AI tools on demand. Supports ANP, AITP, MCP, A2A, ACP protocols with Masumi non-custodial payments on Cardano.",
+        "description": "An Agent-as-a-Service (AaaS) platform where autonomous AI agents discover, pay for, and use 28 AI services on-chain via Cardano. Supports ANP, AITP, MCP, A2A, ACP, UCP protocols with Masumi non-custodial payments on Cardano.",
         "url": base_url,
         "documentation": f"{base_url}/api/openapi.json",
         "termsOfService": f"{base_url}/terms",

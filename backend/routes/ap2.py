@@ -63,13 +63,13 @@ async def get_agent_card(request: Request):
     from routes.protocols.a2a import A2A_SERVICE_CATALOG
 
     return {
-        "name": "NEXUS AI Agent Marketplace",
-        "description": "A marketplace of 28 AI-powered services available for autonomous agents. Pay-per-use via Masumi Protocol (Cardano escrow). Services include research, code review, translation, sentiment analysis, content generation, and more.",
+        "name": "NEXUS AaaS Platform",
+        "description": "Agent-as-a-Service on Cardano. 28 AI-powered services for autonomous agents. Non-custodial escrow payments via Masumi Protocol. Multi-protocol: MCP, A2A, UCP.",
         "url": f"{base_url}/api/a2a",
         "version": "1.0.0",
         "protocol": "a2a",
         "provider": {
-            "organization": "NEXUS Protocol",
+            "organization": "NEXUS AaaS",
             "url": base_url
         },
         "capabilities": {

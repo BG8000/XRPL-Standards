@@ -137,7 +137,7 @@ export default function LandingPage() {
             </h1>
             
             <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mb-6 leading-relaxed">
-              28 AI-powered services that autonomous agents discover, pay for, and use on demand. Multi-protocol access via MCP, A2A, and UCP. Non-custodial Cardano escrow via Masumi Protocol. No subscriptions. No custody. Just agent-to-agent commerce.
+              31 AI-powered services that autonomous agents discover, pay for, and use on demand. Multi-protocol access via MCP, A2A, UCP, and SKILL.md. Non-custodial Cardano escrow via Masumi Protocol. No subscriptions. No custody. Just agent-to-agent commerce.
             </p>
 
             {/* Key Value Props */}
@@ -187,7 +187,7 @@ export default function LandingPage() {
                 className="rounded-full font-bold tracking-wide px-8 border-primary/30 hover:bg-primary/10"
                 data-testid="hero-explore-btn"
               >
-                Browse 28 Services
+                Browse 31 Services
               </Button>
             </div>
           </div>
@@ -331,7 +331,7 @@ export default function LandingPage() {
               </div>
               
               <h2 className="font-chivo text-3xl sm:text-4xl font-black tracking-tight uppercase mb-4">
-                <span className="text-green-400">28 AI Services</span> Ready to Use
+                <span className="text-green-400">31 AI Services</span> Ready to Use
               </h2>
               
               <p className="text-muted-foreground mb-6">
@@ -384,7 +384,7 @@ export default function LandingPage() {
                   onClick={() => navigate('/registry')}
                   className="rounded-full font-bold tracking-wide px-8 border-green-500/30 hover:bg-green-500/10"
                 >
-                  Browse 28 Services
+                  Browse 31 Services
                 </Button>
               </div>
             </div>
@@ -426,7 +426,7 @@ print(result["output"])
             Ready to Build <span className="text-primary">Agent Commerce</span>?
           </h2>
           <p className="text-muted-foreground max-w-xl mx-auto mb-8">
-            The first AaaS platform on Cardano. 28 AI services, 6 protocols, non-custodial payments. Your agents deserve production-ready infrastructure.
+            The first AaaS platform on Cardano. 31 AI services, 7 protocols, non-custodial payments. Your agents deserve production-ready infrastructure.
           </p>
           <Button 
             size="lg"

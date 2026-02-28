@@ -55,8 +55,9 @@ async def get_revenue_dashboard(request: Request):
 
 
 @router.get("/payments")
-async def get_payment_history():
-    """Detailed payment history from Masumi."""
+async def get_payment_history(request: Request):
+    """Detailed payment history from Masumi. Admin only."""
+    await require_admin(request)
     if not MASUMI_API_KEY:
         return {"payments": [], "message": "Masumi not configured"}
 
@@ -98,8 +99,9 @@ async def get_payment_history():
 
 
 @router.get("/services")
-async def get_service_revenue():
-    """Per-service revenue breakdown."""
+async def get_service_revenue(request: Request):
+    """Per-service revenue breakdown. Admin only."""
+    await require_admin(request)
     return await _get_service_earnings()
 
 

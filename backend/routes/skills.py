@@ -401,56 +401,86 @@ async def skills_search(
     tag: Optional[str] = None,
     max_price: Optional[float] = None,
     input_type: Optional[str] = None,
+    source: Optional[str] = None,
 ):
     """
     Semantic skill search — the "DHT lookup" for agents.
-    Agents search for capabilities and get back matching SKILL.md URLs.
+    Searches across NEXUS native skills AND hosted third-party skills.
+    Use source=nexus or source=hosted to filter by origin.
     """
     base_url = _base_url(request)
-    results = list(SERVICES)
 
+    # NEXUS skills (convert to unified format)
+    nexus_results = []
+    if source != "hosted":
+        for svc in SERVICES:
+            nexus_results.append({
+                "slug": svc["slug"],
+                "name": svc["name"],
+                "description": svc["desc"],
+                "price": svc["price"],
+                "tags": svc["tags"],
+                "input_types": svc["input_types"],
+                "skill_url": f"{base_url}/api/skills/{svc['slug']}/raw",
+                "invoke_url": f"{base_url}/api/a2a/invoke/{svc['slug']}",
+                "source": "nexus",
+            })
+
+    # Hosted skills
+    hosted_results = []
+    if source != "nexus":
+        hosted_docs = await db.registered_skills.find(
+            {"status": "active"}, {"_id": 0, "api_key_hash": 0}
+        ).to_list(200)
+        for s in hosted_docs:
+            hosted_results.append({
+                "slug": s["slug"],
+                "name": s["name"],
+                "description": s["description"],
+                "price": s["price"],
+                "tags": s["tags"],
+                "input_types": s["input_types"],
+                "skill_url": s.get("skill_md_url") or f"{base_url}/api/skills/hosted/{s['skill_id']}/raw",
+                "invoke_url": s["invoke_url"],
+                "provider": s.get("provider", {}).get("name", ""),
+                "trust_score": s.get("trust_score"),
+                "source": "hosted",
+            })
+
+    all_results = nexus_results + hosted_results
+
+    # Apply filters
     if q:
         q_lower = q.lower()
         scored = []
-        for svc in results:
+        for svc in all_results:
             score = 0
             if q_lower in svc["name"].lower():
                 score += 10
-            if q_lower in svc["desc"].lower():
+            if q_lower in svc["description"].lower():
                 score += 5
             if any(q_lower in t for t in svc["tags"]):
                 score += 8
             if score > 0:
                 scored.append((score, svc))
         scored.sort(key=lambda x: -x[0])
-        results = [s[1] for s in scored]
+        all_results = [s[1] for s in scored]
 
     if tag:
         t = tag.lower()
-        results = [s for s in results if any(t in st for st in s["tags"])]
+        all_results = [s for s in all_results if any(t in st for st in s["tags"])]
 
     if max_price is not None:
-        results = [s for s in results if s["price"] <= max_price]
+        all_results = [s for s in all_results if s["price"] <= max_price]
 
     if input_type:
         it = input_type.lower()
-        results = [s for s in results if it in s["input_types"]]
+        all_results = [s for s in all_results if it in s["input_types"]]
 
     return {
-        "query": {"q": q, "tag": tag, "max_price": max_price, "input_type": input_type},
-        "total": len(results),
-        "skills": [
-            {
-                "slug": svc["slug"],
-                "name": svc["name"],
-                "description": svc["desc"],
-                "price": svc["price"],
-                "tags": svc["tags"],
-                "skill_url": f"{base_url}/api/skills/{svc['slug']}/raw",
-                "invoke_url": f"{base_url}/api/a2a/invoke/{svc['slug']}",
-            }
-            for svc in results
-        ],
+        "query": {"q": q, "tag": tag, "max_price": max_price, "input_type": input_type, "source": source},
+        "total": len(all_results),
+        "skills": all_results,
     }
 
 

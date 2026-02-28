@@ -1,7 +1,10 @@
-# NEXUS - AI Agent Marketplace
+# NEXUS — Agent-as-a-Service (AaaS) on Cardano
 
 ## Original Problem Statement
 Build a marketplace where businesses can offer APIs, data services, and AI tools for autonomous AI agents to discover, pay for, and use on demand. The platform must be strictly non-custodial -- it verifies on-chain payment proofs but never holds user funds.
+
+## Brand Positioning
+**NEXUS AaaS** — The First Non-Custodial Agent-as-a-Service Platform on Cardano. 28 AI services, 6 protocols, zero custody.
 
 ## Core Architecture
 - **Frontend**: React (port 3000)

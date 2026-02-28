@@ -727,7 +727,10 @@ async def register_agent_on_chain(request: Request):
 
 
 @router.get("/registry-status")
-async def get_registry_status():
+async def get_registry_status(request: Request):
+    """Check agent registration status on the blockchain. Admin only."""
+    from routes.auth import require_admin
+    await require_admin(request)
     """Check the on-chain registration status of the NEXUS agent."""
     if not masumi_client._initialized:
         return {"configured": False, "message": "Masumi API not configured"}

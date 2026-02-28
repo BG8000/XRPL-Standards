@@ -765,10 +765,13 @@ curl -X POST "${API_URL}${selectedService.isIPFS ? `/api/ipfs${selectedService.e
   -H "X-Payment-Proof: sandbox_test" \\
   -d '${JSON.stringify(selectedService.testInput)}'
 
-# Production (with real payment)
+# Production (with Masumi escrow payment)
+# 1. Create payment: POST ${API_URL}/api/masumi/create-payment
+# 2. Lock ADA in escrow via Masumi
+# 3. Include payment_id in header:
 curl -X POST "${API_URL}${selectedService.isIPFS ? `/api/ipfs${selectedService.endpoint}` : `/api/original-services${selectedService.endpoint}`}" \\
   -H "Content-Type: application/json" \\
-  -H "X-Payment-Proof: 0x<your_transaction_hash>" \\
+  -H "X-Payment-Proof: <masumi_payment_id>" \\
   -d '${JSON.stringify(selectedService.testInput)}'`}
                     </pre>
                     <Button

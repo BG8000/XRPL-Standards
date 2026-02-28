@@ -2,7 +2,7 @@
 Revenue Analytics API - Real-time mainnet payment tracking,
 per-service earnings, and agent activity metrics.
 """
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from datetime import datetime, timezone, timedelta
 from typing import Dict, Any, List
 import os
@@ -10,6 +10,7 @@ import logging
 import aiohttp
 
 from database import db
+from routes.auth import require_admin
 
 logger = logging.getLogger(__name__)
 
@@ -21,8 +22,9 @@ MASUMI_NETWORK = os.environ.get("MASUMI_NETWORK", "Mainnet")
 
 
 @router.get("/dashboard")
-async def get_revenue_dashboard():
-    """Main revenue dashboard with all metrics."""
+async def get_revenue_dashboard(request: Request):
+    """Main revenue dashboard with all metrics. Admin only."""
+    await require_admin(request)
     masumi_data = await _get_masumi_data()
     service_earnings = await _get_service_earnings()
     agent_activity = await _get_agent_activity()

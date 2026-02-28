@@ -384,7 +384,7 @@ export default function LandingPage() {
                   onClick={() => navigate('/registry')}
                   className="rounded-full font-bold tracking-wide px-8 border-green-500/30 hover:bg-green-500/10"
                 >
-                  Browse 29+ APIs
+                  Browse 28 Services
                 </Button>
               </div>
             </div>

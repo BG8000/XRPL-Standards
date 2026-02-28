@@ -164,6 +164,28 @@ export default function RevenueDashboard() {
   }
 
   const overview = data?.overview || {};
+
+  if (data?.unauthorized) {
+    return (
+      <div className="min-h-screen bg-void flex items-center justify-center" data-testid="revenue-unauthorized">
+        <Card className="max-w-md w-full">
+          <CardContent className="p-8 text-center space-y-4">
+            <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center mx-auto">
+              <Lock className="w-8 h-8 text-red-400" />
+            </div>
+            <h2 className="text-xl font-bold">Admin Access Required</h2>
+            <p className="text-sm text-muted-foreground">
+              Revenue dashboard and wallet information are restricted to the marketplace admin.
+            </p>
+            <Button variant="outline" onClick={() => navigate("/dashboard")} data-testid="back-to-dashboard-btn">
+              <ArrowLeft className="w-4 h-4 mr-2" /> Back to Dashboard
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   const wallet = data?.wallet || {};
   const registration = data?.registration || {};
   const agentActivity = data?.agent_activity || {};

@@ -331,12 +331,12 @@ export default function LandingPage() {
               </div>
               
               <h2 className="font-chivo text-3xl sm:text-4xl font-black tracking-tight uppercase mb-4">
-                Give Your Agent <span className="text-green-400">29+ Superpowers</span>
+                <span className="text-green-400">28 AI Services</span> Ready to Use
               </h2>
               
               <p className="text-muted-foreground mb-6">
-                Connect your AI agent to production-ready APIs in minutes. Weather, finance, translation, 
-                image recognition, and more — all with generous free tiers and pay-per-use pricing.
+                Research, code review, translation, sentiment analysis, content generation, data transformation — 
+                all production-ready, all pay-per-use, all accessible via A2A, MCP, or UCP protocols.
               </p>
 
               <div className="space-y-4 mb-8">
@@ -345,8 +345,8 @@ export default function LandingPage() {
                     <CheckCircle className="w-4 h-4 text-green-400" />
                   </div>
                   <div>
-                    <span className="font-semibold">100 Free Credits</span>
-                    <span className="text-muted-foreground text-sm ml-2">on signup</span>
+                    <span className="font-semibold">Sandbox Mode</span>
+                    <span className="text-muted-foreground text-sm ml-2">test any service free with sandbox_test</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
@@ -354,8 +354,8 @@ export default function LandingPage() {
                     <CheckCircle className="w-4 h-4 text-green-400" />
                   </div>
                   <div>
-                    <span className="font-semibold">50 Free Sandbox Calls</span>
-                    <span className="text-muted-foreground text-sm ml-2">per tool</span>
+                    <span className="font-semibold">A2A + UCP + MCP</span>
+                    <span className="text-muted-foreground text-sm ml-2">your agent chooses the protocol</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
@@ -363,8 +363,8 @@ export default function LandingPage() {
                     <CheckCircle className="w-4 h-4 text-green-400" />
                   </div>
                   <div>
-                    <span className="font-semibold">MCP Compatible</span>
-                    <span className="text-muted-foreground text-sm ml-2">works with any agent</span>
+                    <span className="font-semibold">Cardano Mainnet</span>
+                    <span className="text-muted-foreground text-sm ml-2">real ADA, real escrow, real commerce</span>
                   </div>
                 </div>
               </div>

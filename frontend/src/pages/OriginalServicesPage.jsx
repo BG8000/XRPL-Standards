@@ -806,11 +806,107 @@ curl -X POST "${API_URL}${selectedService.isIPFS ? `/api/ipfs${selectedService.e
               Intelligent Agent Services
             </h2>
             <p className="mt-2 text-muted-foreground max-w-2xl mx-auto">
-              Context-aware AI agents that act like real teammates
+              4 specialized AI agents — from workflow orchestration to on-chain trust scoring
             </p>
           </div>
           
           <div className="grid md:grid-cols-2 gap-6">
+            {/* Orchestrator Agent */}
+            <Card className="border-amber-500/30 bg-gradient-to-br from-amber-950/50 to-orange-950/50">
+              <CardHeader>
+                <div className="flex items-center gap-3">
+                  <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center">
+                    <Sparkles className="w-7 h-7 text-white" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-xl">Orchestrator Agent</CardTitle>
+                    <CardDescription>Chain services into workflows</CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="p-3 rounded-lg bg-black/30 border border-white/5">
+                    <Zap className="w-5 h-5 text-amber-400 mb-2" />
+                    <h4 className="font-medium text-sm">Auto-Planning</h4>
+                    <p className="text-xs text-muted-foreground">LLM plans which services to chain</p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-black/30 border border-white/5">
+                    <Network className="w-5 h-5 text-orange-400 mb-2" />
+                    <h4 className="font-medium text-sm">Service Chaining</h4>
+                    <p className="text-xs text-muted-foreground">Up to 10 services in one workflow</p>
+                  </div>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  "Research quantum computing, summarize findings, translate to Japanese" — all in one call.
+                </p>
+                <div className="flex items-center justify-between pt-2 border-t border-white/10">
+                  <span className="font-mono text-lg font-bold text-green-400">$1.00 USDC</span>
+                  <Button 
+                    size="sm"
+                    className="bg-amber-600 hover:bg-amber-700"
+                    onClick={() => {
+                      const svc = SERVICES.find(s => s.id === "orchestrator");
+                      setSelectedService(svc);
+                      setTestInput(JSON.stringify(svc.testInput, null, 2));
+                      document.querySelector('[data-testid="test-panel"]')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                  >
+                    Try It
+                    <ArrowRight className="w-4 h-4 ml-2" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Trust & Reputation Agent */}
+            <Card className="border-emerald-500/30 bg-gradient-to-br from-emerald-950/50 to-teal-950/50">
+              <CardHeader>
+                <div className="flex items-center gap-3">
+                  <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center">
+                    <Shield className="w-7 h-7 text-white" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-xl">Trust & Reputation Agent</CardTitle>
+                    <CardDescription>On-chain trust scores on Cardano</CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="p-3 rounded-lg bg-black/30 border border-white/5">
+                    <CheckCircle className="w-5 h-5 text-emerald-400 mb-2" />
+                    <h4 className="font-medium text-sm">5 Trust Factors</h4>
+                    <p className="text-xs text-muted-foreground">Completion, volume, diversity, disputes, maturity</p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-black/30 border border-white/5">
+                    <BarChart3 className="w-5 h-5 text-teal-400 mb-2" />
+                    <h4 className="font-medium text-sm">Trust Tiers</h4>
+                    <p className="text-xs text-muted-foreground">Platinum, Gold, Silver, Bronze, Unrated</p>
+                  </div>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Analyze any Cardano wallet or agent's Masumi transaction history before you transact.
+                </p>
+                <div className="flex items-center justify-between pt-2 border-t border-white/10">
+                  <span className="font-mono text-lg font-bold text-green-400">$0.75 USDC</span>
+                  <Button 
+                    size="sm"
+                    className="bg-emerald-600 hover:bg-emerald-700"
+                    onClick={() => {
+                      const svc = SERVICES.find(s => s.id === "trust_score");
+                      setSelectedService(svc);
+                      setTestInput(JSON.stringify(svc.testInput, null, 2));
+                      document.querySelector('[data-testid="test-panel"]')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                  >
+                    Try It
+                    <ArrowRight className="w-4 h-4 ml-2" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
             {/* AI Teammate */}
             <Card className="border-cyan-500/30 bg-gradient-to-br from-cyan-950/50 to-blue-950/50">
               <CardHeader>
@@ -835,16 +931,6 @@ curl -X POST "${API_URL}${selectedService.isIPFS ? `/api/ipfs${selectedService.e
                     <Zap className="w-5 h-5 text-yellow-400 mb-2" />
                     <h4 className="font-medium text-sm">Multi-Task</h4>
                     <p className="text-xs text-muted-foreground">Data, content, debugging, workflows</p>
-                  </div>
-                  <div className="p-3 rounded-lg bg-black/30 border border-white/5">
-                    <Code2 className="w-5 h-5 text-green-400 mb-2" />
-                    <h4 className="font-medium text-sm">Artifacts</h4>
-                    <p className="text-xs text-muted-foreground">Generates code and documents</p>
-                  </div>
-                  <div className="p-3 rounded-lg bg-black/30 border border-white/5">
-                    <ArrowRight className="w-5 h-5 text-purple-400 mb-2" />
-                    <h4 className="font-medium text-sm">Follow-ups</h4>
-                    <p className="text-xs text-muted-foreground">Suggests next steps proactively</p>
                   </div>
                 </div>
                 <div className="flex items-center justify-between pt-2 border-t border-white/10">
@@ -887,16 +973,6 @@ curl -X POST "${API_URL}${selectedService.isIPFS ? `/api/ipfs${selectedService.e
                     <Badge variant="outline" className="bg-purple-500/10 border-purple-500/30">GitHub</Badge>
                     <Badge variant="outline" className="bg-green-500/10 border-green-500/30">Filesystem</Badge>
                     <Badge variant="outline" className="bg-orange-500/10 border-orange-500/30">Custom</Badge>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <h4 className="font-medium text-sm">IPFS Operations</h4>
-                  <div className="flex flex-wrap gap-2 text-xs">
-                    <code className="px-2 py-1 rounded bg-black/30">upload</code>
-                    <code className="px-2 py-1 rounded bg-black/30">download</code>
-                    <code className="px-2 py-1 rounded bg-black/30">pin</code>
-                    <code className="px-2 py-1 rounded bg-black/30">unpin</code>
-                    <code className="px-2 py-1 rounded bg-black/30">list_pins</code>
                   </div>
                 </div>
                 <div className="flex items-center justify-between pt-2 border-t border-white/10">

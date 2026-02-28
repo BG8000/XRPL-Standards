@@ -396,24 +396,24 @@ export default function LandingPage() {
                 <div className="w-3 h-3 rounded-full bg-green-500"></div>
                 <span className="ml-2">quickstart.py</span>
               </div>
-              <pre className="text-green-400 overflow-x-auto"><code>{`from nexus_sdk import NexusClient
+              <pre className="text-green-400 overflow-x-auto"><code>{`import requests
 
-# Initialize
-client = NexusClient()
+NEXUS = "https://nexus-aaas.com"
 
-# Discover tools
-tools = client.list_tools()
-print(f"Found {len(tools['tools'])} APIs")
+# Discover services
+services = requests.get(
+    f"{NEXUS}/api/discover?capability=translation"
+).json()
+print(f"Found {services['total']} services")
 
-# Try for free (sandbox)
-result = client.execute_sandbox(
-    tool_name="weather-forecast-api",
-    parameters={"location": "Tokyo"},
-    agent_id="my-agent"
-)
-print(result)
-# {'temperature': 22, 'conditions': 'sunny'}
-# Remaining free calls: 49`}</code></pre>
+# Invoke via A2A (sandbox mode)
+result = requests.post(
+    f"{NEXUS}/api/a2a/invoke/quick-translate",
+    json={"text": "Hello world", "to": "es"},
+    headers={"X-Payment-Proof": "sandbox_test"}
+).json()
+print(result["output"])
+# {'translated_text': 'Hola mundo', ...}`}</code></pre>
             </div>
           </div>
         </div>

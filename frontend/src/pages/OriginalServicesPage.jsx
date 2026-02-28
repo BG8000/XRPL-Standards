@@ -408,9 +408,9 @@ const SERVICES = [
 ];
 
 const CATEGORIES = [
-  { id: "all", name: "All Services", count: 29 },
+  { id: "all", name: "All Services", count: 31 },
   { id: "storage", name: "Storage", count: 1 },
-  { id: "agent", name: "AI Agents", count: 2 },
+  { id: "agent", name: "AI Agents", count: 4 },
   { id: "ai", name: "AI/ML", count: 1 },
   { id: "content", name: "Content", count: 7 },
   { id: "development", name: "Development", count: 10 },

@@ -122,7 +122,7 @@
     },
     "frontend": {
       "status": "WORKING",
-      "url": "https://masumi-payments.preview.emergentagent.com",
+      "url": "https://aaas-cardano.preview.emergentagent.com",
       "loads": "Yes - no console errors"
     }
   },

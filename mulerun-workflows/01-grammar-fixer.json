@@ -4,7 +4,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://masumi-payments.preview.emergentagent.com/api/mulerun/grammar-fix",
+        "url": "https://aaas-cardano.preview.emergentagent.com/api/mulerun/grammar-fix",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [

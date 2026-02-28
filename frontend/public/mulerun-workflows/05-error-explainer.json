@@ -33,7 +33,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://masumi-payments.preview.emergentagent.com/api/mulerun/error-explain",
+        "url": "https://aaas-cardano.preview.emergentagent.com/api/mulerun/error-explain",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,

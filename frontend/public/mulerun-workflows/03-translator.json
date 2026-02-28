@@ -33,7 +33,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://masumi-payments.preview.emergentagent.com/api/mulerun/quick-translate",
+        "url": "https://aaas-cardano.preview.emergentagent.com/api/mulerun/quick-translate",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,

@@ -18,7 +18,7 @@ pip install nexus-aimarket-cli
 Set environment variables for configuration:
 
 ```bash
-export NEXUS_API_URL="https://masumi-payments.preview.emergentagent.com"
+export NEXUS_API_URL="https://aaas-cardano.preview.emergentagent.com"
 export NEXUS_API_KEY="nxs_your_api_key_here"  # For authenticated operations
 ```
 

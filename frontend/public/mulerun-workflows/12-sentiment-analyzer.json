@@ -38,7 +38,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://masumi-payments.preview.emergentagent.com/api/mulerun/sentiment-analysis",
+        "url": "https://aaas-cardano.preview.emergentagent.com/api/mulerun/sentiment-analysis",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,

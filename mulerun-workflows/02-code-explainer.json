@@ -4,7 +4,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://masumi-payments.preview.emergentagent.com/api/mulerun/code-explain",
+        "url": "https://aaas-cardano.preview.emergentagent.com/api/mulerun/code-explain",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [

@@ -24,7 +24,7 @@ from datetime import datetime
 @dataclass
 class NexusConfig:
     """Configuration for NEXUS SDK"""
-    base_url: str = "https://masumi-payments.preview.emergentagent.com"
+    base_url: str = "https://aaas-cardano.preview.emergentagent.com"
     api_key: Optional[str] = None
     timeout: float = 30.0
     retry_attempts: int = 3

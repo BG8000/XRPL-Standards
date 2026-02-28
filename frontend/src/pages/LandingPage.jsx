@@ -53,8 +53,8 @@ export default function LandingPage() {
   ];
 
   const stats = [
-    { value: "28", label: "AI Services" },
-    { value: "6", label: "Protocols" },
+    { value: "31", label: "AI Services" },
+    { value: "7", label: "Protocols" },
     { value: "90%", label: "Provider Revenue" },
     { value: "0%", label: "Custody Risk" }
   ];
@@ -156,7 +156,7 @@ export default function LandingPage() {
                   <Layers className="w-4 h-4 text-blue-400" />
                 </div>
                 <div>
-                  <div className="font-semibold text-sm mb-1">6 Protocols</div>
+                  <div className="font-semibold text-sm mb-1">7 Protocols</div>
                   <div className="text-xs text-muted-foreground">MCP, A2A, UCP, ACP, ANP, AITP</div>
                 </div>
               </div>

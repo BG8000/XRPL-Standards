@@ -297,7 +297,7 @@ async def get_a2a_agent_card(service_slug: str, request: Request):
         "version": "1.0.0",
         "protocol": "a2a",
         "provider": {
-            "organization": "NEXUS AI Agent Marketplace",
+            "organization": "NEXUS AaaS",
             "url": base_url
         },
         "capabilities": {

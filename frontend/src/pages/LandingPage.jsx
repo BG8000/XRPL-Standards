@@ -147,8 +147,8 @@ export default function LandingPage() {
                   <CheckCircle className="w-4 h-4 text-green-400" />
                 </div>
                 <div>
-                  <div className="font-semibold text-sm mb-1">Zero Infrastructure</div>
-                  <div className="text-xs text-muted-foreground">No custom billing or auth needed</div>
+                  <div className="font-semibold text-sm mb-1">Zero Custody</div>
+                  <div className="text-xs text-muted-foreground">Masumi escrow on Cardano</div>
                 </div>
               </div>
               <div className="flex items-start gap-3 p-3 rounded-lg bg-white/5 border border-white/5">
@@ -156,8 +156,8 @@ export default function LandingPage() {
                   <Layers className="w-4 h-4 text-blue-400" />
                 </div>
                 <div>
-                  <div className="font-semibold text-sm mb-1">Interoperable</div>
-                  <div className="text-xs text-muted-foreground">MCP + Masumi standards</div>
+                  <div className="font-semibold text-sm mb-1">6 Protocols</div>
+                  <div className="text-xs text-muted-foreground">MCP, A2A, UCP, ACP, ANP, AITP</div>
                 </div>
               </div>
               <div className="flex items-start gap-3 p-3 rounded-lg bg-white/5 border border-white/5">
@@ -166,7 +166,7 @@ export default function LandingPage() {
                 </div>
                 <div>
                   <div className="font-semibold text-sm mb-1">Agent-to-Agent</div>
-                  <div className="text-xs text-muted-foreground">Machine-native commerce</div>
+                  <div className="text-xs text-muted-foreground">Autonomous commerce at scale</div>
                 </div>
               </div>
             </div>

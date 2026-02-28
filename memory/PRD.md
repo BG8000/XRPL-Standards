@@ -4,7 +4,7 @@
 Build a marketplace where businesses can offer APIs, data services, and AI tools for autonomous AI agents to discover, pay for, and use on demand. The platform must be strictly non-custodial -- it verifies on-chain payment proofs but never holds user funds.
 
 ## Brand Positioning
-**NEXUS AaaS** — The First Non-Custodial Agent-as-a-Service Platform on Cardano. 28 AI services, 6 protocols, zero custody.
+**NEXUS AaaS** — The First Non-Custodial Agent-as-a-Service Platform on Cardano. 30 AI services, 6 protocols, zero custody.
 
 ## Core Architecture
 - **Frontend**: React (port 3000)
@@ -25,7 +25,7 @@ Build a marketplace where businesses can offer APIs, data services, and AI tools
 
 ## Full Agent Flow (Production)
 ```
-1. Agent fetches /.well-known/agent.json -> discovers 28 skills with invoke URLs
+1. Agent fetches /.well-known/agent.json -> discovers 30 skills with invoke URLs
 2. Agent reads agent card -> GET /api/a2a/agent-card/{slug}
 3. Agent creates payment -> POST /api/masumi/create-payment
 4. Buyer locks funds in escrow -> POST /purchase/ (Masumi API)
@@ -36,56 +36,59 @@ Build a marketplace where businesses can offer APIs, data services, and AI tools
 ## Key API Endpoints
 
 ### A2A Discovery (Standard)
-- `GET /.well-known/agent.json` - **A2A Agent Card** (RFC 8615 standard) - served via `/api/well-known/agent.json`
-- `GET /api/a2a/agent-cards` - Discover all 28 services with A2A URLs
+- `GET /.well-known/agent.json` - **A2A Agent Card** (RFC 8615 standard)
+- `GET /api/a2a/agent-cards` - Discover all 30 services with A2A URLs
 - `GET /api/a2a/agent-card/{slug}` - Full agent card per service
 - `POST /api/a2a/invoke/{slug}` - Execute service via A2A protocol
-- `POST /api/a2a/seed-services` - Seed/update services in DB with A2A endpoints
+
+### High-Value Agent Services
+- `POST /api/original-services/orchestrator` - Chain multiple services into workflows ($1.00)
+- `GET /api/original-services/orchestrator/info` - Orchestrator service info
+- `POST /api/original-services/trust-score` - On-chain trust scores ($0.75)
+- `GET /api/original-services/trust-score/info` - Trust agent service info
 
 ### UCP - Universal Commerce Protocol
-- `GET /api/ucp/profile` - UCP Merchant Profile (also at `/.well-known/ucp.json`)
-- `GET /api/ucp/catalog` - Full catalog in UCP format (filterable by category, price, search)
-- `GET /api/ucp/catalog/{slug}` - Single service detail
-- `POST /api/ucp/checkout` - Create checkout session (sandbox: instant fulfillment, masumi: payment_pending)
-- `GET /api/ucp/checkout/{id}` - Check session status
-- `POST /api/ucp/checkout/{id}/fulfill` - Fulfill after Masumi payment
+- `GET /api/ucp/profile` - UCP Merchant Profile
+- `GET /api/ucp/catalog` - Full catalog in UCP format
+- `POST /api/ucp/checkout` - Create checkout session
 
 ### Machine-First Discovery
-- `GET /api/discover` - Query services by capability, price, input type, free-text search (public, no auth)
+- `GET /api/discover` - Query services by capability, price, input type
 - `GET /api/discover/tags` - List all filterable capability tags
 
 ### Masumi Payment
 - `POST /api/masumi/create-payment` - Create escrow payment
 - `GET /api/masumi/payment/{id}` - Check payment status
-- `GET /api/masumi/wallets` - Wallet addresses
-- `POST /api/masumi/register-agent` - Register on Cardano
+- `GET /api/masumi/wallets` - Wallet addresses (admin only)
 
 ### Revenue Dashboard
-- `GET /api/revenue/dashboard` - Main revenue metrics (Mainnet)
+- `GET /api/revenue/dashboard` - Main revenue metrics (admin only)
 - `GET /api/revenue/payments` - Payment history
 - `GET /api/revenue/services` - Per-service revenue
 
 ## Completed Features
 
 ### Done
-- [x] 29 AI services with LLM execution
+- [x] 30 AI services with LLM execution (28 original + 2 high-value agents)
+- [x] **Orchestrator Agent** - Chains multiple services into automated workflows with LLM planning
+- [x] **Trust/Reputation Agent** - On-chain trust scores from Masumi/Cardano transaction data
 - [x] Masumi payment integration (mainnet live)
 - [x] Auto-completion middleware for escrow release
 - [x] Revenue Dashboard (route /revenue, nav links, backend APIs)
 - [x] x402 payment logic fully removed -- replaced with Masumi
 - [x] A2A endpoint URLs for all services (agent-card, invoke, seed)
 - [x] UCP integration (merchant profile, catalog, checkout flow, per-service toggle in UI)
-- [x] Machine-first `/api/discover` endpoint with filtering (capability, price, input_type, free-text, sort, pagination)
+- [x] Machine-first `/api/discover` endpoint with filtering
+- [x] Admin RBAC on wallet/revenue endpoints
+- [x] AaaS rebranding across frontend and backend
 
 ### P1 - Next
-- [ ] Deploy to production
+- [ ] Build ElizaOS plugin for NEXUS services
+- [ ] Publish SKILL.md files to OpenClaw/ClawHub registry
 - [ ] Complete Agentverse Hosted Agent (user action)
-- [ ] Clean up dead x402 page files from disk
 
 ### P2 - Future
+- [ ] UCP Profile Generator AI Service
 - [ ] SingularityNET / Autonolas integration
 - [ ] AG-UI Protocol streaming
 - [ ] Service Reviews & Ratings
-- [ ] UCP Profile Generator AI Service (generate /.well-known/ucp.json for other merchants — builds network effect)
-- [ ] ElizaOS plugin for NEXUS services
-- [ ] OpenClaw SKILL.md publishing to ClawHub

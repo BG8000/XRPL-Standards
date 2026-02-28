@@ -607,8 +607,10 @@ async def get_payment_information(service_id: str):
 # ============================================
 
 @router.get("/wallets")
-async def get_masumi_wallets():
-    """Get wallet addresses and funding status from the Masumi payment service."""
+async def get_masumi_wallets(request: Request):
+    """Get wallet addresses and funding status. Admin only."""
+    from routes.auth import require_admin
+    await require_admin(request)
     if not masumi_client._initialized:
         return {"configured": False, "message": "Masumi API not configured"}
     
@@ -646,11 +648,13 @@ async def get_masumi_wallets():
 
 
 @router.post("/register-agent")
-async def register_agent_on_chain():
+async def register_agent_on_chain(request: Request):
     """
-    Register NEXUS as an agent on the Masumi on-chain registry.
-    Requires the selling wallet to be funded with test ADA first.
+    Register NEXUS as an agent on the Masumi on-chain registry. Admin only.
+    Requires the selling wallet to be funded with ADA first.
     """
+    from routes.auth import require_admin
+    await require_admin(request)
     if not masumi_client._initialized:
         raise HTTPException(status_code=400, detail="Masumi API not configured")
     

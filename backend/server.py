@@ -270,6 +270,9 @@ from routes.mulerun import router as mulerun_router
 # Agentverse Integration router
 from routes.agentverse import router as agentverse_router
 
+# Orchestrator & Trust Agent Services
+from routes.orchestrator_trust import router as orchestrator_trust_router
+
 # Masumi Payment Protocol router
 from routes.masumi_payments import router as masumi_router
 
@@ -365,6 +368,9 @@ app.include_router(agentverse_router, prefix="/api")
 # Masumi Payment Protocol router
 app.include_router(masumi_router, prefix="/api")
 app.include_router(revenue_router, prefix="/api")
+
+# Orchestrator & Trust Agent Services
+app.include_router(orchestrator_trust_router, prefix="/api")
 
 
 # Health check endpoint

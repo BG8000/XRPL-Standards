@@ -2140,10 +2140,46 @@ async def list_original_services():
                 "output_includes": ["formatted_request", "parsed_result", "execution_guide"],
                 "sandbox_header": "X-Payment-Proof: sandbox_test",
                 "supported_servers": ["ipfs", "github", "filesystem", "custom"]
+            },
+            {
+                "id": "orchestrator",
+                "name": "Orchestrator Agent",
+                "description": "Chain multiple AI services into automated workflows - describe a goal and it plans, executes, and summarizes",
+                "endpoint": "/api/original-services/orchestrator",
+                "method": "POST",
+                "price": "1.00 USDC",
+                "price_breakdown": {"provider": "0.90 USDC", "platform": "0.10 USDC"},
+                "input_schema": {
+                    "goal": "string (required) - high-level goal to accomplish",
+                    "steps": "array (optional) - explicit steps [{service, params}]",
+                    "context": "object (optional) - additional data",
+                    "max_steps": "number (1-10, default 5)"
+                },
+                "output_includes": ["plan", "step_results", "final_summary", "total_cost"],
+                "sandbox_header": "X-Payment-Proof: sandbox_test",
+                "features": ["auto-planning", "service-chaining", "context-passing", "final-summary"]
+            },
+            {
+                "id": "trust_score",
+                "name": "Trust & Reputation Agent",
+                "description": "Generate on-chain trust scores for wallets and agents using Masumi/Cardano transaction data",
+                "endpoint": "/api/original-services/trust-score",
+                "method": "POST",
+                "price": "0.75 USDC",
+                "price_breakdown": {"provider": "0.675 USDC", "platform": "0.075 USDC"},
+                "input_schema": {
+                    "wallet_address": "string (Cardano address, optional)",
+                    "agent_id": "string (NEXUS agent ID, optional)",
+                    "include_details": "boolean (default true)",
+                    "context": "string (optional)"
+                },
+                "output_includes": ["trust_score", "trust_tier", "factors", "risk_flags", "ai_analysis"],
+                "sandbox_header": "X-Payment-Proof: sandbox_test",
+                "trust_tiers": ["Platinum (85+)", "Gold (70-84)", "Silver (50-69)", "Bronze (25-49)", "Unrated"]
             }
         ],
-        "total_services": 26,
-        "note": "13 core services + 12 developer tools + 1 IPFS storage",
+        "total_services": 28,
+        "note": "13 core services + 12 developer tools + 1 IPFS storage + 2 high-value agents",
         "payment_info": {
             "protocol": "masumi",
             "token": "ADA",
@@ -2152,13 +2188,15 @@ async def list_original_services():
             "payment_endpoint": "POST /api/masumi/create-payment"
         },
         "pricing_summary": {
-            "lowest": "$0.05 (Cron Builder, Commit Message, IPFS)",
-            "highest": "$0.60 (AI Teammate)",
-            "average": "$0.17"
+            "lowest": "$0.02 (Grammar Fixer)",
+            "highest": "$1.00 (Orchestrator Agent)",
+            "average": "$0.20"
         },
         "agent_services": {
             "ai_teammate": "Context-aware multi-task agent with session memory",
-            "mcp_bridge": "Protocol bridge for IPFS, GitHub, and custom MCP servers"
+            "mcp_bridge": "Protocol bridge for IPFS, GitHub, and custom MCP servers",
+            "orchestrator": "Multi-service workflow chaining with auto-planning",
+            "trust_score": "On-chain trust scoring for Cardano wallets and agents"
         }
     }
 
@@ -2168,8 +2206,8 @@ async def original_services_health():
     """Health check for original services."""
     return {
         "status": "healthy",
-        "services_available": 26,
+        "services_available": 28,
         "llm_configured": bool(EMERGENT_LLM_KEY),
-        "agent_services": ["ai_teammate", "mcp_bridge"],
+        "agent_services": ["ai_teammate", "mcp_bridge", "orchestrator", "trust_score"],
         "timestamp": datetime.now(timezone.utc).isoformat()
     }

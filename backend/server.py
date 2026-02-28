@@ -273,6 +273,9 @@ from routes.agentverse import router as agentverse_router
 # Orchestrator & Trust Agent Services
 from routes.orchestrator_trust import router as orchestrator_trust_router
 
+# Skills Registry (SKILL.md standard)
+from routes.skills import router as skills_router
+
 # Masumi Payment Protocol router
 from routes.masumi_payments import router as masumi_router
 
@@ -371,6 +374,9 @@ app.include_router(revenue_router, prefix="/api")
 
 # Orchestrator & Trust Agent Services
 app.include_router(orchestrator_trust_router, prefix="/api")
+
+# Skills Registry (SKILL.md standard)
+app.include_router(skills_router, prefix="/api")
 
 
 # Health check endpoint

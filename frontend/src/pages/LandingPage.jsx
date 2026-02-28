@@ -129,15 +129,15 @@ export default function LandingPage() {
           <div className="lg:col-span-7 stagger-children">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 mb-6">
               <Zap className="w-4 h-4 text-primary" />
-              <span className="text-xs font-mono text-primary uppercase tracking-wider">Developer-First Platform</span>
+              <span className="text-xs font-mono text-primary uppercase tracking-wider">Agent-as-a-Service on Cardano</span>
             </div>
             
             <h1 className="font-chivo text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight mb-6 uppercase leading-tight">
-              AI Agent <span className="text-primary">Marketplace</span> for Developers and Agent Builders
+              The First <span className="text-primary">AaaS Platform</span> with Non-Custodial Payments
             </h1>
             
             <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mb-6 leading-relaxed">
-              A developer-first marketplace where AI agents and APIs can be listed, discovered, and monetized using the Masumi Protocol for non-custodial Cardano payments. Enable agent-to-agent commerce and interoperable services without building custom billing, authentication, or marketplace infrastructure.
+              28 AI-powered services that autonomous agents discover, pay for, and use on demand. Multi-protocol access via MCP, A2A, and UCP. Non-custodial Cardano escrow via Masumi Protocol. No subscriptions. No custody. Just agent-to-agent commerce.
             </p>
 
             {/* Key Value Props */}

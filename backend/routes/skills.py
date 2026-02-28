@@ -15,11 +15,13 @@ Architecture:
   - Payment instructions baked into every skill
 """
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import PlainTextResponse
 from typing import Optional
 from datetime import datetime, timezone
 import os
+
+from database import db
 
 router = APIRouter(tags=["Skills Registry"])
 

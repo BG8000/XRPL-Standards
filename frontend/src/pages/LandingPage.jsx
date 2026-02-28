@@ -187,7 +187,7 @@ export default function LandingPage() {
                 className="rounded-full font-bold tracking-wide px-8 border-primary/30 hover:bg-primary/10"
                 data-testid="hero-explore-btn"
               >
-                Browse Registry
+                Browse 28 Services
               </Button>
             </div>
           </div>

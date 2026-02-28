@@ -924,7 +924,7 @@ curl -X POST "${API_URL}${selectedService.isIPFS ? `/api/ipfs${selectedService.e
         <div className="mt-16">
           <div className="text-center mb-8">
             <h2 className="text-2xl sm:text-3xl font-bold">How It Works</h2>
-            <p className="mt-2 text-muted-foreground">Simple integration with x402 payment protocol</p>
+            <p className="mt-2 text-muted-foreground">Non-custodial payments via Masumi Protocol on Cardano</p>
           </div>
           
           <div className="grid md:grid-cols-4 gap-4">
@@ -933,28 +933,28 @@ curl -X POST "${API_URL}${selectedService.isIPFS ? `/api/ipfs${selectedService.e
                 <span className="text-xl font-bold text-purple-400">1</span>
               </div>
               <h3 className="font-semibold mb-2">Discover</h3>
-              <p className="text-sm text-muted-foreground">Browse 29 AI services with transparent pricing</p>
+              <p className="text-sm text-muted-foreground">Browse 31 AI services or search via SKILL.md registry</p>
             </div>
             <div className="text-center p-6 rounded-xl bg-black/40 border border-white/10">
               <div className="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center mx-auto mb-4">
                 <span className="text-xl font-bold text-green-400">2</span>
               </div>
               <h3 className="font-semibold mb-2">Pay</h3>
-              <p className="text-sm text-muted-foreground">Send USDC on Base chain to provider + platform</p>
+              <p className="text-sm text-muted-foreground">Lock ADA in Masumi escrow on Cardano mainnet</p>
             </div>
             <div className="text-center p-6 rounded-xl bg-black/40 border border-white/10">
               <div className="w-12 h-12 rounded-full bg-cyan-500/20 flex items-center justify-center mx-auto mb-4">
                 <span className="text-xl font-bold text-cyan-400">3</span>
               </div>
-              <h3 className="font-semibold mb-2">Submit</h3>
-              <p className="text-sm text-muted-foreground">Include tx hash in X-Payment-Proof header</p>
+              <h3 className="font-semibold mb-2">Invoke</h3>
+              <p className="text-sm text-muted-foreground">Call via A2A, MCP, or direct API with payment proof</p>
             </div>
             <div className="text-center p-6 rounded-xl bg-black/40 border border-white/10">
               <div className="w-12 h-12 rounded-full bg-pink-500/20 flex items-center justify-center mx-auto mb-4">
                 <span className="text-xl font-bold text-pink-400">4</span>
               </div>
-              <h3 className="font-semibold mb-2">Receive</h3>
-              <p className="text-sm text-muted-foreground">Get instant AI-powered results</p>
+              <h3 className="font-semibold mb-2">Settle</h3>
+              <p className="text-sm text-muted-foreground">Escrow auto-releases to provider. Non-custodial.</p>
             </div>
           </div>
         </div>

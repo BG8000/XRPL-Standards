@@ -89,9 +89,9 @@ async def ucp_merchant_profile(request: Request):
         "schema_version": "1.0",
         "protocol": "ucp",
         "merchant": {
-            "name": "NEXUS AI Agent Marketplace",
-            "id": "nexus_protocol",
-            "description": "28 AI-powered services for autonomous agents. Research, code review, translation, sentiment analysis, content generation, and more.",
+            "name": "NEXUS AaaS Platform",
+            "id": "nexus_aaas",
+            "description": "Agent-as-a-Service on Cardano. 28 AI-powered services for autonomous agents. Non-custodial escrow, multi-protocol access.",
             "url": base_url,
             "logo": f"{base_url}/logo.png",
             "merchant_of_record": True,

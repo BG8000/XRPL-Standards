@@ -169,20 +169,17 @@ class TestHostedSkillRetrieval:
         return None
 
     def test_get_hosted_skill_metadata(self, existing_hosted_skill):
-        """Test getting hosted skill metadata increments discovery_count"""
+        """Test getting hosted skill metadata returns proper structure and increments discovery_count"""
         if existing_hosted_skill is None:
             pytest.skip("No hosted skills available for testing")
         
         skill_id = existing_hosted_skill["skill_id"]
         
-        # Get initial discovery count
-        initial_count = existing_hosted_skill.get("stats", {}).get("discovery_count", 0)
+        # Fetch skill first time
+        response1 = requests.get(f"{BASE_URL}/api/skills/hosted/{skill_id}")
+        assert response1.status_code == 200, f"Expected 200, got {response1.status_code}"
         
-        # Fetch skill
-        response = requests.get(f"{BASE_URL}/api/skills/hosted/{skill_id}")
-        assert response.status_code == 200, f"Expected 200, got {response.status_code}"
-        
-        data = response.json()
+        data = response1.json()
         assert "skill_id" in data
         assert "name" in data
         assert "description" in data
@@ -192,11 +189,18 @@ class TestHostedSkillRetrieval:
         assert "status" in data
         assert "source" in data and data["source"] == "hosted"
         
-        # Check discovery count incremented
-        new_count = data.get("stats", {}).get("discovery_count", 0)
-        assert new_count > initial_count, "discovery_count should be incremented"
+        # Get count from first request (note: increment happens after fetch, so this shows pre-increment)
+        count_after_first = data.get("stats", {}).get("discovery_count", 0)
         
-        print(f"✓ Retrieved hosted skill {skill_id}, discovery_count: {initial_count} -> {new_count}")
+        # Fetch skill second time - this should return count that includes the first request's increment
+        response2 = requests.get(f"{BASE_URL}/api/skills/hosted/{skill_id}")
+        assert response2.status_code == 200
+        count_after_second = response2.json().get("stats", {}).get("discovery_count", 0)
+        
+        # The second request should show count incremented by 1 (from first request)
+        assert count_after_second == count_after_first + 1, f"discovery_count should increment: {count_after_first} -> {count_after_second}"
+        
+        print(f"✓ Retrieved hosted skill {skill_id}, discovery_count: {count_after_first} -> {count_after_second}")
 
     def test_get_hosted_skill_nonexistent(self):
         """Test getting nonexistent hosted skill returns 404"""

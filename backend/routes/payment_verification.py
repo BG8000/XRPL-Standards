@@ -104,6 +104,8 @@ async def _verify_masumi(payment_id: str, service_name: str) -> bool:
             await db.masumi_payments.update_one(
                 {"payment_id": payment_id},
                 {"$set": {
+                    "status": "funds_locked" if on_chain_state == "FundsLocked" else "result_submitted",
+                    "on_chain_state": on_chain_state,
                     "service_executed": service_name,
                     "executed_at": datetime.now(timezone.utc).isoformat()
                 }}
@@ -120,6 +122,14 @@ async def _verify_masumi(payment_id: str, service_name: str) -> bool:
             "payment_type": "masumi",
             "on_chain_state": local_payment.get("status")
         })
+
+        await db.masumi_payments.update_one(
+            {"payment_id": payment_id},
+            {"$set": {
+                "service_executed": service_name,
+                "executed_at": datetime.now(timezone.utc).isoformat()
+            }}
+        )
         return True
 
     logger.warning(f"Masumi payment not in valid state. On-chain: {on_chain_state}, Local: {local_payment}")
@@ -157,7 +167,15 @@ async def complete_masumi_payment(payment_id: str, service_result: str) -> bool:
                         {"$set": {
                             "result_hash": result_hash,
                             "result_submitted_at": datetime.now(timezone.utc).isoformat(),
-                            "status": "result_submitted"
+                            "status": "completed",
+                            "on_chain_state": "ResultSubmitted"
+                        }}
+                    )
+                    await db.verified_payments.update_one(
+                        {"tx_hash": payment_id},
+                        {"$set": {
+                            "on_chain_state": "ResultSubmitted",
+                            "result_submitted_at": datetime.now(timezone.utc).isoformat()
                         }}
                     )
                     return True

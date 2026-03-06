@@ -55,7 +55,7 @@ async def get_agent_card(request: Request):
     Note: This is /.well-known/agent.json (SINGULAR) for A2A discovery,
     distinct from /.well-known/agents.json (PLURAL) for ANP marketplace discovery.
     """
-    base_url = str(request.base_url).rstrip("/")
+    base_url = os.environ.get("PUBLIC_URL", "").rstrip("/") or str(request.base_url).rstrip("/")
     if "localhost" not in base_url:
         base_url = base_url.replace("http://", "https://")
 

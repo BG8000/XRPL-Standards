@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, Request
 from datetime import datetime, timezone
 import uuid
 import logging
+import os
 
 from database import db
 from routes.auth import require_auth
@@ -14,6 +15,17 @@ from utils.webhooks import trigger_webhooks
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/a2a", tags=["A2A Protocol"])
+
+
+def _resolve_base_url(request: Request) -> str:
+    """Resolve the public-facing base URL. Prefers PUBLIC_URL env var to avoid stale internal cluster URLs."""
+    public = os.environ.get("PUBLIC_URL")
+    if public:
+        return public.rstrip("/")
+    url = str(request.base_url).rstrip("/")
+    if "localhost" not in url:
+        url = url.replace("http://", "https://")
+    return url
 
 
 @router.get("/services")
@@ -290,7 +302,7 @@ async def get_a2a_agent_card(service_slug: str, request: Request):
     if not svc:
         raise HTTPException(status_code=404, detail="Service not found")
 
-    base_url = str(request.base_url).rstrip("/").replace("http://", "https://") if "localhost" not in str(request.base_url) else str(request.base_url).rstrip("/")
+    base_url = _resolve_base_url(request)
 
     return {
         "name": svc["name"],
@@ -334,7 +346,7 @@ async def get_a2a_agent_card(service_slug: str, request: Request):
 @router.get("/agent-cards")
 async def list_all_agent_cards(request: Request):
     """List A2A agent cards for all 31 original services."""
-    base_url = str(request.base_url).rstrip("/").replace("http://", "https://") if "localhost" not in str(request.base_url) else str(request.base_url).rstrip("/")
+    base_url = _resolve_base_url(request)
     return {
         "agents": [
             {
@@ -377,7 +389,7 @@ async def a2a_invoke_service(service_slug: str, request: Request):
     # Forward to the actual original service endpoint internally via localhost
     import aiohttp
     internal_url = f"http://localhost:8001/api/original-services/{service_slug}"
-    base_url = str(request.base_url).rstrip("/").replace("http://", "https://") if "localhost" not in str(request.base_url) else str(request.base_url).rstrip("/")
+    base_url = _resolve_base_url(request)
 
     headers = {"Content-Type": "application/json"}
     if payment_proof:
@@ -439,7 +451,7 @@ async def seed_a2a_services(request: Request):
     Seed/update all 29 original services in the DB with proper A2A endpoint URLs.
     Safe to re-run — uses upsert.
     """
-    base_url = str(request.base_url).rstrip("/").replace("http://", "https://") if "localhost" not in str(request.base_url) else str(request.base_url).rstrip("/")
+    base_url = _resolve_base_url(request)
     updated = 0
 
     for svc in A2A_SERVICE_CATALOG:

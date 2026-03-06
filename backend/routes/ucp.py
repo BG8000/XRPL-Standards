@@ -68,6 +68,10 @@ UCP_CATEGORIES = sorted(set(s["category"] for s in UCP_CATALOG))
 
 
 def _base_url(request: Request) -> str:
+    """Resolve the public-facing base URL. Prefers PUBLIC_URL env var."""
+    public = os.environ.get("PUBLIC_URL")
+    if public:
+        return public.rstrip("/")
     url = str(request.base_url).rstrip("/")
     if "localhost" not in url:
         url = url.replace("http://", "https://")

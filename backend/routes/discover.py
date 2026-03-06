@@ -7,6 +7,7 @@ GET /api/discover?q=translate&max_price=0.15&input_type=text&sort=price_asc&limi
 from fastapi import APIRouter, Request
 from typing import Optional
 from datetime import datetime, timezone
+import os
 
 router = APIRouter(tags=["Discovery"])
 
@@ -78,7 +79,7 @@ async def discover_services(
 
     Returns deterministic JSON. No auth required.
     """
-    base_url = str(request.base_url).rstrip("/")
+    base_url = os.environ.get("PUBLIC_URL", "").rstrip("/") or str(request.base_url).rstrip("/")
     if "localhost" not in base_url:
         base_url = base_url.replace("http://", "https://")
 

@@ -481,25 +481,43 @@ async def fix_stale_urls():
 async def fix_ownership(request: Request):
     """
     Fix provider_id on all services so the real admin can see them in My Services.
-    Pass ?email=your@email.com to specify the owner. Otherwise auto-detects (excludes test accounts).
+    Pass ?email=your@email.com to specify the owner. Otherwise auto-detects using priority:
+    1. Existing admin user  2. Known platform admin  3. First non-test user
     """
     from database import db
 
     target_email = request.query_params.get("email")
+    owner = None
 
     if target_email:
         owner = await db.users.find_one({"email": target_email}, {"_id": 0, "user_id": 1, "email": 1})
     else:
-        # Exclude test/example accounts
+        # Priority 1: Find existing admin user (non-test)
         owner = await db.users.find_one(
-            {"email": {"$not": {"$regex": "example\\.com|test"}}},
+            {"role": "admin", "email": {"$not": {"$regex": "example\\.com|test"}}},
             {"_id": 0, "user_id": 1, "email": 1}
         )
+        # Priority 2: Known platform admin email
         if not owner:
-            owner = await db.users.find_one({}, {"_id": 0, "user_id": 1, "email": 1})
+            owner = await db.users.find_one(
+                {"email": "cyberforexblockchain@gmail.com"},
+                {"_id": 0, "user_id": 1, "email": 1}
+            )
+        # Priority 3: Any non-test user with @gmail.com
+        if not owner:
+            owner = await db.users.find_one(
+                {"email": {"$regex": "@gmail\\.com$", "$not": {"$regex": "example\\.com|test"}}},
+                {"_id": 0, "user_id": 1, "email": 1}
+            )
+        # Fallback
+        if not owner:
+            owner = await db.users.find_one(
+                {"email": {"$not": {"$regex": "example\\.com|test"}}},
+                {"_id": 0, "user_id": 1, "email": 1}
+            )
 
     if not owner:
-        return {"error": "No users found"}
+        return {"error": "No users found. Please pass ?email=your@email.com"}
 
     owner_id = owner["user_id"]
 

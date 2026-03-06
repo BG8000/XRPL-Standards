@@ -28,7 +28,7 @@ Build a marketplace where businesses can offer APIs, data services, and AI tools
 
 ## Key API Endpoints
 
-### Skill Hosting as a Service (NEW)
+### Skill Hosting as a Service
 - `POST /api/skills/register` - Register a third-party skill on the registry
 - `GET /api/skills/hosted` - List all hosted skills (filter by status, tag, price)
 - `GET /api/skills/hosted/{id}` - Get hosted skill metadata (JSON)
@@ -49,6 +49,10 @@ Build a marketplace where businesses can offer APIs, data services, and AI tools
 - `POST /api/original-services/orchestrator` - Chain services into workflows ($1.00)
 - `POST /api/original-services/trust-score` - On-chain trust scores ($0.75)
 
+### Admin Migration Endpoints
+- `POST /api/admin/fix-urls` - Fix stale service URLs to use PUBLIC_URL
+- `POST /api/admin/fix-ownership` - Fix service ownership (auto-detects admin or pass ?email=)
+
 ### A2A / UCP / Discovery / Masumi / Revenue
 - `GET /.well-known/agent.json`, `/api/a2a/agent-cards`, `POST /api/a2a/invoke/{slug}`
 - `GET /api/ucp/catalog`, `POST /api/ucp/checkout`
@@ -63,12 +67,13 @@ Build a marketplace where businesses can offer APIs, data services, and AI tools
 - [x] Orchestrator Agent — chains services into workflows
 - [x] Trust/Reputation Agent — on-chain trust scores
 - [x] SKILL.md Registry — master skill, per-service skills, search
-- [x] **Skill Hosting as a Service** — third-party providers register skills on NEXUS registry
+- [x] Skill Hosting as a Service — third-party providers register skills on NEXUS registry
 - [x] Unified search merges NEXUS + hosted skills
 - [x] Masumi payment integration (mainnet live)
 - [x] A2A, UCP, MCP, ANP, AITP protocol integrations
 - [x] Admin RBAC on wallet/revenue endpoints
 - [x] AaaS rebranding
+- [x] P0 Fix: My Services page + ANP Health Check restored (fix-ownership migration) — Feb 2026
 
 ### P1 - Next
 - [ ] Build ElizaOS plugin for NEXUS services
@@ -80,3 +85,4 @@ Build a marketplace where businesses can offer APIs, data services, and AI tools
 - [ ] SingularityNET / Autonolas integration
 - [ ] AG-UI Protocol streaming
 - [ ] Service Reviews & Ratings
+- [ ] Go-to-market strategy for real user adoption

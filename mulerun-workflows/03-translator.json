@@ -4,7 +4,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://aaas-cardano.preview.emergentagent.com/api/mulerun/quick-translate",
+        "url": "https://agent-economy-1.preview.emergentagent.com/api/mulerun/quick-translate",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [

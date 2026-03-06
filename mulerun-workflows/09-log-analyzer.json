@@ -4,7 +4,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://aaas-cardano.preview.emergentagent.com/api/mulerun/log-analyzer",
+        "url": "https://agent-economy-1.preview.emergentagent.com/api/mulerun/log-analyzer",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [

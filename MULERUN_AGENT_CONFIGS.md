@@ -4,7 +4,7 @@
 
 | Field | Value |
 |-------|-------|
-| **Base URL** | `https://aaas-cardano.preview.emergentagent.com` |
+| **Base URL** | `https://agent-economy-1.preview.emergentagent.com` |
 | **Method** | `POST` |
 | **Content-Type** | `application/json` |
 | **Authentication Header** | `X-API-Key` |
@@ -703,7 +703,7 @@ For each agent in MuleRun Creator Studio:
 - [ ] **3. Description** → Copy the Description block
 - [ ] **4. API Configuration**:
   - Method: `POST`
-  - URL: `https://aaas-cardano.preview.emergentagent.com` + Endpoint
+  - URL: `https://agent-economy-1.preview.emergentagent.com` + Endpoint
   - Headers: `X-API-Key: mck-a7dcfa2cf5258b3dc79ee3699cd90c42`
   - Content-Type: `application/json`
 - [ ] **5. Input Schema** → Copy the JSON schema
@@ -724,6 +724,6 @@ For each agent in MuleRun Creator Studio:
 
 ## Support
 
-API Status: `https://aaas-cardano.preview.emergentagent.com/api/mulerun/`
+API Status: `https://agent-economy-1.preview.emergentagent.com/api/mulerun/`
 
 Questions? Contact NEXUS AI Marketplace support.

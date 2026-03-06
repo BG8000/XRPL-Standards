@@ -45,7 +45,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://aaas-cardano.preview.emergentagent.com/api/mulerun/code-explain",
+        "url": "https://agent-economy-1.preview.emergentagent.com/api/mulerun/code-explain",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,

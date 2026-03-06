@@ -46,7 +46,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://aaas-cardano.preview.emergentagent.com/api/mulerun/email-compose",
+        "url": "https://agent-economy-1.preview.emergentagent.com/api/mulerun/email-compose",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,

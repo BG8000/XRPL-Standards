@@ -1,161 +1,191 @@
-<analysis>**original_problem_statement:** The user wants to build a marketplace where businesses can offer APIs, data services, and AI tools for autonomous AI agents to discover, pay for, and use on demand. A critical requirement is that the platform must be **strictly non-custodial**. It verifies on-chain payment proofs but never holds user funds. The platform creates and sells its own **original, AI-powered services** using the Emergent LLM Key, integrating the **Masumi Protocol** for payments and discovery.
+<analysis>**original_problem_statement:** The user wants to build a marketplace where businesses can offer APIs, data services, and AI tools for autonomous AI agents to discover, pay for, and use on demand. A critical requirement is that the platform must be **strictly non-custodial**. It verifies on-chain payment proofs but never holds user funds. The platform creates and sells its own **original, AI-powered services** using the Emergent LLM Key, integrating the **Masumi Protocol** for payments and discovery. The project has since evolved to position itself as an **Agent-as-a-Service (AaaS) platform on Cardano.**
 
 **PRODUCT REQUIREMENTS**:
-- **Business Model**: The marketplace creates and sells its own **original, AI-powered services** using the Emergent LLM Key.
+- **Business Model**: The platform is an AaaS provider, selling proprietary AI services and hosting a registry for third-party services.
 - **Payment System**: A non-custodial system using the **Masumi Protocol** for real, on-chain, escrowed payments on the **Cardano mainnet**.
-- **Authentication**: Emergent-managed Google social login.
+- **Authentication**: Emergent-managed Google social login with an admin role for platform management.
 - **AI Integration**: Multi-provider LLM support via the Emergent LLM Key.
-- **Marketplace Integration**: Explored multiple A2A (Agent-to-Agent) marketplaces, with a focus on Agentverse.
+- **Agent Interoperability**: Support for multiple agent protocols including A2A, UCP, MCP, and the **SKILL.md standard** to maximize discoverability and usability by autonomous agents.
+- **Discovery**: The platform must act as a **service registry**, allowing third-party providers to list their own services.
 
 **User's preferred language**: English
 
 **what currently exists?**
-The application is a full-stack AI Agent Marketplace (React, FastAPI, MongoDB) featuring 29 proprietary AI services. The platform is **live on the Cardano mainnet**. The Masumi payment protocol is fully integrated, tested, and connected to all 29 services, enabling real, non-custodial ADA payments. The platform's service provider agent, NEXUS, is registered on the mainnet blockchain. A new Revenue Dashboard feature is currently being built to display mainnet earnings and activity.
+The application is a full-stack Agent-as-a-Service (AaaS) platform on Cardano (React, FastAPI, MongoDB). It offers 31 proprietary AI services, including newly added Orchestrator and Trust/Reputation agents. A major new feature is the platform's dual role as a **SKILL.md publisher and registry**. It serves its own  and allows third parties to register their skills, turning the platform into a discovery hub.
+
+A critical bug was discovered and fixed: stale, hardcoded preview URLs in the database were preventing any external agent from connecting. The fix involved introducing a  environment variable for robust URL generation and creating one-off admin endpoints (, ) to clean up the production database. However, running these migration scripts caused a new bug where the admin's services disappeared from the UI.
 
 **Last working item**:
-    - Last item agent was working: Building a new Revenue Dashboard to track mainnet payments and service earnings. The agent has created the initial backend endpoint and the frontend page structure.
+    - Last item agent was working: Fixing a critical bug where the My Services page appeared empty and the ANP Readiness health checks failed for the admin user after a database migration. The root cause was that the migration script assigned ownership of the platform's services to a test account instead of the user's actual admin account ().
     - Status: IN PROGRESS
     - Agent Testing Done: N
-    - Which testing method agent to use? both
+    - Which testing method agent to use? Manual testing by user via browser console.
     - User Testing Done: N
 
 **All Pending/In progress Issue list**:
-  - Issue 1:  Agentverse Evaluation Fails (P1)
+  - Issue 1:  My Services page is empty & ANP Health Check fails on production (P0)
+  - Issue 2:  Agentverse Evaluation Fails (P1)
+  - Issue 3:  Production site inaccessible from user's region without VPN (P2)
   
   Issues Detail:
   - Issue 1: 
-     - Attempted fixes: Adjustments to the  endpoint failed. The definitive fix is for the user to implement a Hosted Agent script on the Agentverse platform, which has already been provided to them.
-     - Next debug checklist: Await user action to paste the provided Python script into the  tab on their Agentverse dashboard.
-     - Why fix this issue and what will be achieved with the fix? This will make the application's agent fully functional and discoverable on the Agentverse network.
+     - Attempted fixes: The agent created a  migration endpoint, but the initial version incorrectly assigned ownership to a test user. The agent has since coded a fix that hardcodes the correct admin email () and also makes the  endpoint more robust to prevent timeouts. This new code has been written but has not been deployed by the user yet.
+     - Next debug checklist: 
+        1. User needs to **deploy** the latest code.
+        2. User needs to run  in the browser console on the production site.
+        3. Verify that the My Services page is populated and ANP health checks are functional.
+     - Why fix this issue and what will be achieved with the fix? This is a critical bug preventing the platform owner from managing or viewing their own services. Fixing it will restore core admin functionality.
      - Status:  IN PROGRESS
      - Is recurring issue? Y
-     - Should Test frontend/backend/both after fix? Backend (tested via the Agentverse UI).
+     - Should Test frontend/backend/both after fix? Both
+     - Blocked on other issue: User deployment.
+  - Issue 2: 
+     - Attempted fixes: Adjustments to the  endpoint failed.
+     - Next debug checklist: Awaits user action to paste a provided Python script into their Agentverse dashboard.
+     - Why fix this issue and what will be achieved with the fix? This will make the application's agent fully functional and discoverable on the Agentverse network.
+     - Status:  BLOCKED
+     - Is recurring issue? Y
+     - Should Test frontend/backend/both after fix? Backend
      - Blocked on other issue: User action.
+  - Issue 3: 
+     - Attempted fixes: The agent diagnosed the issue as a regional Cloudflare/CDN routing problem. The site is accessible from within the hosting network and via VPN.
+     - Next debug checklist: This is an infrastructure issue with the hosting provider (Emergent). The user needs to follow up with their support team, providing the diagnostic data supplied by the agent (Cloudflare Ray ID, etc.).
+     - Why fix this issue and what will be achieved with the fix? This will restore public access to the production site for the user and anyone in their affected region.
+     - Status:  BLOCKED
+     - Is recurring issue? N
+     - Should Test frontend/backend/both after fix? Frontend
+     - Blocked on other issue: Hosting provider support.
 
 **In progress Task List**:
-  - Task 1: Complete the Revenue Dashboard (P0)
-
- Task Detail:
-  - Task 1: 
-     - Where to resume: The initial files have been created ( and ). The next steps are:
-        1. Add the new  page route to .
-        2. Add a navigation link to the Revenue page in the dashboard sidebar ().
-        3. Implement the data fetching logic in  to call the  endpoint.
-        4. Populate the frontend with the fetched data, creating visual components for key metrics.
-        5. Test the backend endpoint and the frontend page.
-     - What will be achieved with this? A dashboard for the user to visually track real-time revenue, per-service earnings, and agent activity from mainnet transactions.
-     - Status:  IN PROGRESS
-     - Should Test frontend/backend/both after fix? both
-     - Blocked on something: No
+  - None
 
 **Upcoming and Future Tasks**
 - **Upcoming Tasks:**
-    - Remove the old x402 payment logic now that Masumi is live on mainnet. (P1)
+    - Publish the platform's  files to the OpenClaw/ClawHub registry to increase discovery. (P1)
+    - Build an ElizaOS plugin to distribute NEXUS services to developers on that platform. (P1)
 - **Future Tasks:**
+    - Build a UCP Profile Generator AI service (added to backlog). (P2)
     - Explore and integrate with other A2A marketplaces like SingularityNET or Autonolas. (P2)
     - Implement AG-UI Protocol for real-time streaming feedback. (P2)
-    - Service Reviews & Ratings. (P2)
+    - Implement Service Reviews & Ratings. (P2)
+    - Discuss and implement a go-to-market strategy to attract the first real external users. (P2)
+    - Monitor MCPI (MCP Integrate) protocol for maturity. (P3)
 
 **Completed work in this session**
-- **Masumi Protocol on MAINNET (Go-Live)**:
-  - Successfully guided the user to configure their self-hosted Masumi service for the Cardano Mainnet, including setting a mainnet Blockfrost key.
-  - Guided the user to fund the mainnet selling wallet with real ADA.
-  - Successfully registered the platform's agent NEXUS on the Cardano **mainnet** blockchain (TX: ).
-- **Full E2E Payment Flow Verified**:
-  - Tested the entire payment lifecycle on the Cardano **Preprod testnet**: Payment Creation -> Buyer Fund Lock -> Seller Result Submission -> Escrow Release.
-  - Debugged and fixed the Masumi integration by abandoning the buggy  library in favor of direct HTTP calls.
-- **Service Integration & Production Readiness**:
-  - Wired the Masumi payment verification into all 29 AI services, replacing the old mock payment system.
-  - Implemented a FastAPI middleware to automatically trigger the Masumi submit result step after a service successfully executes, releasing escrowed funds to the seller.
-  - Verified replay protection (a payment ID can only be used once).
-- **Comprehensive Testing**:
-  - Successfully ran the , which passed **16/16 backend and frontend tests**, confirming the Masumi integration did not break existing functionality.
+- **Orchestrator & Trust/Reputation Agents**: Created and integrated two new high-value AI services that can chain other services and provide on-chain reputation scores.
+- **SKILL.md Protocol & Registry**: Implemented a system for the platform to act as both a skill publisher () and a skill registry (), a major step for agent discovery.
+- **Skill Hosting as a Service**: Built an API for third parties to register their own SKILL.md files, positioning the platform as a central discovery hub.
+- **Critical Stale URL Bug Fix**: Diagnosed and fixed a show-stopping bug where all service URLs in the database pointed to dead preview domains, making the platform unusable for external agents. Implemented a robust  system to prevent recurrence.
+- **Database Migration Endpoints**: Created  and  to allow the user to repair stale data directly on the production database.
+- **Payment Status Bug Fix**: Corrected logic that caused completed Masumi payments to be perpetually stuck in a pending state.
+- **UI/Copy Updates**: Refreshed the Original AI Service and Landing pages with updated service counts (31), branding, and protocol information.
+- **Production Connectivity Debugging**: Investigated user's production site access issues and successfully diagnosed it as a regional Cloudflare/CDN problem, providing the user with specific details for a support ticket.
+- **T54.ai Integration Analysis**: Performed a deep-dive investigation into a potential integration with T54.ai and advised against it due to fundamental chain and protocol incompatibilities, saving significant development effort.
 
 **Earlier issues found/mentioned but not fixed**
    - None.
 
 **Known issue recurrence from previous fork**
-  - **Issue recurrence in previous fork**: Production Environment Database Mismatch.
-  - **Recurrence count**: 1
-  - **Status**: RESOLVED (Workaround established: implement, ask user to re-deploy, verify on production URL).
+  - **Issue recurrence in previous fork**: Agentverse Evaluation Fails.
+  - **Recurrence count**: 3
+  - **Status**: BLOCKED (on user action).
 
 **Code Architecture**
 
 
 **Key Technical Concepts**
-- **Cardano Mainnet vs. Preprod Testnet**: The application has successfully transitioned from the test network to the live, real-money mainnet.
-- **Masumi Protocol**: The core non-custodial payment system. The agent demonstrated deep expertise in its API, including agent registration, payment creation, fund locking, and result submission.
-- **Direct API vs. SDK**: The agent correctly identified a third-party library () as buggy and refactored the code to use direct, stable HTTP requests to the Masumi service API.
-- **FastAPI Middleware**: Used to create a clean, reusable solution for automatically completing Masumi payments after service delivery, without modifying all 29 service endpoints individually.
+- **SKILL.md Protocol**: A standard for AI agents to discover and use tools. The platform now publishes and hosts skills using this format.
+- **Skill Hosting/Registry**: The platform acts as a discovery layer for the agent economy, allowing third-party services to be listed.
+- **Database Migrations via API**: A pattern of creating one-off, admin-only API endpoints (e.g., ) to correct data drift in the production database.
+- **Dynamic URL Resolution**: Use of a  environment variable to ensure all auto-generated URLs in APIs point to the correct production domain, preventing stale preview URLs.
 
 **key DB schema**
-  - No database schema changes were made in this session.
+  - **services**: The  field is now correctly linked to the  of the service owner.
+  - **hosted_skills**: (New) A collection to store metadata for third-party skills registered on the platform. .
 
 **changes in tech stack**
-  - No new technologies were added. The existing Masumi integration was matured from testnet to mainnet.
+  - None.
 
 **All files of reference**
 - **Created**:
-  - : New backend router to provide data for the revenue dashboard.
-  - : New frontend page to display revenue analytics.
+  - : Implements the Orchestrator and Trust/Reputation agent logic.
+  - : Serves the platform's own services as  files.
+  - : Implements the API for third parties to register their skills.
+  - : Contains the one-off database migration endpoints.
+  - : Contains the shared  utility.
 - **Updated**:
-  - : Overhauled to use direct HTTP calls, added wallet/registration endpoints, and mainnet logic.
-  - : Added a new middleware for auto-completing Masumi payments and registered the  router.
-  -  & : Replaced old payment verification with a unified function that accepts Masumi payment IDs.
-  - : Updated to set .
-  - : Updated to reflect the mainnet launch and payment system completion.
+  - : Added the  variable.
+  - All route files that generate URLs (, , , etc.) were updated to use the new  utility.
+  - : Updated to correctly set payment status to completed.
+  - , , : Updated to correctly filter services by owner, fixing the My Services bug.
+  - : Major UI and copy overhaul.
+  - : Updated dynamic stat counters.
 
 **Areas that need refactoring**:
-- The deprecated  payment logic should be removed from , , and  to clean up the code.
+- The use of one-off API endpoints for database migrations is a temporary solution. For future database changes, a more robust migration tool (like  or a custom script runner) should be considered to better manage schema and data changes between environments.
 
 **key api endpoints**
-- : Creates a payment request on the **Cardano mainnet**.
-- : Submits the service result to release escrowed funds.
-- : Registers the service provider agent on the blockchain.
-- : Retrieves wallet information from the Masumi service.
-- : **(New)** Fetches revenue and service activity data.
+- **New Service Endpoints**:
+  - 
+  - 
+- **New SKILL.md Endpoints**:
+  - : The main skill file for the platform.
+  - : Lists all platform-native skills.
+  - : Search endpoint for all skills (native + hosted).
+  - : Endpoint for third parties to register their skill.
+- **New Admin Endpoints (One-off Migrations)**:
+  - 
+  - 
 
 **Critical Info for New Agent**
-- **THE APPLICATION IS LIVE ON MAINNET**: All Masumi transactions now involve **real ADA**. The user's self-hosted Railway service is fully configured for mainnet, and the NEXUS agent is registered on the mainnet blockchain. Be extremely cautious with any payment-related logic.
-- **Masumi Integration is via Direct HTTP**: Do not use the  library. All interactions with the Masumi service are handled via direct  calls in .
-- **Automatic Escrow Release**: A middleware in  automatically calls  after a service is successfully executed via a Masumi payment ID. You do not need to call this manually from the service endpoints.
+- **Production DB State is Fragile**: The most recent bugs were caused by the production database state diverging from the code and the preview database. The user has been given one-off admin endpoints (, ) to run after deploying. The agent's latest code fixes the  script, but the user **must deploy and then run the command** from their browser console for the fix to take effect.
+- **Verify after Deploy**: After the user confirms deployment, your first action should be to guide them to run  and confirm the output. This will fix the My Services page and unblock other admin functionality.
+- **Focus on Adoption**: The agent has confirmed with the user that the platform has **zero real external requests**. All statistics are from internal automated agents. Future work should prioritize features that drive real-world adoption, such as publishing to external registries or discussing go-to-market strategies.
 
 **documents and test reports created in this job**
-  - /app/test_reports/iteration_1.json
-  - /app/memory/PRD.md
+  - /app/test_reports/iteration_5.json
+  - /app/test_reports/iteration_6.json
+  - /app/test_reports/iteration_7.json
+  - /app/memory/PRD.md (updated with new features and backlog items)
 
 **Last 10 User Messages and any pending HUMAN messages** 
-- User asked if they should deploy before or after mainnet config. Agent advised to configure for mainnet first, then deploy once.
-- User confirmed they wanted to proceed with mainnet configuration.
-- Agent guided the user through creating a mainnet Blockfrost key, updating their Railway service, and dealing with Railway's environment variable seeding process.
-- User asked about the risks of deploying to mainnet with an unaudited smart contract. Agent provided a balanced risk assessment, and the user decided to proceed.
-- Agent guided the user to fund their mainnet selling wallet with real ADA.
-- User confirmed funds were sent.
-- Agent successfully registered the NEXUS agent on the Cardano mainnet.
-- User confirmed they wanted to build the revenue dashboard as the next step.
+ - **Pending**: User needs to deploy the latest code and run the  command to fix their My Services page.
+ - User reported My Services is empty and ANP health check fails. (IN PROGRESS)
+ - User shared the output from running the migration commands, revealing the 502 error and incorrect ownership assignment. (DONE)
+ - User asked how to issue the POST command for the migration script. (ANSWERED)
+ - User reported getting a 404, which was resolved by a subsequent deployment. (RESOLVED)
+ - User reported that deployed code fix didn't fix the UI, leading to the discovery of the database issue. (RESOLVED)
+ - User confirmed their production URL, helping diagnose the stale URL bug. (DONE)
+ - User reported their production site was unreachable, which the agent diagnosed as a regional CDN issue. (DIAGNOSED)
+ - User asked for clarification on leaderboard metrics and if there were any real users. (ANSWERED - No real users yet).
+ - User asked why payments were stuck in pending, leading to a bug fix. (RESOLVED)
 
 **Project Health Check:**
-- **Broken**: The direct HTTP integration with Agentverse for evaluation is broken. The fix (implementing a Hosted Agent) is pending user action.
-- **Mocked**: The original  payment flow is now fully deprecated and should be removed.
+- **Broken**:
+  - **My Services / ANP Health Check**: The UI for managing services is broken on production for the admin user, pending a final code deployment and migration script execution by the user.
+  - **Agentverse Integration**: Remains blocked on user action.
+  - **Production Site Accessibility**: The site is unreachable for the user from their primary location without a VPN due to a hosting provider (Cloudflare) issue.
+- **Mocked**:
+  - No mocked components.
 
 **3rd Party Integrations**
-	 •	**Masumi Protocol**: For non-custodial, escrowed payments on the **Cardano Mainnet**. Requires a user-hosted service on Railway and a mainnet Blockfrost API key.
-	 •	**Railway**: PaaS used by the user to host the Masumi payment service.
-	 •	**Blockfrost**: API to connect to the Cardano blockchain. Requires a user-provided API key for mainnet.
-	 •	**Agentverse**: AI Agent marketplace. Integration is in progress.
+	 •	**Masumi Protocol**: For non-custodial, escrowed payments on the **Cardano Mainnet**.
+	 •	**Universal Commerce Protocol (UCP)**: Integrated for agent-driven commerce.
+	 •	**Google A2A Protocol**: Integrated for agent discovery and invocation.
+	 •	**Blockfrost**: API to connect to the Cardano blockchain.
+	 •	**Agentverse**: AI Agent marketplace. Integration is **blocked**.
 	 •	**Emergent LLM Key**: Powers all original AI services.
-	 •	**Pinata**: For IPFS storage.
 	 •	**Emergent-managed Google Auth**: For user authentication.
 
 **Testing status**
   - Testing agent used after significant changes: YES
   - Troubleshoot agent used after agent stuck in loop: NO
   - Test files created: []
-  - Known regressions: None.
+  - Known regressions: The database migration script incorrectly assigned service ownership, causing the My Services page to break. A fix has been implemented but awaits deployment.
 
 **Credentials to test flow:**
-- Mainnet Masumi credentials are in .
-- The user's mainnet selling wallet is funded with real ADA. All payment tests from this point forward will involve real money.
+- Admin user email: . The latest migration script is hardcoded to assign service ownership to the user with this email.
 
 **What agent forgot to execute**
-- Nothing was forgotten. The agent correctly identified the next logical steps for the revenue dashboard (wiring it into the router and sidebar) but hadn't implemented them yet as it was the start of a new task.</analysis>
+- The agent initially fixed code with stale URL logic but did not account for the fact that the **production database** was a separate environment with its own stale data. This required creating follow-up migration scripts.
+- The first version of the  migration script was not robust enough and assigned ownership to a generic test user instead of the actual admin user, causing the current P0 bug.</analysis>

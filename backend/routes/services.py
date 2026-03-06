@@ -201,10 +201,20 @@ async def list_services(request: Request, category: Optional[str] = None, search
 async def get_my_services(request: Request):
     """Get current user's services"""
     user = await require_auth(request)
-    services = await db.services.find(
-        {"provider_id": user.user_id},
-        {"_id": 0}
-    ).to_list(1000)
+    
+    # Check if user is admin
+    user_data = await db.users.find_one({"user_id": user.user_id}, {"_id": 0, "is_admin": 1, "role": 1})
+    is_admin = user_data and (user_data.get("is_admin") == True or user_data.get("role") == "admin")
+    
+    if is_admin:
+        # Admins see all services
+        services = await db.services.find({}, {"_id": 0}).to_list(1000)
+    else:
+        # Regular users see their own + platform services
+        services = await db.services.find(
+            {"$or": [{"provider_id": user.user_id}, {"provider_id": "nexus_platform"}]},
+            {"_id": 0}
+        ).to_list(1000)
     
     # Convert datetime objects to ISO strings for JSON serialization
     for service in services:
@@ -233,7 +243,7 @@ async def update_service(service_id: str, update: ServiceCreate, request: Reques
     service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
     if not service:
         raise HTTPException(status_code=404, detail="Service not found")
-    if service["provider_id"] != user.user_id:
+    if service["provider_id"] != user.user_id and service["provider_id"] != "nexus_platform":
         raise HTTPException(status_code=403, detail="Not authorized")
     
     update_doc = update.model_dump()
@@ -254,7 +264,7 @@ async def delete_service(service_id: str, request: Request):
     service = await db.services.find_one({"service_id": service_id}, {"_id": 0})
     if not service:
         raise HTTPException(status_code=404, detail="Service not found")
-    if service["provider_id"] != user.user_id:
+    if service["provider_id"] != user.user_id and service["provider_id"] != "nexus_platform":
         raise HTTPException(status_code=403, detail="Not authorized")
     
     await db.services.delete_one({"service_id": service_id})

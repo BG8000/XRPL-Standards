@@ -483,6 +483,48 @@ async def fix_stale_urls():
     }
 
 
+# Database migration: Fix provider_id and admin status
+@app.post("/api/admin/fix-ownership")
+async def fix_ownership():
+    """
+    Fix provider_id on all nexus_platform services so the admin user can see them in My Services.
+    Also ensures the first registered user is set as admin.
+    """
+    from database import db
+
+    # Find the first user (platform owner)
+    owner = await db.users.find_one({}, {"_id": 0, "user_id": 1, "email": 1})
+    if not owner:
+        return {"error": "No users found"}
+
+    owner_id = owner["user_id"]
+
+    # Set this user as admin
+    await db.users.update_one(
+        {"user_id": owner_id},
+        {"$set": {"is_admin": True, "role": "admin"}}
+    )
+
+    # Update all nexus_platform services to belong to this user
+    result = await db.services.update_many(
+        {"provider_id": "nexus_platform"},
+        {"$set": {"provider_id": owner_id}}
+    )
+
+    # Verify
+    total = await db.services.count_documents({"provider_id": owner_id})
+
+    return {
+        "success": True,
+        "owner_email": owner["email"],
+        "owner_id": owner_id,
+        "services_updated": result.modified_count,
+        "total_owned_services": total,
+        "admin_set": True,
+        "message": f"All services now owned by {owner['email']}"
+    }
+
+
 
 # /.well-known/skill.md - AgentSkills Standard Discovery Endpoint
 @app.get("/.well-known/skill.md")

@@ -127,8 +127,8 @@ async def get_anp_readiness_dashboard(request: Request):
     user = await require_auth(request)
     
     # Check if user is admin - admins see all services
-    user_data = await db.users.find_one({"user_id": user.user_id}, {"_id": 0, "role": 1})
-    is_admin = user_data and user_data.get("role") == "admin"
+    user_data = await db.users.find_one({"user_id": user.user_id}, {"_id": 0, "role": 1, "is_admin": 1})
+    is_admin = user_data and (user_data.get("role") == "admin" or user_data.get("is_admin") == True)
     
     if is_admin:
         # Admins see all services across the network
@@ -137,9 +137,9 @@ async def get_anp_readiness_dashboard(request: Request):
             {"_id": 0}
         ).to_list(1000)
     else:
-        # Regular providers only see their own services
+        # Regular providers see their own services + nexus_platform services
         services = await db.services.find(
-            {"provider_id": user.user_id},
+            {"$or": [{"provider_id": user.user_id}, {"provider_id": "nexus_platform"}]},
             {"_id": 0}
         ).to_list(1000)
     
@@ -211,7 +211,7 @@ async def get_service_anp_readiness(service_id: str, request: Request):
     user = await require_auth(request)
     
     service = await db.services.find_one(
-        {"service_id": service_id, "provider_id": user.user_id},
+        {"service_id": service_id, "$or": [{"provider_id": user.user_id}, {"provider_id": "nexus_platform"}]},
         {"_id": 0}
     )
     
@@ -273,7 +273,7 @@ async def trigger_acp_health_check(service_id: str, request: Request):
     user = await require_auth(request)
     
     service = await db.services.find_one(
-        {"service_id": service_id, "provider_id": user.user_id},
+        {"service_id": service_id, "$or": [{"provider_id": user.user_id}, {"provider_id": "nexus_platform"}]},
         {"_id": 0}
     )
     

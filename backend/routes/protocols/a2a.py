@@ -454,6 +454,13 @@ async def seed_a2a_services(request: Request):
     base_url = _resolve_base_url(request)
     updated = 0
 
+    # Use admin user's ID as provider_id, fallback to "nexus_platform"
+    admin_user = await db.users.find_one(
+        {"$or": [{"is_admin": True}, {"role": "admin"}]},
+        {"_id": 0, "user_id": 1}
+    )
+    owner_id = admin_user["user_id"] if admin_user else "nexus_platform"
+
     for svc in A2A_SERVICE_CATALOG:
         a2a_endpoint = f"{base_url}/api/a2a/invoke/{svc['slug']}"
         agent_card_url = f"{base_url}/api/a2a/agent-card/{svc['slug']}"
@@ -464,7 +471,7 @@ async def seed_a2a_services(request: Request):
                 "service_id": svc["id"],
                 "name": svc["name"],
                 "description": svc["desc"],
-                "endpoint_url": f"/api/original-services/{svc['slug']}",
+                "endpoint_url": f"{base_url}/api/original-services/{svc['slug']}",
                 "a2a_enabled": True,
                 "a2a_endpoint": a2a_endpoint,
                 "a2a_agent_card_url": agent_card_url,
@@ -477,7 +484,7 @@ async def seed_a2a_services(request: Request):
                 "price_per_request": float(svc["price"]),
                 "category": "ai",
                 "status": "active",
-                "provider_id": "nexus_platform",
+                "provider_id": owner_id,
                 "provider_name": "NEXUS",
                 "sandbox_enabled": True,
                 "mcp_compatible": True,

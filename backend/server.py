@@ -397,6 +397,93 @@ async def health_check():
     }
 
 
+# Database migration: Fix stale URLs in services collection
+@app.post("/api/admin/fix-urls")
+async def fix_stale_urls():
+    """
+    One-time migration to fix stale preview/cluster URLs in the services collection.
+    Call this after deployment to update all service URLs to the correct production domain.
+    """
+    import os
+    from database import db
+
+    public_url = os.environ.get("PUBLIC_URL", "").rstrip("/")
+    if not public_url:
+        return {"error": "PUBLIC_URL environment variable not set"}
+
+    stale_patterns = [
+        "noncustodial-api.preview",
+        "preview.emergentagent.com",
+        "cluster-5.preview.emergentcf",
+        "cluster-9.deploy.emergentcf",
+        "aimarket-32.emergent.host",
+    ]
+
+    # Step 1: Delete duplicate services (old ones with full hardcoded URL as endpoint_url)
+    deleted = 0
+    for pattern in stale_patterns:
+        result = await db.services.delete_many({"endpoint_url": {"$regex": pattern}})
+        deleted += result.deleted_count
+
+    # Step 2: Update all remaining services with correct production URLs
+    all_services = await db.services.find({}, {"_id": 1, "name": 1, "slug": 1, "endpoint_url": 1, "endpoint": 1}).to_list(200)
+    updated = 0
+    for svc in all_services:
+        slug = svc.get("slug", "")
+        endpoint_url = svc.get("endpoint_url", "")
+
+        # Extract slug from endpoint_url if slug field is empty
+        if not slug and "/api/original-services/" in endpoint_url:
+            slug = endpoint_url.split("/api/original-services/")[-1]
+
+        # Extract relative path
+        rel_path = endpoint_url
+        if rel_path.startswith("http"):
+            for pattern in stale_patterns + [public_url]:
+                if pattern in rel_path:
+                    rel_path = rel_path.split(pattern)[-1]
+                    break
+        if not rel_path.startswith("/api/"):
+            rel_path = f"/api/original-services/{slug}" if slug else rel_path
+
+        updates = {
+            "endpoint_url": f"{public_url}{rel_path}",
+            "endpoint": f"{public_url}{rel_path}",
+            "a2a_endpoint": f"{public_url}/api/a2a/invoke/{slug}",
+            "a2a_agent_card_url": f"{public_url}/api/a2a/agent-card/{slug}",
+            "acp_endpoint": f"{public_url}/api/acp/message",
+        }
+
+        if slug:
+            updates["slug"] = slug
+
+        await db.services.update_one({"_id": svc["_id"]}, {"$set": updates})
+        updated += 1
+
+    # Step 3: Verify
+    remaining = await db.services.count_documents({})
+    still_stale = 0
+    for pattern in stale_patterns:
+        still_stale += await db.services.count_documents({
+            "$or": [
+                {"endpoint_url": {"$regex": pattern}},
+                {"a2a_endpoint": {"$regex": pattern}},
+                {"endpoint": {"$regex": pattern}},
+            ]
+        })
+
+    return {
+        "success": True,
+        "public_url": public_url,
+        "duplicates_deleted": deleted,
+        "services_updated": updated,
+        "total_services": remaining,
+        "stale_urls_remaining": still_stale,
+        "message": "All service URLs updated to production domain" if still_stale == 0 else f"WARNING: {still_stale} stale URLs remain"
+    }
+
+
+
 # /.well-known/skill.md - AgentSkills Standard Discovery Endpoint
 @app.get("/.well-known/skill.md")
 @app.get("/api/well-known/skill.md")

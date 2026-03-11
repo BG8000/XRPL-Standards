@@ -279,6 +279,9 @@ from routes.skills import router as skills_router
 # Skill Hosting as a Service (third-party registration)
 from routes.skills_hosting import router as skills_hosting_router
 
+# LLM Gateway (multi-model AI router)
+from routes.llm_gateway import router as llm_gateway_router
+
 # Masumi Payment Protocol router
 from routes.masumi_payments import router as masumi_router
 
@@ -380,6 +383,9 @@ app.include_router(orchestrator_trust_router, prefix="/api")
 
 # Skill Hosting as a Service (third-party registration) — must come before skills_router for route priority
 app.include_router(skills_hosting_router, prefix="/api")
+
+# LLM Gateway (multi-model AI router)
+app.include_router(llm_gateway_router, prefix="/api")
 
 # Skills Registry (SKILL.md standard)
 app.include_router(skills_router, prefix="/api")

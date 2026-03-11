@@ -299,6 +299,13 @@ SERVICE_PATTERNS = {
         "extract_field": "wallet_address",
         "extra_fields": {"include_details": True},
         "description": "Generate on-chain trust scores for wallets and agents"
+    },
+    "llm-gateway": {
+        "keywords": ["llm", "ai model", "gpt", "claude", "ask ai", "prompt", "generate text", "chat with ai", "language model"],
+        "endpoint": "/api/original-services/llm-gateway",
+        "extract_field": "prompt",
+        "extra_fields": {"tier": "auto", "task_type": "general"},
+        "description": "Smart multi-model AI gateway — routes to the best LLM (GPT-5.2, Claude, GPT-4o)"
     }
 }
 
@@ -508,6 +515,10 @@ async def call_ai_service(service_name: str, content: str, config: Dict[str, Any
         elif service_name == "trust-score":
             system_prompt = "You are a blockchain trust and reputation analyst. Analyze wallet addresses or agent IDs to assess trustworthiness based on transaction history, age, and activity patterns."
             user_prompt = f"Assess trust for: {content}"
+        
+        elif service_name == "llm-gateway":
+            system_prompt = "You are a helpful AI assistant. Provide clear, accurate, and well-structured responses."
+            user_prompt = content
         
         else:
             system_prompt = "You are a helpful AI assistant."

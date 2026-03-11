@@ -187,6 +187,118 @@ SERVICE_PATTERNS = {
         "endpoint": "/api/original-services/code-review",
         "extract_field": "code",
         "description": "Security and quality code review"
+    },
+    "content-generator": {
+        "keywords": ["blog", "social media", "ad copy", "marketing", "content", "write post", "article", "copywriting", "product description"],
+        "endpoint": "/api/original-services/content-generator",
+        "extract_field": "topic",
+        "extra_fields": {"content_type": "blog_post", "tone": "professional", "length": "medium"},
+        "description": "Create blog posts, social media, emails, marketing copy"
+    },
+    "text-to-sql": {
+        "keywords": ["text to sql", "natural language sql", "convert to query", "generate query from text"],
+        "endpoint": "/api/original-services/text-to-sql",
+        "extract_field": "question",
+        "extra_fields": {"table_schema": "auto", "database_type": "postgresql"},
+        "description": "Convert natural language to optimized SQL queries"
+    },
+    "image-analysis": {
+        "keywords": ["image", "picture", "photo", "analyze image", "what is in", "describe image", "ocr", "visual"],
+        "endpoint": "/api/original-services/image-analysis",
+        "extract_field": "image_description",
+        "extra_fields": {"analysis_type": "comprehensive"},
+        "description": "Comprehensive image understanding - objects, text, colors"
+    },
+    "data-validation": {
+        "keywords": ["validate", "validation", "check data", "data quality", "schema", "verify data"],
+        "endpoint": "/api/original-services/data-validation",
+        "extract_field": "data",
+        "extra_fields": {"validation_type": "comprehensive"},
+        "description": "Intelligent data quality checks and schema validation"
+    },
+    "teammate": {
+        "keywords": ["teammate", "help me with", "work together", "assist me", "pair program", "collaborate", "partner"],
+        "endpoint": "/api/original-services/teammate",
+        "extract_field": "task",
+        "extra_fields": {"task_type": "auto"},
+        "description": "Context-aware AI partner for data processing, debugging, workflows"
+    },
+    "mcp-bridge": {
+        "keywords": ["mcp", "ipfs", "github", "filesystem", "bridge", "upload file", "pin", "storage"],
+        "endpoint": "/api/original-services/mcp-bridge",
+        "extract_field": "operation",
+        "extra_fields": {"mcp_server": "ipfs", "parameters": {}},
+        "description": "Bridge to MCP servers - IPFS, GitHub, filesystem"
+    },
+    "multi-model": {
+        "keywords": ["multi model", "best model", "route", "compare models", "which ai", "model router", "cheapest model", "fastest model"],
+        "endpoint": "/api/original-services/multi-model",
+        "extract_field": "prompt",
+        "extra_fields": {"optimize_for": "balanced", "task_type": "general"},
+        "description": "Routes prompts to the best AI model"
+    },
+    "document-extract": {
+        "keywords": ["extract", "parse document", "pull data", "extract from", "structured data", "invoice", "receipt"],
+        "endpoint": "/api/original-services/document-extract",
+        "extract_field": "text",
+        "extra_fields": {"extract_fields": ["names", "dates", "amounts", "key_terms"]},
+        "description": "Extract structured data from text documents"
+    },
+    "data-transform": {
+        "keywords": ["transform data", "convert csv", "convert json", "csv to json", "json to csv", "xml", "yaml", "data format"],
+        "endpoint": "/api/original-services/data-transform",
+        "extract_field": "data",
+        "extra_fields": {"input_format": "auto", "output_format": "json"},
+        "description": "Convert data between formats (JSON, CSV, XML, YAML)"
+    },
+    "data-profile": {
+        "keywords": ["profile data", "data stats", "data profiling", "statistics", "dataset", "data overview", "anomaly"],
+        "endpoint": "/api/original-services/data-profile",
+        "extract_field": "data",
+        "extra_fields": {"include_samples": True, "detect_anomalies": True},
+        "description": "Statistical profiling and quality assessment of datasets"
+    },
+    "changelog": {
+        "keywords": ["changelog", "release notes", "what changed", "version history", "changes"],
+        "endpoint": "/api/original-services/changelog",
+        "extract_field": "commits",
+        "extra_fields": {"format": "keepachangelog"},
+        "description": "Generate changelogs from git commits or descriptions"
+    },
+    "commit-message": {
+        "keywords": ["commit message", "git commit", "commit", "diff", "git message"],
+        "endpoint": "/api/original-services/commit-message",
+        "extract_field": "diff",
+        "extra_fields": {"style": "conventional"},
+        "description": "Generate conventional commit messages from diffs"
+    },
+    "cron-builder": {
+        "keywords": ["cron", "schedule", "crontab", "every hour", "every day", "every minute", "recurring", "scheduled job"],
+        "endpoint": "/api/original-services/cron-builder",
+        "extract_field": "description",
+        "extra_fields": {"format": "standard"},
+        "description": "Generate and explain cron expressions"
+    },
+    "quick-translate": {
+        "keywords": ["quick translate", "fast translate", "short translation"],
+        "endpoint": "/api/original-services/quick-translate",
+        "extract_field": "text",
+        "extra_fields": {"target_language": "en", "source_language": "auto"},
+        "description": "Fast lightweight translation for short texts"
+    },
+    "orchestrator": {
+        "keywords": ["orchestrate", "workflow", "chain", "pipeline", "multi-step", "automate", "sequence", "combine services"],
+        "endpoint": "/api/original-services/orchestrator",
+        "extract_field": "goal",
+        "extra_fields": {"max_steps": 5},
+        "description": "Chain multiple AI services into automated workflows"
+    },
+    "trust-score": {
+        "keywords": ["trust", "reputation", "trust score", "wallet score", "agent reputation", "credibility", "on-chain trust"],
+        "endpoint": "/api/original-services/trust-score",
+        "extract_field": "wallet_address",
+        "extra_fields": {"include_details": True},
+        "description": "Generate on-chain trust scores for wallets and agents"
     }
 }
 
@@ -332,6 +444,71 @@ async def call_ai_service(service_name: str, content: str, config: Dict[str, Any
             system_prompt = "You are a code review expert. Review code for security, bugs, and best practices."
             user_prompt = f"Review this code:\n\n```\n{content}\n```"
         
+        elif service_name == "content-generator":
+            system_prompt = "You are an expert content writer. Create engaging, well-structured content for blogs, social media, marketing, and more."
+            user_prompt = f"Create content about: {content}"
+        
+        elif service_name == "text-to-sql":
+            system_prompt = "You are an SQL expert. Convert natural language questions into optimized SQL queries. Return the SQL and a brief explanation."
+            user_prompt = f"Convert to SQL: {content}"
+        
+        elif service_name == "image-analysis":
+            system_prompt = "You are a computer vision expert. Analyze images and provide comprehensive descriptions of objects, text, colors, and composition."
+            user_prompt = f"Analyze this image: {content}"
+        
+        elif service_name == "data-validation":
+            system_prompt = "You are a data quality expert. Validate data for correctness, completeness, and consistency. Report issues and suggest fixes."
+            user_prompt = f"Validate this data:\n\n{content}"
+        
+        elif service_name == "teammate":
+            system_prompt = "You are a versatile AI teammate. Help with data processing, debugging, content generation, analysis, and any task the user needs assistance with. Be thorough and proactive."
+            user_prompt = f"Help me with: {content}"
+        
+        elif service_name == "mcp-bridge":
+            system_prompt = "You are an MCP bridge expert. Help users interact with MCP-compatible servers like IPFS, GitHub, and filesystem tools."
+            user_prompt = f"MCP operation: {content}"
+        
+        elif service_name == "multi-model":
+            system_prompt = "You are an AI model routing expert. Process the request using the best available model for the task."
+            user_prompt = content
+        
+        elif service_name == "document-extract":
+            system_prompt = "You are a document extraction expert. Extract structured data including names, dates, amounts, and key terms from documents."
+            user_prompt = f"Extract structured data from:\n\n{content}"
+        
+        elif service_name == "data-transform":
+            system_prompt = "You are a data transformation expert. Convert data between formats (JSON, CSV, XML, YAML) and apply transformations."
+            user_prompt = f"Transform this data:\n\n{content}"
+        
+        elif service_name == "data-profile":
+            system_prompt = "You are a data profiling expert. Analyze datasets to provide statistical summaries, detect anomalies, and assess data quality."
+            user_prompt = f"Profile this data:\n\n{content}"
+        
+        elif service_name == "changelog":
+            system_prompt = "You are a changelog expert. Generate well-structured changelogs from commit messages or descriptions using the Keep a Changelog format."
+            user_prompt = f"Generate a changelog from:\n\n{content}"
+        
+        elif service_name == "commit-message":
+            system_prompt = "You are a git commit message expert. Generate clear, conventional commit messages from diffs or change descriptions."
+            user_prompt = f"Generate a commit message for:\n\n{content}"
+        
+        elif service_name == "cron-builder":
+            system_prompt = "You are a cron expression expert. Generate correct cron expressions from plain English descriptions. Include the expression and a human-readable explanation."
+            user_prompt = f"Create a cron expression for: {content}"
+        
+        elif service_name == "quick-translate":
+            target_lang = await detect_target_language(original_message)
+            system_prompt = "You are a fast translator. Provide quick, accurate translations. Return only the translated text."
+            user_prompt = f"Translate to {target_lang}: {content}"
+        
+        elif service_name == "orchestrator":
+            system_prompt = "You are a workflow orchestrator. Help plan and describe multi-step AI workflows that chain multiple services together. Describe the steps, services used, and expected outputs."
+            user_prompt = f"Plan a workflow for: {content}"
+        
+        elif service_name == "trust-score":
+            system_prompt = "You are a blockchain trust and reputation analyst. Analyze wallet addresses or agent IDs to assess trustworthiness based on transaction history, age, and activity patterns."
+            user_prompt = f"Assess trust for: {content}"
+        
         else:
             system_prompt = "You are a helpful AI assistant."
             user_prompt = content
@@ -361,7 +538,7 @@ async def health_check():
     return {
         "status": "OK",
         "agent": "NEXUS AI Services",
-        "version": "1.0.0",
+        "version": "2.0.0",
         "services_available": len(SERVICE_PATTERNS),
         "timestamp": datetime.now(timezone.utc).isoformat()
     }
@@ -388,8 +565,8 @@ async def agent_info():
     """
     return {
         "name": "NEXUS AI Services",
-        "description": "Suite of AI-powered services including grammar fixing, code explanation, translation, SQL building, and more.",
-        "version": "1.0.0",
+        "description": "Suite of 30 AI-powered services on Cardano: content generation, code tools, data processing, translation, orchestration, trust scoring, and more.",
+        "version": "2.0.0",
         "protocols": ["chat"],
         "services": list(SERVICE_PATTERNS.keys()),
         "capabilities": [
@@ -405,11 +582,27 @@ async def agent_info():
             "Sentiment analysis",
             "Meeting notes generation",
             "Documentation writing",
-            "Research assistance"
+            "Research assistance",
+            "Blog/social media content creation",
+            "Image analysis and understanding",
+            "Data validation and quality checks",
+            "AI teammate for any task",
+            "MCP server bridging (IPFS, GitHub)",
+            "Multi-model AI routing",
+            "Document data extraction",
+            "Data format transformation",
+            "Data profiling and anomaly detection",
+            "Changelog generation",
+            "Commit message generation",
+            "Cron expression building",
+            "Quick translation",
+            "Multi-service workflow orchestration",
+            "On-chain trust and reputation scoring"
         ],
         "pricing": {
             "model": "pay-per-use",
-            "currency": "FET",
+            "currency": "ADA",
+            "payment_protocol": "Masumi (Cardano non-custodial escrow)",
             "sandbox_available": True
         }
     }

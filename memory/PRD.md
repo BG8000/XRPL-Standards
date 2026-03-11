@@ -74,6 +74,7 @@ Build a marketplace where businesses can offer APIs, data services, and AI tools
 - [x] Admin RBAC on wallet/revenue endpoints
 - [x] AaaS rebranding
 - [x] P0 Fix: My Services page + ANP Health Check restored (fix-ownership migration) — Feb 2026
+- [x] Agentverse router expanded: all 30 services wired with keyword detection — Mar 2026
 
 ### P1 - Next
 - [ ] Build ElizaOS plugin for NEXUS services

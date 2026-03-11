@@ -75,11 +75,13 @@ Build a marketplace where businesses can offer APIs, data services, and AI tools
 - [x] AaaS rebranding
 - [x] P0 Fix: My Services page + ANP Health Check restored (fix-ownership migration) — Feb 2026
 - [x] Agentverse router expanded: all 30 services wired with keyword detection — Mar 2026
+- [x] LLM Gateway service: 5-model multi-provider AI gateway with smart routing, tiered pricing, auto-fallback — Mar 2026
 
 ### P1 - Next
 - [ ] Build ElizaOS plugin for NEXUS services
 - [ ] Publish/announce SKILL.md to OpenClaw/ClawHub
 - [ ] Complete Agentverse Hosted Agent (user action)
+- [ ] Seed LLM Gateway service in production DB after deploy
 
 ### P2 - Future
 - [ ] UCP Profile Generator AI Service

@@ -76,8 +76,10 @@ Build a marketplace where businesses can offer APIs, data services, and AI tools
 - [x] P0 Fix: My Services page + ANP Health Check restored (fix-ownership migration) — Feb 2026
 - [x] Agentverse router expanded: all 30 services wired with keyword detection — Mar 2026
 - [x] LLM Gateway service: 5-model multi-provider AI gateway with smart routing, tiered pricing, auto-fallback — Mar 2026
+- [x] ClawHub skill bundles: 31 services packaged as OpenClaw-compatible SKILL.md bundles — Mar 2026
 
 ### P1 - Next
+- [ ] Publish skills to ClawHub (requires: npm install clawhub-cli + clawhub login + ./publish_to_clawhub.sh)
 - [ ] Build ElizaOS plugin for NEXUS services
 - [ ] Publish/announce SKILL.md to OpenClaw/ClawHub
 - [ ] Complete Agentverse Hosted Agent (user action)
